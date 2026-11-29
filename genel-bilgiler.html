@@ -128,7 +128,7 @@ const sade=s=>String(s??'').replace(/[İIıÇçĞğÖöŞşÜü]/g,c=>B[A.indexO
 const fmt=s=>s?String(s).split('-').reverse().join('.'):'';
 const yil=new Date().getFullYear();
 const CFG={
- ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
+ ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'kurum',t:'Kurum',f:1,req:1},{k:'tur',t:'Tür',f:1,req:1},{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'aktif',t:'Aktif',f:1,req:1,def:'Aktif',opts:['Aktif','Pasif']},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
  tel:{table:'gb_telsiz',title:'Telsiz / ekip kodları',cols:[{k:'grup',t:'Grup',f:1,req:1},{k:'ad',t:'Ad',req:1},{k:'kod',t:'Kod'}]},
  arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'birim',t:'Birim'},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]}
 };
@@ -197,8 +197,11 @@ function csv(key){
 function openEdit(key,id){
   const c=CFG[key],r=id?D[key].find(x=>x.id==id):{};ed={key,id};
   $('gt').textContent=(id?'Düzenle: ':'Ekle: ')+c.title;
-  $('gfields').innerHTML=c.cols.map(x=>`<label for="g_${x.k}">${x.t}</label><input id="g_${x.k}" type="${x.type||'text'}"${x.req?' required':''}${x.f||x.dl?` list="dl_${x.k}"`:''} value="${esc(r[x.k]??'')}">`).join('')
-    +c.cols.filter(x=>x.f||x.dl).map(x=>`<datalist id="dl_${x.k}">${uniq(key,x.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
+  $('gfields').innerHTML=c.cols.map(x=>{const val=r[x.k]??(!id&&x.def?x.def:'');
+    if(x.opts)return`<label for="g_${x.k}">${x.t}</label><select id="g_${x.k}"${x.req?' required':''}>${x.opts.map(o=>`<option value="${esc(o)}"${String(val)===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    return`<label for="g_${x.k}">${x.t}</label><input id="g_${x.k}" type="${x.type||'text'}"${x.req?' required':''}${x.f||x.dl?` list="dl_${x.k}"`:''} value="${esc(val)}">`;
+  }).join('')
+    +c.cols.filter(x=>(x.f||x.dl)&&!x.opts).map(x=>`<datalist id="dl_${x.k}">${uniq(key,x.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
   $('gdel').classList.toggle('hide',!id);$('gdlg').showModal();
 }
 document.addEventListener('click',e=>{
