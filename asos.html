@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASOS · Çanakkale İASB Vaka Kontrol</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
+  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  header h1{margin:0;font-size:18px;font-weight:600}
+  header p{margin:0;color:#b9c6dc;font-size:12px}
+  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .hdr-btn.on{background:#fff;color:#12233f}
+  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  main{max-width:1440px;margin:0 auto;padding:12px 20px 40px}
+
+  .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+  .upl-row #drop{flex:1 1 380px;min-width:0}
+  .upl-row #warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
+  #drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s}
+  #drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  #drop.compact strong{font-size:13.5px}
+  #drop.compact span{margin-top:0;font-size:12px}
+  #drop.over{border-color:var(--acc);background:#eef4ff}
+  #drop strong{font-size:15px}
+  #drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+
+  #status{margin:8px 2px;color:var(--mut);font-size:12.5px}
+  #status.err{color:var(--warn)}
+  #warn{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;margin:6px 0;display:none;font-size:12px}
+  #warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+  #warn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
+
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
+  button.danger:hover{background:var(--warnbg)}
+  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
+  button.hdr-btn:hover{background:#27467a}
+  button:disabled{opacity:.45;cursor:default}
+
+  /* Ana üst mod sekmeleri (Kontrol vs Hatalı Kayıtlar) */
+  .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 10px;align-items:center}
+  .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .mtab:hover{border-color:var(--acc);color:var(--acc)}
+  .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
+  .mtab .cnt-pill{background:rgba(255,255,255,.18);padding:1px 7px;border-radius:999px;font-size:11.5px}
+  .mtab:not(.active) .cnt-pill{background:#eef2f8;color:#33415a}
+  #mTabAylik{margin-left:28px}
+  #mTabVeri{margin-left:auto}
+
+  /* Alt sekmeler (Kontrol sekmesi içi) */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .tab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600}
+  .tab:hover{border-color:var(--acc);color:var(--acc)}
+  .tab.active{background:var(--acc);border-color:var(--acc);color:#fff}
+  .tab.krit-tab{margin-left:auto;border-color:#b8c7e0;background:#f4f7fc}
+  .tab.krit-tab.active{background:#12233f;border-color:#12233f;color:#fff}
+
+  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
+  .grp{background:#eaf0fa;border:1px solid #cdd9ee;border-radius:10px;padding:8px 10px 10px;margin-top:8px}
+  .grp.yd-grp{background:#eef7f2;border-color:#c6e4d3}
+  .grp.ada-grp{background:#fdf4ea;border-color:#eed7b8}
+
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:7px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+  .card:hover{border-color:var(--acc)}
+  .card.sel{border-color:var(--acc);box-shadow:0 0 0 2px #cfe0ff;background:#f8fbff}
+  .card .t{font-weight:600;font-size:12px;line-height:1.25}
+  .card .n{font-size:17px;font-weight:700;flex-shrink:0}
+  .card.ok .n{color:var(--ok)} .card.bad .n{color:var(--warn)} .card.blk .n{color:var(--mut)}
+
+  .panel-box,#detail,#secKriterler{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
+  #detail,#secKriterler{display:none}
+  .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+  #detail h2{margin:0;font-size:15.5px;color:#12233f}
+  #detail .d{color:var(--mut);font-size:12.5px;margin-bottom:8px}
+  .d-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type="search"],input[type="text"],input[type="password"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  #q{min-width:240px}
+  .tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
+  tr:hover td{background:#f7faff}
+  td.rn{color:var(--mut)}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .stab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600}
+  .stab.active{background:var(--acc);border-color:var(--acc);color:#fff}
+  .stab .c{opacity:.8;margin-left:4px}
+  .stat-gruplar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+  .sgrp{font-weight:800;font-size:13.5px;letter-spacing:.06em;padding:7px 22px;color:#12233f;border:1.5px solid #c5d1e6}
+  .sgrp.active{background:#12233f;border-color:#12233f;color:#fff}
+  .dil-note{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:6px 0;line-height:1.5}
+  a.lnk-btn{display:inline-block;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;color:#fff;margin-right:4px}
+  a.lnk-btn.wa{background:#1a9a52;border-color:#1a9a52}
+  a.lnk-btn.tg{background:#2a8bd0;border-color:#2a8bd0}
+  .pgrp{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;background:#fafbfd}
+  .pgrp h4{margin:0 0 2px;font-size:13.5px;color:#12233f}
+  .pgrp .todo{color:var(--mut);font-size:12px;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .wrap-cell{white-space:normal;min-width:240px;max-width:440px}
+  .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
+
+  .cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;margin-top:10px}
+  .cg{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:#fafbfd}
+  .cg h4{margin:0 0 8px;font-size:14px;color:#12233f;border-bottom:1px solid #e5eaf2;padding-bottom:5px}
+  .rule-box{background:#eef4ff;border-left:3px solid var(--acc);padding:7px 10px;border-radius:6px;margin-bottom:10px;font-size:12px;color:#1c2b45;line-height:1.45}
+  .rule-box div{margin-bottom:3px}
+  .rule-box div:last-child{margin-bottom:0}
+  .cf{margin-bottom:10px}
+  .cf:last-child{margin-bottom:0}
+  .cl{display:flex;align-items:center;gap:8px}
+  .cl label{font-size:12.5px;font-weight:600}
+  .ch{color:var(--mut);font-size:11.5px;margin:2px 0 4px}
+  .cn{color:var(--mut);font-size:11px;margin-top:2px}
+  .chg{background:#fff4d6;color:#8a5a00;border-radius:10px;padding:1px 7px;font-size:10.5px}
+  .mini{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:6px;color:var(--mut)}
+  .cfg textarea,.cfg input{width:100%;font:12px/1.35 inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
+  .cfg textarea{resize:vertical}
+  .note{color:var(--mut);font-size:12px}
+
+  /* Supabase & Login bileşenleri */
+  .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
+  .sb-grid label{display:block;font-size:12px;font-weight:600;margin-bottom:3px}
+  .sb-grid input{width:100%}
+  .kvkk-box{background:#eef7f2;border:1px solid #c6e4d3;color:#14532d;border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
+  .chk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0}
+  .chk-item{display:flex;align-items:center;gap:8px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12.5px}
+  .pill-ok{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+  .pill-wait{background:var(--warnbg);color:var(--warn);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+  .not-inp{min-width:170px;padding:4px 7px;font-size:12px}
+  .pill-info{background:#fff4d6;color:#8a5a00;padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+  .wrap-cell{white-space:normal;min-width:260px;max-width:380px}
+  .adm-note{color:#8a5a00;font-size:12px;white-space:normal;min-width:170px}
+
+  /* Bilgi popup'ı */
+  a.info-lnk{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
+  a.info-lnk:hover{text-decoration:underline}
+  .info-sum{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0;line-height:1.5}
+  .info-modal h4.info-h{margin:14px 0 4px;font-size:13.5px;color:#12233f}
+  .info-modal ol{margin:4px 0 8px 20px;padding:0;line-height:1.55;font-size:13px}
+  .info-modal li{margin-bottom:6px}
+  .hosp-list{margin-top:4px;padding:6px 10px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;font-size:12px;line-height:1.6}
+  textarea.dil-ornek{width:100%;font:13px/1.55 Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fffef8;resize:vertical}
+
+  .prot details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#f8fafd}
+  .prot summary{cursor:pointer;font-weight:600;padding:8px 12px;font-size:13px}
+  .prot details[open] summary{border-bottom:1px solid var(--line);background:#eef4ff}
+  .prot ul{margin:8px 0;padding:0 14px 0 30px;line-height:1.55;font-size:13px}
+  .prot li{margin-bottom:4px}
+  .prot p{margin:8px 0;font-size:13px;line-height:1.5}
+  .prot .stop{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:7px;padding:6px 10px;margin:6px 0;font-weight:600;font-size:13px}
+
+  /* Soru-cevap dalı */
+  tr.dal-row td{white-space:normal;background:#f6f9fe;padding:6px 14px 10px 40px;border-bottom:1px solid var(--line)}
+  tr.dal-row:hover td{background:#f6f9fe}
+  tr.dal-row.bos{display:none}
+  tr.dal-row.bos.acik{display:table-row}
+  .dal-item{border-left:3px solid #9db6e0;padding:2px 0 2px 10px;margin:6px 0}
+  .dal-q,.dal-a{font-size:12.5px;line-height:1.5}
+  .dal-a{margin:4px 0 0 18px;border-left:3px solid #8fd1ab;padding-left:10px}
+  .dal-a.dal-bekle{border-left-color:#e0c27a;color:#8a5a00}
+  .dal-meta{color:var(--mut);font-size:11px;margin-left:6px}
+  .soru-form{display:none;margin-top:6px}
+  tr.dal-row.acik .soru-form{display:block}
+  .soru-form textarea{width:100%;font:13px/1.4 inherit;border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+
+  .tw td input.not-inp{width:100%;min-width:110px}
+  tr.veri-add td{background:#f3f8ff}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(18,35,63,.52);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+  .modal h3{margin:0 0 6px;font-size:16px;color:#12233f}
+
+  /* ===== TEMA (portal görünümü) ===== */
+  @media screen{
+  body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed;min-height:100vh}
+  header{position:relative;overflow:hidden;padding:20px 20px 22px;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);box-shadow:0 10px 30px rgba(11,20,40,.28)}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
+  header>*{position:relative;z-index:1}
+  .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
+  .ort-amblem{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);font-style:normal}
+  .ort-amblem svg{width:40px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  header h1{font-size:21px}
+  header h1 small{display:block;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2;margin-top:3px}
+  header p{max-width:560px;margin-top:6px}
+  .hd-nabiz{position:absolute!important;left:44%;bottom:6px;width:26%;height:46px;fill:none;stroke:#fb7185;stroke-width:2;opacity:.33;pointer-events:none;z-index:0!important}
+  button.hdr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
+  button.hdr-btn:hover{background:rgba(255,255,255,.18)}
+  button.hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .role-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 12px}
+  .panel-box,.box,.grp,.pgrp,.cg,.card,#detail,#secKriterler{border-radius:18px}
+  .panel-box,#detail,#secKriterler{border-color:#dbe4f3;box-shadow:0 10px 28px rgba(30,47,79,.09)}
+  .card{box-shadow:0 4px 12px rgba(30,47,79,.06)}
+  .card:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(30,47,79,.13)}
+  .main-tabs{gap:6px;padding:8px;background:rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);border:0}
+  .mtab,.tab,.stab{border-radius:12px;border-color:transparent;background:transparent}
+  .mtab:hover,.tab:hover,.stab:hover{background:#e8eef8}
+  .mtab.active,.tab.active,.stab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
+  button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
+  button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
+  button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
+  th{background:#e6edf9;color:#14213b}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
+  .modal{border-radius:22px;border-top:6px solid #1e2f4f;box-shadow:0 30px 70px rgba(11,20,40,.45)}
+  .modal-bg{backdrop-filter:blur(4px)}
+  .ort-alt{text-align:center;padding:18px;font-size:11px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
+  textarea.plist{width:100%;font:12.5px/1.5 Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#f8fafc;resize:vertical}
+  .pdet{margin-top:10px}.pdet summary{cursor:pointer;font-weight:600;color:#33415a;font-size:12.5px}
+
+  /* giriş ekranı */
+  #authBox{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;padding:20px;background:radial-gradient(circle at 15% 20%,rgba(56,132,220,.45),transparent 45%),radial-gradient(circle at 85% 85%,rgba(225,29,72,.35),transparent 45%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
+  #authBox::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:44px 44px}
+  .gkart{position:relative;margin:auto;display:grid;grid-template-columns:1.1fr 1fr;width:min(900px,100%);border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.18)}
+  .gmarka{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:44px 32px;background:radial-gradient(circle at 50% 0,rgba(96,165,250,.35),transparent 60%),linear-gradient(160deg,#243a66,#14213b 70%,#0e1830)}
+  .gic{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 10px rgba(255,255,255,.10),0 0 0 22px rgba(255,255,255,.05),0 18px 40px rgba(0,0,0,.4);margin-bottom:34px}
+  .gic svg{width:82px;height:55px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .gmarka h1{font-size:32px;line-height:1.15;margin:0;letter-spacing:.01em}
+  .gmarka p{margin:8px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2}
+  .nabiz{width:100%;max-width:320px;height:60px;margin:22px 0;fill:none;stroke:#fb7185;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(251,113,133,.8))}
+  .nabiz path{stroke-dasharray:100;animation:nabiz 3.2s linear infinite}
+  @keyframes nabiz{0%{stroke-dashoffset:100}60%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
+  .g112{display:flex;align-items:center;gap:12px;text-align:left}
+  .g112 b{font-size:30px;background:#e11d48;border-radius:14px;padding:2px 14px;box-shadow:0 8px 20px rgba(225,29,72,.45)}
+  .g112 span{font-size:12px;line-height:1.35;color:#dbe7fa;font-weight:600}
+  #lf{display:flex;flex-direction:column;justify-content:center;padding:44px 40px}
+  #lf h2{margin:0;font-size:26px;color:#14213b}
+  #lf>p{margin:4px 0 12px;color:#64748b}
+  #lf label{margin-top:8px}
+  #lf input{width:100%;padding:12px 14px;background:#f8fafc;border-radius:10px}
+  #lf input:focus{border-color:#2a78d6;background:#fff}
+  #btnDoLogin{width:100%;margin-top:20px;padding:14px;font-size:14px;border-radius:12px}
+  @media(max-width:760px){.gkart{grid-template-columns:1fr;max-width:440px}.gmarka{padding:28px 20px}.gic{width:88px;height:88px;margin-bottom:22px}.gic svg{width:58px;height:39px}.gmarka h1{font-size:25px}.gmarka p{font-size:11px}.nabiz{height:40px;margin:12px 0}#lf{padding:28px 24px}.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
+  }
+  @media print{header,.ort-alt,#authBox{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-l">
+    <i class="ort-amblem"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg></i>
+    <div>
+      <h1>Çanakkale İASB Vaka Kontrol<small>İl Ambulans Servisi Başhekimliği</small></h1>
+      <p>Tüm Excel analizi, aylık çalışmalar ve istatistikler yalnızca tarayıcınızda çalışır; hiçbir veri internete gönderilmez.</p>
+    </div>
+  </div>
+  <svg class="hd-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>
+</header>
+
+<main>
+  <!-- Ana Sekme Çubuğu -->
+  <div class="main-tabs" id="mainTabs">
+    <button type="button" class="mtab active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
+    <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
+    <button type="button" class="mtab" id="mTabIstatistik" data-mtab="istatistik">İstatistik</button>
+    <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
+  </div>
+
+  <!-- ==================== 1. KONTROL SEKMESİ (SADECE YÖNETİCİ) ==================== -->
+  <div id="viewKontrol">
+    <div class="upl-row">
+    <div id="drop">
+      <strong>Excel dosyasını buraya bırak ya da tıkla</strong>
+      <span>.xlsx dosyası – “vaka” sayfası okunur. Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+      <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+    </div>
+    <div id="warn"></div>
+    </div>
+    <div id="status"></div>
+
+    <div class="bar" id="bar" style="display:none">
+      <span class="note" id="sumTxt"></span>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
+      <button type="button" class="tab active" data-tab="hatali">Hatalı Kayıt Kontrolleri</button>
+      <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
+      <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
+      <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
+      <button type="button" class="tab" data-tab="all">Tümü</button>
+    </div>
+
+    <div id="listsArea" style="display:none">
+      <section class="grp" id="secHatali">
+        <h3 class="sec">Hatalı Kayıt Kontrolleri</h3>
+        <div class="cards-grid" id="cardsHatali"></div>
+      </section>
+
+      <section class="grp yd-grp" id="secYenidogan">
+        <h3 class="sec">Yenidoğan İşaret Hataları</h3>
+        <div class="cards-grid" id="cardsYenidogan"></div>
+      </section>
+
+      <section class="grp ada-grp" id="secAdalar">
+        <h3 class="sec">Gökçeada & Bozcaada Hastaneleri</h3>
+        <div class="cards-grid" id="cardsAdalar"></div>
+      </section>
+
+      <section class="grp" id="secKontrol">
+        <h3 class="sec">Ek Kontrol Listeleri</h3>
+        <div class="cards-grid" id="cardsKontrol"></div>
+      </section>
+    </div>
+
+    <div id="detail">
+      <div class="d-head">
+        <h2 id="dTitle"></h2>
+        <span class="note" id="dCnt"></span>
+      </div>
+      <div class="d" id="dDesc"></div>
+      <div class="d-tools">
+        <input id="q" type="search" placeholder="Bu listede ara…">
+        <button type="button" class="okbtn" id="btnDetCopy">Kopyala</button>
+        <button type="button" id="btnDetXlsx">Excel’e aktar</button>
+        <span class="note" id="detMsg"></span>
+      </div>
+      <div id="dBody"></div>
+    </div>
+
+    <section id="secKriterler">
+      <h3 class="sec" style="font-size:15px;margin-bottom:4px">Kontrol Kriterleri ve Hariç Tutulanlar</h3>
+      <p class="note" style="margin-bottom:8px">Her kontrol başlığının <b>hangi kayıtları aradığı</b> ve <b>hangi kayıtları hariç tuttuğu</b> aşağıda yer alır.</p>
+      <div class="cfg" id="cfg"></div>
+      <div class="bar" style="margin-top:12px">
+        <button type="button" class="pri" id="btnApply">Uygula</button>
+        <button type="button" id="btnReset">Tümünü varsayılana döndür</button>
+        <span class="note" id="cfgMsg"></span>
+      </div>
+    </section>
+  </div>
+
+<!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
+<div id="viewAylik" style="display:none">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Aylık Çalışmalar</h3><span class="note" id="aylikStats"></span></div>
+    <div class="subtabs" id="aylikTabs"></div>
+    <div id="aylikBody"></div>
+  </section>
+</div>
+
+<!-- ==================== 4. İSTATİSTİK (SADECE YÖNETİCİ) ==================== -->
+<div id="viewIstatistik" style="display:none">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">İstatistik</h3><span class="note" id="statStats"></span></div>
+    <div class="stat-gruplar" id="statGrupTabs"></div>
+    <div class="subtabs" id="statTabs"></div>
+    <div id="statBody"></div>
+  </section>
+</div>
+
+<!-- ==================== 5. VERİ (SADECE YÖNETİCİ): ekip / hastane / bölge illeri referans listeleri ==================== -->
+<div id="viewVeri" style="display:none">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Veri (Referans Listeler)</h3><span class="note" id="veriStats"></span></div>
+    <p class="note" style="margin:4px 0 8px">Ekip listesi otomatik olarak <b>gb_istasyonlar</b> tablosundan alınır. Hastane ve bölge illeri listeleri bu tarayıcıda yerel olarak saklanır.</p>
+    <div class="bar"><input id="veriSearch" type="search" placeholder="Hastane veya il ara…" style="min-width:260px"></div>
+    <div id="veriBody"></div>
+  </section>
+</div>
+</main>
+<footer class="ort-alt">Çanakkale İASB © 2026 • Agonya V1.0</footer>
+
+<!-- Bilgi Popup'ı (ekipler ve yönetici) -->
+<div class="modal-bg" id="infoModal">
+  <div class="modal info-modal">
+    <div class="d-head">
+      <h3 id="infoTitle"></h3>
+      <button type="button" id="btnCloseInfo">Kapat</button>
+    </div>
+    <div id="infoBody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const tr = s => String(s).toLocaleUpperCase("tr-TR");
+const eq = (a, b) => tr(a) === tr(b);
+const inList = (list, v) => v !== "" && list.some(x => eq(x, v));
+const L = s => [...s].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+/* Excel'de güncel sütun harfi anahtardan farklı olanlar (uyarı çıkmasın diye): Toplam Tutar artık CW */
+const BEKLENEN = { CQ: "CW", AJ: "CN", BA: "BB", BI: "BL" };
+const beklenen = k => BEKLENEN[k] === null ? "—" : (BEKLENEN[k] || k);
+const degisti = k => X[k] > 0 && BEKLENEN[k] !== null && X[k] !== L(beklenen(k));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const containsAny = (list, v) => v !== "" && list.some(x => tr(v).includes(tr(x)));
+const notBlankZero = v => v !== "-" && v !== "" && v !== "0";
+const isZero = v => v === "" || (v.trim() !== "" && Number(v) === 0);
+const hasTxt = (s, t) => s.toLocaleLowerCase("tr-TR").includes(t);
+const num0 = s => {
+  const m = String(s ?? "").trim().match(/^(\d+(?:[.,]\d+)?)/);
+  if (!m) return 0;
+  const n = Number(m[1].replace(",", "."));
+  return isNaN(n) ? 0 : n;
+};
+const DRE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:[ T]+(\d{1,2}):(\d{2}))?/;
+const dkey = s => { const m = DRE.exec(s); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : null; };
+const cmp = (a, b) => {
+  if (a === "" && b !== "") return 1; if (b === "" && a !== "") return -1;
+  const x = dkey(a), y = dkey(b); if (x !== null && y !== null) return x - y;
+  return a.localeCompare(b, "tr", { numeric: true, sensitivity: "base" });
+};
+
+
+const FIELDS = {
+  D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", P:"KKM Protokol", S:"Ekip Sorumlusu",
+  T:"Ekipteki Kişiler", V:"T.C. Kimlik No", W:"Hasta Adı", X:"Hasta Soyadı", Y:"Cinsiyet", AC:"Yeni Doğan", AD:"Yaş",
+  AE:"Yaş Detay", AP:"Olay Yeri", AT:"Sonuç", AU:"Sonuç Detay", AV:"Uğranılan Hastane", AW:"Nakledilen Hastane",
+  AX:"Sevk Eden Hastane", AY:"Sevk Edilen İl (İl Dışı ise)", AZ:"Sevk Edilen Hastane", BC:"Nakil Sebebi",
+  BG:"ICD10 Tanı Adı", BV:"Vakaya Çıkış Saati", BX:"Olay Yeri Varış Saati", CB:"Olay Yeri Ayrılış Saati",
+  CO:"Meşguliyet Süresi sn", DQ:"Doktorun Sorguladığı Tarih",
+  Z:"Güvence", CQ:"Toplam Tutar", AS:"Çağrı Nedeni",
+  AJ:"Hastane Teslim Süresi Sn", BA:"Reddeden Hastane", BI:"Triaj", AO:"Kentsel/Kırsal", CL:"Ulaşım sn (Olay Yeri Varış Tarihi - Vaka Veriliş Tarihi)", CM:"Müdahale Süresi sn", CP:"Çıkış km", CS:"Dönüş km",
+  BU:"Vakaya Çıkış Tarihi", CE:"Hastaneden Ayrılış Tarihi", CF:"Hastaneden Ayrılış Saati"
+};
+/* Başlık birebir tutmazsa, başlığında bu ifade geçen ilk sütun kullanılır */
+const LOOSE = { Z: "GÜVENCE", CQ: "TUTAR", AS: "ÇAĞRINEDEN" };
+const X = {}; Object.keys(FIELDS).forEach(k => X[k] = 0);
+let MAXC = 0, lastMap = null;
+const hkey = s => tr(String(s)).replace(/[^\p{L}\p{N}]/gu, "");
+const colLetter = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+function mapHeaders(rows) {
+  const keys = Object.keys(FIELDS);
+  let best = { hdrRow: 0, hits: -1, pos: {} };
+  for (let R = 0; R < Math.min(rows.length, 10); R++) {
+    const row = rows[R]; if (!row) continue;
+    const pos = {};
+    for (let c = 0; c < row.length; c++) { const t = cellText(row[c]); if (t === "") continue; (pos[hkey(t)] = pos[hkey(t)] || []).push(c + 1); }
+    const hits = keys.filter(k => pos[hkey(FIELDS[k])]).length;
+    if (hits > best.hits) best = { hdrRow: R, hits, pos };
+  }
+  const found = [], missing = [], dup = [];
+  keys.forEach(k => {
+    let cols = best.pos[hkey(FIELDS[k])];
+    if (!cols && LOOSE[k]) { const hit = Object.keys(best.pos).find(h => h.includes(hkey(LOOSE[k]))); if (hit) cols = best.pos[hit]; }
+    if (!cols) { X[k] = 0; missing.push(k); return; }
+    X[k] = cols[0]; found.push(k); if (cols.length > 1) dup.push(k);
+  });
+  MAXC = Math.max(0, ...Object.values(X));
+  return { hdrRow: best.hdrRow, found, missing, dup };
+}
+
+function showMapping(m) {
+  lastMap = m;
+  const sh = m.found.filter(degisti);
+  const el = $("#warn"); el.style.display = "block"; el.className = m.missing.length ? "" : "ok";
+  let h = "<b>Sütun doğrulama:</b> " + m.found.length + "/" + Object.keys(FIELDS).length + " başlık bulundu";
+  h += sh.length ? ", " + sh.length + " sütunun yeri eski düzenden farklı (otomatik uyarlandı)." : ", tüm sütunlar yerinde.";
+  if (m.hdrRow > 0) h += " Başlık satırı: " + (m.hdrRow + 1) + ".";
+  if (sh.length) h += " <b>Yeri değişenler:</b> " + sh.map(k => esc(FIELDS[k]) + " (" + beklenen(k) + "→" + colLetter(X[k]) + ")").join(", ");
+  if (m.missing.length) h += "<br><b>Bulunamayan başlıklar:</b> " + m.missing.map(k => esc(FIELDS[k])).join(", ") + ".";
+  h += "<details><summary>Tüm sütun eşleşmeleri</summary><div class='tw'><table><thead><tr><th>Başlık</th><th>Eski sütun</th><th>Bulunan sütun</th><th>Durum</th></tr></thead><tbody>" +
+    Object.keys(FIELDS).map(k => "<tr><td>" + esc(FIELDS[k]) + "</td><td>" + beklenen(k) + "</td><td>" + (X[k] ? colLetter(X[k]) : "—") + "</td><td>" +
+      (!X[k] ? "BULUNAMADI" : degisti(k) ? "yeri değişmiş" : "aynı") + "</td></tr>").join("") + "</tbody></table></div></details>";
+  el.innerHTML = h;
+}
+
+const DEF = {
+  hdDetay: ["Helikopter Ambulansla Nakil","Askeri Helikopterle Nakil","Deniz Ambulansla Nakil","uçak ambulansla nakil"],
+  hdHaricEkip: [],
+  turistIst: ["GÖKÇEADA 2 NOLU","MERKEZ 6 NOLU"],
+  turistGuv: ["TURİST","YABANCI"],
+  hdHaricIst: ["GÖKÇEADA 2 NOLU","MERKEZ 6 NOLU"],
+  silSonuc: ["Görev İptali","Nakil - Diğer","Nakil - Red","Nakil - Eve","Olay Yerinde Bekleme","Ex - Yerinde Bırakıldı","Yaralı Yok","Asılsız İhbar","Başka Araçla Nakil","Diğer","Yerinde Müdahale"],
+  silHaricDetay: ["Helikopter Ambulansla Nakil","Askeri Helikopterle Nakil","Deniz Ambulansla Nakil","Sosyal Endikasyon","İlaç/Antidot Nakli","Aile İçi Şiddet"],
+  hastaneler: ["ÇANAKKALE ONSEKİZ MART ÜNİVERSİTESİ HASTANESİ","T.C. SAĞLIK BAKANLIĞI ÇANAKKALE MEHMET AKİF ERSOY DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI ÇANAKKALE AYVACIK DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI BAYRAMİÇ DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI BİGA DEVLET HASTANESİ","ÇANAKKALE BOZCAADA ENTEGRE SAĞLIK MERKEZİ","T.C. SAĞLIK BAKANLIĞI ÇAN DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI ECEABAT İLÇE DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI EZİNE DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI GELİBOLU ŞEHİT KORAY ONAY DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI GÖKÇEADA DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI LAPSEKİ DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI ÇANAKKALE YENİCE DEVLET HASTANESİ","ÖZEL MEDİCALPARK ÇANAKKALE HASTANESİ","ÖZEL BİGA ROYAL HASTANESİ","T.C. SAĞLIK BAKANLIĞI EDREMİT DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI KEŞAN DEVLET HASTANESİ","T.C. SAĞLIK BAKANLIĞI MALKARA DEVLET HASTANESİ","ULUDAĞ ÜNİVERSİTESİ HASTANESİ","T.C. SAĞLIK BAKANLIĞI BURSA ŞEHİR HASTANESİ","T.C. SAĞLIK BAKANLIĞI BALIKESİR ATATÜRK ŞEHİR HASTANESİ"],
+  hanHaric: "T.C. SAĞLIK BAKANLIĞI ÇANAKKALE MEHMET AKİF ERSOY DEVLET HASTANESİ",
+  gokceHas: "T.C. SAĞLIK BAKANLIĞI GÖKÇEADA DEVLET HASTANESİ",
+  bozHas: "ÇANAKKALE BOZCAADA ENTEGRE SAĞLIK MERKEZİ"
+};
+const CFG_KEY = "gva_cfg_local";
+let cfg = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(CFG_KEY));
+    if (s && typeof s === "object") {
+      const out = JSON.parse(JSON.stringify(DEF));
+      Object.keys(DEF).forEach(k => { if (k in s) out[k] = s[k]; });
+      return out;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEF));
+})();
+const cfgSakla = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} };
+
+const CFG_GROUPS = [
+  {
+    title: "1. Hava/Deniz Kayıtları & Hatalı Hava/Deniz Kayıtları",
+    rule: "Sonuç detayı aşağıdaki hava/deniz nakli listesinde geçen tüm vakaları bulur.",
+    exclude: "Seçilen hariç ekipler her iki kartta da çıkarılır. Ayrıca 'Hatalı Hava/Deniz Kayıtları' kartında Gökçeada 2 Nolu ve Merkez 6 Nolu istasyonlar hariç tutulur.",
+    fields: [
+      { k: "hdDetay", label: "Kontrol edilecek hava/deniz sonuç detayları", help: "Sonuç detayı bu satırlardan biri olan kayıtlar yakalanır." },
+      { k: "hdHaricEkip", label: "Hariç tutulacak ekip numaraları", help: "Bu ekiplere ait kayıtlar kontrol dışı bırakılır (isteğe bağlı)." },
+      { k: "hdHaricIst", label: "Hatalı kartından hariç tutulacak istasyon adları", help: "İstasyon adında bu ifadeler geçenler normal kabul edilir ve hatalı listesine girmez." }
+    ]
+  },
+  {
+    title: "2. Silinmesi Gereken Hastane Kayıtları",
+    rule: "Sonucu nakil olmayan bir kayıt seçildiği halde hastane kutularından en az birine '-' dışında bilgi yazılmış vakaları yakalar.",
+    exclude: "Sonuç detayı aşağıdaki özel durumlar listesinde yer alan kayıtlar hariç tutulur.",
+    fields: [
+      { k: "silSonuc", label: "Hastane yazılmaması gereken sonuçlar", help: "Sonucu bunlardan biriyse nakledilen / sevk eden / sevk edilen hastane '-' olmalıdır." },
+      { k: "silHaricDetay", label: "Hariç tutulacak sonuç detayları", help: "Sonuç detayı bunlardan biri olan kayıtlarda hastane bilgisi bulunması hata sayılmaz." }
+    ]
+  },
+  {
+    title: "3. Çanakkale Hastaneleri Harici Hastaneler Listesi",
+    rule: "Nakledilen, sevk eden veya (sevk edilen il Çanakkale ise) sevk edilen hastane adı geçerli hastane listesinde yer almıyor ve adında “Çanakkale” geçiyorsa kaydı listeler.",
+    exclude: "Boş, '-' veya '0' olan alanlar, il dışı sevklerdeki sevk edilen hastane adları ve adında Çanakkale geçmeyen listede olmayan hastaneler listelenmez.",
+    fields: [
+      { k: "hastaneler", label: "Geçerli kabul edilen hastane adları", help: "Bu listede birebir eşleşmeyen hastane isimleri hatalı/farklı olarak listelenir." }
+    ]
+  },
+  {
+    title: "4. Hatalı Hastaneler Arası Nakil Kayıtları",
+    rule: "Sonucu 'Nakil - hastaneler arası' olduğu halde sevk eden hastane ile sevk edilen hastane aynı yazılmış vakaları bulur.",
+    exclude: "Aşağıda belirtilen hastane (Mehmet Akif Ersoy DH) aynı hastaneye nakil kuralından hariç tutulur.",
+    fields: [
+      { k: "hanHaric", label: "Hariç tutulan hastane adı", help: "Sevk eden ve sevk edilen hastane aynı olsa bile bu hastane listeye alınmaz." }
+    ]
+  },
+  {
+    title: "5. Gökçeada & Bozcaada Hastane Kartları",
+    rule: "Sevk eden hastane olarak Gökçeada veya Bozcaada seçilmiş tüm vakaları ilgili kartta listeler.",
+    exclude: "Diğer hastanelerden sevk edilen kayıtlar dahil edilmez.",
+    fields: [
+      { k: "gokceHas", label: "Gökçeada hastane adı", help: "Sevk eden hastane bu ad ise 'Gökçeada Devlet Hastanesi' kartına düşer." },
+      { k: "bozHas", label: "Bozcaada hastane adı", help: "Sevk eden hastane bu ad ise 'Bozcaada Entegre Sağlık Merkezi' kartına düşer." }
+    ]
+  },
+  {
+    title: "6. Hasta Kaydı Olup Tutarı 0 Olanlar (yalnızca yönetici kontrolü)",
+    rule: "Hasta adı, soyadı veya T.C. kimlik numarası dolu olup Tutar alanı 0 olan vakaları listeler. Ekiplere gönderilmez.",
+    exclude: "Hasta bilgisi olmayan vakalar ve Tutar alanı boş / dolu olanlar listelenmez.",
+    fields: []
+  },
+  {
+    title: "7. Turist / Yabancı Güvence – Merkez 6 & Gökçeada 2 (yalnızca yönetici kontrolü)",
+    rule: "İstasyon adında aşağıdaki ifadelerden biri geçen ekiplerin, hasta güvencesinde aşağıdaki ifadelerden biri geçen kayıtlarını ayrı listeler. Ekiplere gönderilmez.",
+    exclude: "Diğer istasyonlar ve diğer güvence türleri listelenmez.",
+    fields: [
+      { k: "turistIst", label: "İstasyon adında geçen ifadeler", help: "İstasyon adı bu ifadelerden birini içeriyorsa kontrol edilir." },
+      { k: "turistGuv", label: "Güvence alanında geçen ifadeler", help: "Hasta güvencesi bu ifadelerden birini içeriyorsa listelenir." }
+    ]
+  },
+  {
+    title: "8. Palet Kullanımı Kayıtları",
+    rule: "Palet Kullanım sütunu dolu/işaretli olan (boş, '-', '0', 'Hayır', 'Yok', 'Kullanılmadı' dışındaki) tüm vakaları hatalı kayıt olarak listeler.",
+    exclude: "Palet Kullanım alanı boş, '-', '0', 'Hayır', 'Yok' veya 'Kullanılmadı' olan kayıtlar listelenmez.",
+    fields: []
+  }
+];
+
+
+/* ==================== UYARI METİNLERİ + "BİLGİ İÇİN TIKLAYIN" POPUP İÇERİKLERİ ==================== */
+/* todo     : ekibe giden kısa uyarı (sonuna otomatik "(bilgi için tıklayın)" bağlantısı eklenir)
+   adimlar  : popup'ta gösterilen ayrıntılı açıklama (HTML; dinamik kısımlar esc ile)
+   dilHata / dilAlan : HBYS tarihi olan kayıtlarda popup'ta çıkan dilekçe örneği için */
+const DIL_METNI = "HBYS tarihi olduğu için kayıt sistemde düzeltilemez; dilekçe doldurup gönderiniz.";
+const liste = a => a.map(esc).join(", ");
+
+/* Yalnızca "bilgi için tıklayın" popup'ındaki hastane listesinde gösterilmez; kontrol kodunda ve Kriterler'de geçerli listede kalmaya devam eder */
+const POPUP_LISTE_HARIC = ["T.C. SAĞLIK BAKANLIĞI EDREMİT DEVLET HASTANESİ", "T.C. SAĞLIK BAKANLIĞI KEŞAN DEVLET HASTANESİ", "T.C. SAĞLIK BAKANLIĞI MALKARA DEVLET HASTANESİ", "ULUDAĞ ÜNİVERSİTESİ HASTANESİ", "T.C. SAĞLIK BAKANLIĞI BURSA ŞEHİR HASTANESİ", "T.C. SAĞLIK BAKANLIĞI BALIKESİR ATATÜRK ŞEHİR HASTANESİ"];
+
+/* ---- Protokol metinleri (popup'ta olduğu gibi gösterilir) ---- */
+const PROT_NAKIL = '<div class="prot"><h4 class="info-h">Tıbbi Tetkik ve Hastaneler Arası Nakil İşlemleri Protokolü</h4>' +
+  '<div class="dil-note">⚠️ Nakil işlemi hangi amaç ile başlamış olursa olsun, sonucunda aynı ambulans ile aynı hastaneye geri dönüp dönmediğine göre VAKA FORMU DOLDURULUR.</div>' +
+  '<p>🔀 Durumunuza uygun seçeneğe tıklayarak ilgili protokolü açınız:</p>' +
+  '<details><summary>🔄 1. Aynı ambulansla geri dönecek (il içi).</summary><ul>' +
+  '<li><b>Vaka Sonucu:</b> “Nakil - Tıbbi Tetkik İçin” seçilmelidir.</li>' +
+  '<li><b>Sevk Eden ve Edilen Hastane:</b> İşlemi isteyen hastane seçilmeli; AYNI olmalıdır.</li>' +
+  '<li><b>Uğranılan Hastane:</b> Tetkikin yapıldığı hastane girilmelidir.</li></ul>' +
+  '<div class="stop">🛑 Sevk Eden ve Edilen Hastane AYNI OLMALIDIR!</div></details>' +
+  '<details><summary>➡️ 2. Aynı ambulans ile geri dönmeyecek.</summary><ul>' +
+  '<li><b>Vaka Sonucu:</b> “Nakil - Hastaneler Arası” seçilmelidir.</li>' +
+  '<li><b>Sevk Eden Hastane:</b> Hastanın ilk alındığı hastane.</li>' +
+  '<li><b>Sevk Edilen Hastane:</b> Hastanın teslim edildiği hastane.</li></ul>' +
+  '<div class="stop">🛑 Sevk Eden ve Edilen Hastane FARKLI OLMALIDIR!</div></details>' +
+  '<details><summary>🔄 3. Aynı ambulansla geri dönecek (il dışı).</summary><ul>' +
+  '<li><b>Vaka Sonucu:</b> “Nakil - Hastaneler Arası” seçilmelidir.</li>' +
+  '<li>2 Vaka formu açılmalıdır (gidiş ve dönüş ayrı).</li>' +
+  '<li>Hem gidişin hem dönüşün formu olmalıdır.</li></ul>' +
+  '<div class="stop">⚠️ İlk teslim sonrası vaka kapatılıp, dönüşte yeni form açılır.</div></details></div>';
+
+const PROT_YENIDOGAN = '<div class="prot"><h4 class="info-h">Yenidoğan Vaka Kayıt Protokolü</h4><ul>' +
+  '<li>0-28 gün arası bebekler için “Yenidoğan” seçeneğini işaretleyiniz.</li>' +
+  '<li>28 günden büyük bebeklerde bu seçeneği işaretlemeyiniz.</li></ul>' +
+  '<p><b>Kimliksiz Yenidoğan Kayıt Şablonu:</b></p><ul>' +
+  '<li><b>Adı:</b> BEBEK</li><li><b>Soyadı:</b> Anne veya Baba Soyadı</li>' +
+  '<li><b>Cinsiyet &amp; Doğum Tarihi:</b> Mutlaka doğru girilmelidir.</li></ul>' +
+  '<p>ℹ️ <b>Anne ile beraber taşıma:</b> Bebek anne ile birlikte naklediliyorsa, anneye ek hasta olarak 2. formu açarak kayıt oluşturunuz.</p>' +
+  '<div class="stop">🛑 DİKKAT: Kimliksiz şahıs vakalarında doğum tarihine azami dikkat ediniz! Yetişkin hastaların yanlışlıkla “0” yaşında (yenidoğan) olarak kaydedilmesi durumunda, HBYS onaylı vakalarda düzeltme yapılması mümkün değildir.</div></div>';
+
+const PROT_HAVADENIZ = '<div class="prot"><h4 class="info-h">Deniz/Hava ve Ekip Arası Teslim Protokolü</h4>' +
+  '<div class="dil-note">⚠️ Kara ekipleri; “Helikopter/Deniz/Uçak ambulansla nakil” seçeneklerini KESİNLİKLE SEÇMEMELİDİR.</div>' +
+  '<p>🔀 Durumunuza uygun seçeneğe tıklayarak ilgili protokolü açınız:</p>' +
+  '<details><summary>📤 1. Deniz/Helikopter/Uçak ambulansına hasta teslim ettim.</summary><ul>' +
+  '<li><b>Seçilecek Vaka Sonucu:</b> “Nakil - Diğer, Başka Ekibe Devir” işaretlenmelidir.</li>' +
+  '<li>Başka bir 112 ekibine hasta teslim edildiğinde de bu seçenek kullanılır.</li>' +
+  '<li><b>ÖNEMLİ:</b> Hastane kısımları mutlaka BOŞ bırakılmalıdır.</li></ul></details>' +
+  '<details><summary>📥 2. Deniz/Helikopter/Uçak ambulansından hasta teslim aldım.</summary><ul>' +
+  '<li>Bu birimler için bu işlem normal bir nakil vakasıdır.</li>' +
+  '<li><b>Seçilecek Vaka Sonucu:</b> “Nakil - Hastaneye” işaretlenmelidir.</li></ul></details>' +
+  '<details><summary>📤 3. Feribot ile (ada/yarım ada) hasta nakil ettim.</summary><ul>' +
+  '<li><b>Seçilecek Vaka Sonucu:</b> “Nakil - Hastaneler Arası” işaretlenmelidir.</li>' +
+  '<li>Feribot ile geçtikten sonra hasta başka bir ekibe devir edilse dahi bu sonuç seçilmelidir.</li></ul></details></div>';
+
+const PROT_SIL = '<div class="prot"><p>Vaka kayıtlarında hatanın önüne geçmek adına, başlangıçta “Nakil - Hastaneye” gibi hasta ve hastane seçenekleri girilen ancak vakanın seyri değişerek “Nakil Red”, “Görev İptali” veya “Asılsız İhbar” gibi sonuçlanan kayıtlarda, <b>vaka sonucunu değiştirmeden önce</b> girilmiş olan hastane bilgilerinin <b>manuel olarak silinmesi</b> gerekmektedir.</p>' +
+  '<p>Sistemin vaka sonucu değiştiğinde kayıtlı hastane bilgisini otomatik olarak temizlememesi nedeniyle, bu tür durumlarda öncelikle hastane bilgilerinin temizlenmesi, ardından yeni vaka sonucunun seçilerek kaydın tamamlanması gerekmektedir.</p></div>';
+
+const INFO = {
+  "HAN": {
+    todo: "Hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilmiş; hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
+    protokol: () => PROT_NAKIL,
+    dilHata: "hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilmiştir",
+    dilAlan: ["Sevk eden hastane: ………………………………", "Sevk edilen hastane: ………………………………", "Vaka sonucu (değişecekse): ………………………………"]
+  },
+  "TTİN": {
+    todo: "Tıbbi Tetkik ile nakilde sevk eden ve sevk edilen hastane farklı girilmiş; hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
+    protokol: () => PROT_NAKIL,
+    dilHata: "tıbbi tetkik için nakilde sevk eden ve sevk edilen hastane farklı girilmiştir",
+    dilAlan: ["Sevk eden hastane: ………………………………", "Sevk edilen hastane: ………………………………", "Vaka sonucu (değişecekse): ………………………………"]
+  },
+  "H ve D (hatalı)": {
+    todo: "Kara ambulansı ekibi hava/deniz nakil detayı seçemez; Sonuç Detay alanını uygun değerle düzeltin. (Teslim ettiyseniz Başka ekibe devir girin.)",
+    protokol: () => PROT_HAVADENIZ,
+    dilHata: "kara ambulansı ekibi olduğum halde Sonuç Detay alanında hava/deniz nakil değeri seçilmiştir",
+    dilAlan: ["Sonuç Detay (doğrusu): ………………………………  (teslim edildiyse: Başka Ekibe Devir)"]
+  },
+  "H Sil": {
+    todo: "Vaka sonucu nakil olmadığı halde hastane kaydı eklenmiş. Tüm hastane kayıtlarını silin.",
+    protokol: () => PROT_SIL,
+    dilHata: "vaka sonucu nakil olmadığı halde hastane kaydı girilmiştir",
+    dilAlan: ["Nakledilen, sevk eden ve sevk edilen hastane alanlarının tümü “-” olacaktır."]
+  },
+  "H Farklı": {
+    todo: "Geçerli hastane listesi dışında hastane girilmiş, hastaneyi kontrol edin.",
+    protokol: () => '<div class="prot"><p>Hastane adı ilimizdeki hastane adları listesinde bulunmamakta, hastaneyi kontrol edin.</p>' +
+      '<div class="dil-note">Örnek: Bozcaada Toplum Sağlığı değil <b>Bozcaada Entegre Sağlık Merkezi</b> olmalı.</div>' +
+      '<details><summary>Geçerli hastane adları listesi</summary><div class="hosp-list">' + cfg.hastaneler.filter(h => !POPUP_LISTE_HARIC.some(x => eq(x, h))).map(h => "<div>" + esc(h) + "</div>").join("") + '</div></details></div>',
+    dilHata: "geçerli hastane listesi dışında bir hastane adı girilmiştir",
+    dilAlan: ["Doğru hastane adı: ………………………………", "Düzeltilecek alan (Nakledilen / Sevk eden / Sevk edilen): ………………………………"]
+  },
+  "Yeni doğan - işaretsiz": {
+    todo: "Yaş 28 günden küçük “Yeni doğan” işaretini ekleyin ve APGAR’ı girin.",
+    protokol: () => PROT_YENIDOGAN,
+    dilHata: "hasta 28 günden küçük olduğu halde “Yeni doğan” işareti girilmemiştir",
+    dilAlan: ["Yeni doğan işareti: eklenecektir", "APGAR: ………………………………"]
+  },
+  "Palet": {
+    todo: "Palet kullanımı işaretlenmiş; palet kullanılmadıysa “Palet Kullanım” alanını kontrol edip düzeltin.",
+    adimlar: () => [
+      "Vaka formunda “Palet Kullanım” alanı işaretli / kullanıldı olarak görünüyor.",
+      "Vakada paletli ambulans / palet kullanımı olmadıysa ilgili kaydı açıp “Palet Kullanım” seçeneğini “Hayır” (veya kullanılmadı) olarak düzeltin."
+    ],
+    dilHata: "“Palet Kullanım” alanı hatalı olarak işaretlenmiştir",
+    dilAlan: ["Palet Kullanım (doğrusu): Hayır / Kullanılmadı"]
+  },
+  "Yeni doğan - yanlış": {
+    todo: "Hasta 28 günden büyük “Yeni doğan” işaretini kaldırın ve GKS girin.",
+    protokol: () => PROT_YENIDOGAN,
+    dilHata: "hasta 28 günden büyük olduğu halde “Yeni doğan” işareti konulmuştur",
+    dilAlan: ["Yeni doğan işareti: kaldırılacaktır", "GKS: ………………………………"]
+  },
+
+  /* ---- Yalnızca yönetici kontrolü olan listeler (ekiplere gönderilmez) ---- */
+  "N Diğer": {
+    todo: "Sonuç Detay standart dışı girilmiş; standart değerlerden uygun olanı seçin.",
+    adimlar: () => [
+      "Sonuç Detay alanı standart değerlerden (Helikopter / Askeri Helikopterle / Deniz / Uçak Ambulansla Nakil, Başka Ekibe Devir, Diğer Ulaşılanlar, “-”) biri değil ve boş değil.",
+      "Kaydı açıp Sonuç Detay alanını gerçeğe uygun standart değerle değiştirin; uygun değer yoksa “-” bırakın."
+    ]
+  },
+  "H ve D": {
+    todo: "Hava/deniz nakil kaydında Nakledilen Hastane boş, Sevk Eden veya Sevk Edilen Hastane de eksik; hastane alanlarını doldurun.",
+    adimlar: () => [
+      "Yalnızca " + liste(cfg.hdHaricIst) + " istasyonlarının girdiği hava/deniz nakil kayıtları kontrol edilir.",
+      "Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş bırakılmış. Eksik hastane alanlarını geçerli hastane listesinden seçerek doldurun.",
+      "Nakledilen Hastane doluysa diğer alanların boş olması hata sayılmaz."
+    ]
+  },
+  "TUTAR 0": {
+    todo: "Hasta kaydı olduğu halde Tutar 0 görünüyor; güvence ve tutar bilgisini kontrol edin.",
+    adimlar: () => [
+      "Hasta adı, soyadı veya T.C. kimlik numarası dolu olan vakada Tutar alanı 0.",
+      "Kaydın Güvence ve Tutar alanlarını kontrol edin; tutar doğru ise işlem gerekmez."
+    ]
+  },
+  "TURİST": {
+    todo: "Merkez 6 / Gökçeada 2 kaydında hasta güvencesi turist/yabancı; güvence ve tutar bilgisini kontrol edin.",
+    adimlar: () => [
+      "İstasyon adında " + liste(cfg.turistIst) + " geçen ekiplerin, güvence alanında " + liste(cfg.turistGuv) + " geçen kayıtları listelenir.",
+      "Kaydın Güvence ve Tutar alanlarını kontrol edin; bilgiler doğru ise işlem gerekmez."
+    ]
+  },
+  "GÖKÇEADA": {
+    todo: "Gökçeada Devlet Hastanesi sevk kaydı aynı T.C. kimlik numarasıyla birden fazla kayıtta geçiyor; kayıtları kontrol edin.",
+    adimlar: () => [
+      "Sevk eden hastanesi Gökçeada Devlet Hastanesi olan vakalardan, aynı T.C. kimlik numarası birden fazla kayıtta geçenler listelenir.",
+      "Aynı hastaya ait tekrarlı kayıtları karşılaştırıp hatalı / mükerrer olanı kontrol edin."
+    ]
+  },
+  "BOZCAADA": {
+    todo: "Bozcaada Entegre Sağlık Merkezi sevk kaydı aynı T.C. kimlik numarasıyla birden fazla kayıtta geçiyor; kayıtları kontrol edin.",
+    adimlar: () => [
+      "Sevk eden hastanesi Bozcaada Entegre Sağlık Merkezi olan vakalardan, aynı T.C. kimlik numarası birden fazla kayıtta geçenler listelenir.",
+      "Aynı hastaya ait tekrarlı kayıtları karşılaştırıp hatalı / mükerrer olanı kontrol edin."
+    ]
+  }
+};
+
+/* Aynı TC kimlik numarası listede birden fazla geçiyorsa yalnızca o kayıtlar kalır */
+function tcTekrar(rows) {
+  const key = r => String(r[X.V] ?? "").trim();
+  const c = {};
+  rows.forEach(r => { const k = key(r); if (k && k !== "-" && k !== "0") c[k] = (c[k] || 0) + 1; });
+  return rows.filter(r => c[key(r)] > 1);
+}
+
+const tutarSifir = v => { const t = String(v ?? "").replace(/[^\d.,]/g, ""); return /^0+([.,]0*)?$/.test(t); };
+const paletKullanildiMi = v => {
+  const t = tr(String(v ?? "").trim());
+  return t !== "" && t !== "-" && t !== "0" && t !== "HAYIR" && t !== "YOK" && t !== "KULLANILMADI" && t !== "FALSE";
+};
+
+function buildChecks() {
+  const age = r => ({ yil: hasTxt(r[X.AE], "yıl"), ay: hasTxt(r[X.AE], "ay"), n: num0(r[X.AE]) || num0(r[X.AD]) });
+  const isYeniDogan = v => eq(v, "Yeni doğan") || eq(v, "YENİDOĞAN");
+  return [
+    { sheet: "N Diğer", group: "hatali", sendDefault: true, title: "Farklı Girilen Sonuçlar",
+      todo: INFO["N Diğer"].todo, info: INFO["N Diğer"],
+      desc: "Sonuç detayı Helikopter/Askeri Helikopter/Deniz/Uçak Ambulansla Nakil, Başka Ekibe Devir, Diğer Ulaşılanlar, “-” veya boş olmayan vakalar.",
+      cols: ["E","P","J","AU","AW","AX","AZ"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: null,
+      test: r => !["Helikopter Ambulansla Nakil","Askeri Helikopterle Nakil","Deniz Ambulansla Nakil","Uçak Ambulansla Nakil","Başka Ekibe Devir","-","Diğer Ulaşılanlar",""].some(x => x === "" ? r[X.AU] === "" : eq(r[X.AU], x)) },
+    { sheet: "H ve D", group: "hatali", sendDefault: false, title: "Hava/Deniz Kayıtları",
+      todo: INFO["H ve D"].todo, info: INFO["H ve D"],
+      desc: "Yalnızca Merkez 6 ve Gökçeada 2 Nolu istasyonlarının girdiği hava/deniz nakil kayıtlarından, Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş olanlar. Nakledilen hastane doluysa diğerleri boş olabilir, listelenmez.",
+      cols: ["E","P","J","AU","AW","AX","AZ"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
+      test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && containsAny(cfg.hdHaricIst, r[X.D]) &&
+                 !notBlankZero(r[X.AW]) && (!notBlankZero(r[X.AX]) || !notBlankZero(r[X.AZ])) },
+    { sheet: "H ve D (hatalı)", group: "hatali", sendDefault: true, title: "Hatalı Hava/Deniz Kayıtları",
+      todo: INFO["H ve D (hatalı)"].todo, info: INFO["H ve D (hatalı)"],
+      desc: "Sonuç detayı helikopter, askeri helikopter, deniz veya uçak ambulansla nakil olan vakalar (Gökçeada 2 Nolu ve Merkez 6 Nolu ASHİ istasyonları ile hariç tutulan ekipler dışında).",
+      cols: ["E","P","J","AU","AW","AX","AZ"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
+      test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && !containsAny(cfg.hdHaricIst, r[X.D]) },
+    { sheet: "H Sil", group: "hatali", sendDefault: true, title: "Silinmesi Gereken Hastane Kayıtları",
+      todo: INFO["H Sil"].todo, info: INFO["H Sil"],
+      desc: "Sonucu listedeki (nakil olmayan) sonuçlardan biri olduğu hâlde nakledilen / sevk eden / sevk edilen hastane alanlarından biri “-” dışında dolu olan vakalar.",
+      cols: ["E","P","J","AT","AU","AW","AX","AZ"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
+      test: r => inList(cfg.silSonuc, r[X.AT]) && !inList(cfg.silHaricDetay, r[X.AU]) && (r[X.AW] !== "-" || r[X.AX] !== "-" || r[X.AZ] !== "-") },
+    { sheet: "H Farklı", group: "hatali", sendDefault: true, title: "Çanakkale Hastaneleri Harici Hastaneler Listesi",
+      todo: INFO["H Farklı"].todo, info: INFO["H Farklı"],
+      desc: "Geçerli hastane listesinde olmayıp adında “Çanakkale” geçen nakledilen, sevk eden veya (il = Çanakkale ise) sevk edilen hastane girilmiş vakalar.",
+      cols: ["E","P","J","AT","AU","AW","AX","AZ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","EKİP SORUMLUSU"], sort: 0,
+      test: r => [
+                   notBlankZero(r[X.AW]) && !inList(cfg.hastaneler, r[X.AW]) ? r[X.AW] : "",
+                   notBlankZero(r[X.AX]) && !inList(cfg.hastaneler, r[X.AX]) ? r[X.AX] : "",
+                   eq(r[X.AY], "çanakkale") && notBlankZero(r[X.AZ]) && !inList(cfg.hastaneler, r[X.AZ]) ? r[X.AZ] : ""
+                 ].some(h => h && tr(h).includes("ÇANAKKALE")) },
+    { sheet: "TTİN", group: "hatali", sendDefault: true, title: "Hatalı Tıbbi Tetkik İçin Nakil Kayıtları",
+      todo: INFO["TTİN"].todo, info: INFO["TTİN"],
+      desc: "Sonucu “Nakil - Tıbbi Tetkik İçin” olup sevk eden ile sevk edilen hastane birbirinden farklı olan vakalar.",
+      cols: ["E","P","J","AT","AX","AV","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SEVK EDEN HASTANE","UĞRANILAN HASTANE","SEVK EDİLEN HASTANE","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => eq(r[X.AT], "Nakil - Tıbbi Tetkik İçin") && !eq(r[X.AX], r[X.AZ]) },
+    { sheet: "HAN", group: "hatali", sendDefault: true, title: "Hatalı Hastaneler Arası Nakil Kayıtları",
+      todo: INFO["HAN"].todo, info: INFO["HAN"],
+      desc: "Sonucu “Nakil - hastaneler arası” olup sevk eden ve sevk edilen hastane aynı olan (Mehmet Akif Ersoy dışındaki) vakalar.",
+      cols: ["E","P","J","AT","AX","AV","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SEVK EDEN HASTANE","UĞRANILAN HASTANE","SEVK EDİLEN HASTANE","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => eq(r[X.AT], "Nakil - hastaneler arası") && eq(r[X.AX], r[X.AZ]) && !eq(r[X.AX], cfg.hanHaric) },
+    { sheet: "Palet", group: "hatali", sendDefault: true, title: "Palet Kullanımı Kayıtları",
+      todo: INFO["Palet"].todo, info: INFO["Palet"],
+      desc: "Palet Kullanım sütunu dolu/işaretli olan (boş, “-”, “0”, “Hayır”, “Yok”, “Kullanılmadı” dışındaki) vakalar.",
+      cols: ["E","P","J","I","G","AT","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","PALET KULLANIM","AMBULANS PLAKA","SONUÇ","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => paletKullanildiMi(r[X.I]) },
+
+    { sheet: "Yeni doğan - yanlış", group: "yenidogan", sendDefault: true, title: "Yeni doğan İşaretlenmemesi Gereken Kayıtlar",
+      todo: INFO["Yeni doğan - yanlış"].todo, info: INFO["Yeni doğan - yanlış"],
+      desc: "Yeni doğan işaretli ama yaş detayı yıl/ay içeren ya da 28 günden büyük olan vakalar.",
+      cols: ["E","P","J","AC","AD","AE","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","Yeni Doğan","Yaş","Yaş Detay","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => { if (!isYeniDogan(r[X.AC])) return false; const a = age(r); return a.yil || a.ay || a.n >= 28; } },
+    { sheet: "Yeni doğan - işaretsiz", group: "yenidogan", sendDefault: true, title: "Yeni doğan İşaretlenmesi Gereken Kayıtlar",
+      todo: INFO["Yeni doğan - işaretsiz"].todo, info: INFO["Yeni doğan - işaretsiz"],
+      desc: "Yeni doğan işaretli olmadığı hâlde yaşı 28 günden küçük görünen veya yaşı/yaş detayı boş olan vakalar.",
+      cols: ["E","P","J","AC","AD","AE","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","Yeni Doğan","Yaş","Yaş Detay","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => {
+        if (isYeniDogan(r[X.AC])) return false;
+        const a = age(r);
+        return (r[X.AE] !== "" && !a.yil && !a.ay && a.n < 28) || (isZero(r[X.AD]) && r[X.AE] === "");
+      } },
+
+    { sheet: "TUTAR 0", group: "kontrol", sendDefault: false, title: "Hasta Kaydı Olup Tutarı 0 Olanlar",
+      todo: INFO["TUTAR 0"].todo, info: INFO["TUTAR 0"],
+      desc: "Hasta adı, soyadı veya T.C. kimlik numarası dolu olup Tutar alanı 0 olan vakalar. Ekiplere gönderilmez.",
+      cols: ["E","P","J","Z","AT","CQ"],
+      head: ["EKİP","PROTOKOL","TARİH","GÜVENCE","SONUÇ","TUTAR"], sort: 2,
+      test: r => (notBlankZero(r[X.W]) || notBlankZero(r[X.X]) || notBlankZero(r[X.V])) && tutarSifir(r[X.CQ]) },
+    { sheet: "TURİST", group: "kontrol", sendDefault: false, title: "Merkez 6 & Gökçeada 2 – Turist/Yabancı Güvence",
+      todo: INFO["TURİST"].todo, info: INFO["TURİST"],
+      desc: "Merkez 6 ve Gökçeada 2 Nolu istasyonlarının, hasta güvencesi turist / yabancı olan kayıtları. Ekiplere gönderilmez.",
+      cols: ["E","P","J","Z","AT","CQ"],
+      head: ["EKİP","PROTOKOL","TARİH","GÜVENCE","SONUÇ","TUTAR"], sort: 2,
+      test: r => containsAny(cfg.turistIst, r[X.D]) && containsAny(cfg.turistGuv, r[X.Z]) },
+
+    { sheet: "GÖKÇEADA", group: "adalar", sendDefault: false, title: "Gökçeada Devlet Hastanesi",
+      todo: INFO["GÖKÇEADA"].todo, info: INFO["GÖKÇEADA"],
+      desc: "Sevk eden hastanesi Gökçeada Devlet Hastanesi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
+      test: r => eq(r[X.AX], cfg.gokceHas), post: tcTekrar },
+    { sheet: "BOZCAADA", group: "adalar", sendDefault: false, title: "Bozcaada Entegre Sağlık Merkezi",
+      todo: INFO["BOZCAADA"].todo, info: INFO["BOZCAADA"],
+      desc: "Sevk eden hastanesi Bozcaada Entegre Sağlık Merkezi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
+      test: r => eq(r[X.AX], cfg.bozHas), post: tcTekrar }
+  ];
+}
+
+let records = [], statRecords = [], statBasliklar = [], checks = buildChecks(), results = [], sel = 0, activeTab = "hatali";
+let activeMainTab = "kontrol";
+
+const setStatus = (t, err) => { const s = $("#status"); s.textContent = t; s.className = err ? "err" : ""; };
+const tick = () => new Promise(r => setTimeout(r, 30));
+
+function cellText(c) {
+  if (!c) return "";
+  if (c.t === "n" && c.z && XLSX.SSF.is_date(c.z)) {
+    const p = XLSX.SSF.parse_date_code(c.v), pd = n => String(n).padStart(2, "0");
+    if (p) {
+      if (c.v < 1) return pd(p.H) + ":" + pd(p.M) + ":" + pd(p.S);
+      let s = pd(p.d) + "." + pd(p.m) + "." + p.y;
+      if (p.H || p.M || p.S) s += " " + pd(p.H) + ":" + pd(p.M) + (p.S ? ":" + pd(p.S) : "");
+      return s;
+    }
+  }
+  if (c.w !== undefined && c.w !== null) return String(c.w);
+  return c.v === undefined || c.v === null ? "" : String(c.v);
+}
+
+async function handleFile(file) {
+  try {
+    $("#warn").style.display = "none";
+    setStatus("Dosya okunuyor…");
+    await tick();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const names = XLSX.read(data, { type: "array", bookSheets: true }).SheetNames;
+    const name = names.find(n => n.toLocaleLowerCase("tr-TR") === "vaka") || names[0];
+    const wb = XLSX.read(data, { type: "array", sheets: name, dense: true, cellNF: true });
+    const ws = wb.Sheets[name];
+    const rows = ws["!data"] || ws;
+    if (!Array.isArray(rows) || rows.length < 2) throw new Error("Sayfada veri bulunamadı.");
+
+    const map = mapHeaders(rows);
+    showMapping(map);
+    const idx = Object.values(X).filter(n => n > 0);
+    dinBasliklar = [];
+    (rows[map.hdrRow] || []).forEach((c, i) => { const ad = cellText(c).replace(/\s+/g, " ").trim(), k = hkey(ad); if (k && !DIN_GIZLI.some(g => k.includes(hkey(g))) && !dinBasliklar.some(b => hkey(b.ad) === k)) dinBasliklar.push({ ad, c: i }); });
+    records = []; statRecords = []; statBasliklar = [];
+    if ($("#aktarMsg")) $("#aktarMsg").textContent = "";
+    for (let R = map.hdrRow + 1; R < rows.length; R++) {
+      const row = rows[R]; if (!row) continue;
+      const rec = new Array(MAXC + 1).fill("");
+      for (const n of idx) rec[n] = cellText(row[n - 1]);
+      if (rec[X.E] === "" && rec[X.AT] === "" && rec[X.J] === "") continue;
+      rec._row = R + 1;
+      rec._ham = row;      /* dinamik rapor tüm sütunlara buradan erişir (yalnızca bellekte) */
+      records.push(rec);
+    }
+    statRecords = records;
+    statBasliklar = dinBasliklar;
+    $("#drop").classList.add("compact");
+    setStatus(records.length.toLocaleString("tr-TR") + " vaka satırı okundu (" + file.name + ").");
+    if (activeTab === "kriterler") activeTab = "hatali";
+    sel = -1;
+    runChecks();
+  } catch (e) {
+    setStatus("Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function needKeys(ch) {
+  const src = ch.test.toString();
+  const ks = (src.match(/X\.(\w+)/g) || []).map(t => t.slice(2));
+  if (src.includes("age(")) ks.push("AE", "AD");
+  if (ch.post) ks.push("V");
+  if (ch.sort !== null) ks.push(ch.cols[ch.sort]);
+  return [...new Set(ks)].filter(k => k in FIELDS);
+}
+
+function runChecks() {
+  checks = buildChecks();
+  results = checks.map(ch => {
+    ch.blocked = needKeys(ch).filter(k => !X[k]).map(k => FIELDS[k]);
+    if (ch.blocked.length) return [];
+    let out = records.filter(ch.test);
+    if (ch.post) out = ch.post(out);
+    if (ch.sort !== null) { const ci = X[ch.cols[ch.sort]]; out.sort((a, b) => cmp(a[ci], b[ci])); }
+    return out;
+  });
+  if (sel < 0 || sel >= checks.length) {
+    const visibleIndices = getVisibleIndices();
+    sel = visibleIndices.find(i => results[i].length > 0) ?? (visibleIndices[0] ?? 0);
+  }
+  render();
+  saveStatSnap();
+}
+
+function getVisibleIndices() {
+  if (activeTab === "kriterler") return [];
+  return checks.map((ch, i) => ({ ch, i }))
+    .filter(({ ch }) => activeTab === "all" || ch.group === activeTab)
+    .map(({ i }) => i);
+}
+
+function applyTabVisibility() {
+  const isKrit = activeTab === "kriterler";
+  const hasData = records.length > 0;
+  $("#secKriterler").style.display = isKrit ? "block" : "none";
+  $("#listsArea").style.display = (!isKrit && hasData) ? "block" : "none";
+  $("#detail").style.display = (!isKrit && hasData) ? "block" : "none";
+
+  if (!isKrit) {
+    $("#secHatali").style.display = (activeTab === "all" || activeTab === "hatali") ? "block" : "none";
+    $("#secYenidogan").style.display = (activeTab === "all" || activeTab === "yenidogan") ? "block" : "none";
+    $("#secKontrol").style.display = (activeTab === "all" || activeTab === "kontrol") ? "block" : "none";
+    $("#secAdalar").style.display = (activeTab === "all" || activeTab === "adalar") ? "block" : "none";
+  }
+
+  $("#btnKrit").classList.toggle("active", isKrit);
+  document.querySelectorAll("#tabs .tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === activeTab);
+  });
+}
+
+function render() {
+  $("#bar").style.display = records.length ? "flex" : "none";
+  applyTabVisibility();
+  if (!records.length) return;
+
+  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan") ? r.length : 0), 0);
+  $("#sumTxt").textContent = "Toplam " + tot.toLocaleString("tr-TR") + " hatalı kayıt listelendi (ada listeleri hariç).";
+
+  const card = (ch, i) => '<button class="card ' + (ch.blocked.length ? "blk" : results[i].length ? "bad" : "ok") + (i === sel ? " sel" : "") + '" data-i="' + i + '">' +
+    '<div class="t">' + esc(ch.title) + '</div><div class="n">' + (ch.blocked.length ? "—" : results[i].length.toLocaleString("tr-TR")) + '</div></button>';
+
+  $("#cardsHatali").innerHTML = checks.map((ch, i) => ch.group === "hatali" ? card(ch, i) : "").join("");
+  $("#cardsYenidogan").innerHTML = checks.map((ch, i) => ch.group === "yenidogan" ? card(ch, i) : "").join("");
+  $("#cardsKontrol").innerHTML = checks.map((ch, i) => ch.group === "kontrol" ? card(ch, i) : "").join("");
+  $("#cardsAdalar").innerHTML = checks.map((ch, i) => ch.group === "adalar" ? card(ch, i) : "").join("");
+
+  if (activeTab !== "kriterler") {
+    const vis = getVisibleIndices();
+    if (!vis.includes(sel) && vis.length) sel = vis[0];
+    showDetail();
+  }
+}
+
+function showDetail() {
+  if (activeTab === "kriterler" || !records.length) { $("#detail").style.display = "none"; return; }
+  const ch = checks[sel], res = results[sel], box = $("#detail");
+  if (!ch) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  $("#dTitle").textContent = ch.title;
+  $("#dDesc").innerHTML = esc(ch.desc) + (ch.info ? ' <a href="#" class="info-lnk" data-chk="' + sel + '">(bilgi için tıklayın)</a>' : "");
+  const q = tr($("#q").value.trim());
+  const rows = q ? res.filter(r => ch.cols.some(k => tr(r[X[k]]).includes(q))) : res;
+  const LIM = 1000;
+  $("#dCnt").textContent = rows.length.toLocaleString("tr-TR") + " kayıt" + (rows.length > LIM ? " (ilk " + LIM + " satır gösteriliyor)" : "");
+  if (ch.blocked.length) { $("#dBody").innerHTML = '<div class="empty" style="color:var(--warn);background:var(--warnbg)">Çalıştırılamadı: eksik başlık – ' + esc(ch.blocked.join(", ")) + '</div>'; $("#dCnt").textContent = ""; return; }
+  if (!res.length) { $("#dBody").innerHTML = '<div class="empty">Hatalı kayıt yok ✓</div>'; return; }
+  $("#dBody").innerHTML = '<div class="tw"><table><thead><tr><th>Vaka satırı</th>' + ch.head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.slice(0, LIM).map(r => '<tr><td class="rn">' + r._row + "</td>" + ch.cols.map(k => "<td>" + esc(r[X[k]]) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+  const aoa = [ch.head].concat(rows.map(r => ch.cols.map(k => r[X[k]])));
+  $("#detMsg").textContent = "";
+  $("#btnDetCopy").onclick = () => kopyalaAoa(aoa, $("#detMsg"));
+  $("#btnDetXlsx").onclick = () => excelAoa(aoa, "KONTROL_" + ch.sheet.replace(/[^\p{L}\p{N}]+/gu, "_").toUpperCase(), ch.sheet);
+}
+
+function resetLocalData() {
+  records = []; statRecords = []; statBasliklar = []; results = []; lastMap = null; sel = 0; activeTab = "hatali";
+  Object.keys(FIELDS).forEach(k => X[k] = 0); MAXC = 0;
+  $("#drop").classList.remove("compact");
+  $("#file").value = ""; $("#q").value = "";
+  $("#warn").style.display = "none"; $("#warn").innerHTML = "";
+  $("#bar").style.display = "none"; $("#listsArea").style.display = "none";
+  $("#detail").style.display = "none";
+  applyTabVisibility();
+  setStatus("Ekran sıfırlandı.");
+}
+
+const same = k => JSON.stringify(cfg[k]) === JSON.stringify(DEF[k]);
+function buildCfg() {
+  $("#cfg").innerHTML = CFG_GROUPS.map(g => {
+    const ruleHtml = '<div class="rule-box"><div><b>Kural ne arar?</b> ' + g.rule + '</div><div><b>Hariç tutulanlar:</b> ' + g.exclude + '</div></div>';
+    const fieldsHtml = g.fields.map(f => {
+      const v = cfg[f.k], arr = Array.isArray(v);
+      return '<div class="cf" data-f="' + f.k + '"><div class="cl"><label>' + esc(f.label) + '</label><span class="chg" ' + (same(f.k) ? "hidden" : "") + '>değiştirildi</span>' +
+        '<button type="button" class="mini" data-reset="' + f.k + '">varsayılana dön</button></div><div class="ch">' + esc(f.help) + "</div>" +
+        (arr ? '<textarea data-k="' + f.k + '" rows="' + Math.min(Math.max(v.length + 1, 3), 8) + '">' + esc(v.join("\n")) + '</textarea><div class="cn">' + v.length + " madde</div>"
+             : '<input data-k="' + f.k + '" value="' + esc(v) + '">') + "</div>";
+    }).join("");
+    return '<section class="cg"><h4>' + esc(g.title) + '</h4>' + ruleHtml + fieldsHtml + '</section>';
+  }).join("");
+}
+
+function applyCfg() {
+  document.querySelectorAll("#cfg [data-k]").forEach(el => {
+    const k = el.dataset.k;
+    cfg[k] = Array.isArray(DEF[k]) ? el.value.split("\n").map(s => s.trim()).filter(Boolean) : el.value.trim();
+  });
+  cfgSakla();
+  if (records.length) runChecks();
+  $("#cfgMsg").textContent = "Uygulandı ve tarayıcıya kaydedildi ✓";
+  buildCfg();
+}
+
+/* ==================== SEKME GEÇİŞİ (YEREL MOD) ==================== */
+function switchMainTab(tabName) {
+  if (!["kontrol", "aylik", "istatistik", "veri"].includes(tabName)) tabName = "kontrol";
+  activeMainTab = tabName;
+  try { localStorage.setItem("gva_main_tab", tabName); } catch (e) {}
+  $("#mTabKontrol").classList.toggle("active", tabName === "kontrol");
+  $("#mTabAylik").classList.toggle("active", tabName === "aylik");
+  $("#mTabIstatistik").classList.toggle("active", tabName === "istatistik");
+  $("#mTabVeri").classList.toggle("active", tabName === "veri");
+  $("#viewKontrol").style.display = tabName === "kontrol" ? "block" : "none";
+  $("#viewAylik").style.display = tabName === "aylik" ? "block" : "none";
+  $("#viewIstatistik").style.display = tabName === "istatistik" ? "block" : "none";
+  $("#viewVeri").style.display = tabName === "veri" ? "block" : "none";
+  if (tabName === "aylik") renderAylik();
+  if (tabName === "istatistik") renderIstatistik();
+  if (tabName === "veri") renderVeri();
+}
+
+/* ==================== ORTAK: KOPYALA / EXCEL'E AKTAR ==================== */
+const tsv = aoa => aoa.map(r => r.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+async function kopyalaAoa(aoa, msgEl) {
+  const text = tsv(aoa);
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+  }
+  if (msgEl) msgEl.textContent = ok ? "Kopyalandı ✓ – Excel'e yapıştırabilirsiniz." : "Kopyalanamadı.";
+}
+function excelAoa(aoa, ad, sayfa, merges) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  if (merges) ws["!merges"] = merges;
+  ws["!cols"] = aoa[0].map((_, i) => ({ wch: Math.min(48, Math.max(8, ...aoa.slice(0, 200).map(r => String(r[i] ?? "").length)) + 2) }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
+  const d = new Date(), pd = n => String(n).padStart(2, "0");
+  XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
+}
+const veriYokNot = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol</b> sekmesinden Excel dosyasını yükleyin; bu sekme yüklenen veriyi kullanır.</div>';
+
+/* ==================== İSTATİSTİK (yalnızca yönetici) ==================== */
+/* Yeni istatistik eklemek için STAT_DEFS'e satır ekleyin: satır alanı (row) x sütun alanı (col) çapraz tablo */
+const STAT_GRUPLAR = [{ id: "ekip", title: "EKİP" }, { id: "hastane", title: "HASTANE" }, { id: "dinamik", title: "DİNAMİK" }];   /* İstatistik üst başlıkları */
+const STAT_DEFS = [
+  { id: "ekip_sonuc", grup: "ekip", kisa: "Vaka Sonucuna Göre", title: "Ekip - Vaka Sonucuna Göre", row: "E", col: "AT", kind: "ashi" },
+  { id: "ekip_cagri", grup: "ekip", kisa: "Çağrı Nedenine Göre", title: "Ekip - Çağrı Nedenine Göre", row: "E", col: "AS", kind: "ashi" },
+  { id: "ekip_nakil", grup: "ekip", kisa: "Nakiller", title: "Ekip - Nakiller", kind: "nakil" },
+  { id: "ashi_sure", grup: "ekip", kisa: "ASHİ Vaka Süre ve Oranları", title: "ASHİ Vaka Süre ve Oranları", kind: "sure" },
+  { id: "hast_vaka", grup: "hastane", kisa: "Vaka ve Sevk Dağılımı", title: "Hastane - Vaka ve Sevk", kind: "hast", cols: ["E", "AT", "AU", "AC", "AW", "AX", "AZ", "BA"] },
+  { id: "hast_triaj", grup: "hastane", kisa: "Triaj Dağılımı", title: "Hastane - Triaj", kind: "hast", cols: ["E", "AT", "AW", "AX", "AZ", "BI"] },
+  { id: "dinamik", grup: "dinamik", kisa: "Rapor Oluşturucu", title: "Dinamik", kind: "din" }
+];
+/* Hesaplanan istatistik tabloları (yalnızca ekip/istasyon bazlı toplam sayılar; hasta bilgisi içermez)
+   tarayıcıda saklanır, sayfa yenilenince kaybolmaz. Yeni Excel yüklenince güncellenir. */
+const STAT_KEY = "gva_stat_snap";
+const statGerek = def => def.kind === "hast" ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AY", "AZ"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
+const statHesapla = def => def.id === "hast_vaka" ? buildHastanePivot() : def.id === "hast_triaj" ? buildTriajPivot() : def.kind === "sure" ? buildSurePivot() : def.kind === "nakil" ? buildNakilPivot() : def.kind === "ashi" ? buildAshiPivot(def) : buildPivot(def);
+function saveStatSnap() {
+  try {
+    if (!statRecords.length) return;
+    const snap = { ts: Date.now(), reports: {} };
+    STAT_DEFS.forEach(def => {
+      if (def.kind === "din" || def.kind === "kayit" || statGerek(def).some(k => !X[k])) return;   /* dinamik rapor saklanmaz */
+      snap.reports[def.id] = statHesapla(def);
+    });
+    localStorage.setItem(STAT_KEY, JSON.stringify(snap));
+  } catch (e) {}
+}
+function loadStatSnap() { try { return JSON.parse(localStorage.getItem(STAT_KEY)); } catch (e) { return null; } }
+function clearStatSnap() { try { localStorage.removeItem(STAT_KEY); } catch (e) {} }
+const snapNot = ts => ts ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Bu tablo, <b>' + new Date(ts).toLocaleString("tr-TR") + '</b> tarihinde yüklediğiniz Excel’den kaydedilmiştir. Yeni Excel yüklediğinizde güncellenir.</div>' : "";
+let statSel = 0, statGrup = "ekip";
+/* Sütun başlığı renkleri: süre raporundaki pastel tonlar sırayla kullanılır */
+const STAT_RENKLER = ["#e2efd9", "#dce6f1", "#f2dcdb", "#e4dfec", "#d9e4bd", "#daeef3", "#fde9d9", "#fff2cc"];
+const STAT_TOPLAM_RENK = "#e7e6e6";
+const statRenk = (c, n) => c === n - 1 ? STAT_TOPLAM_RENK : STAT_RENKLER[(c - 2) % STAT_RENKLER.length];   /* c: sütun no (0-1: İstasyon, Ekip) */
+const BOS = "(boş)";
+
+function buildPivot(def) {
+  const ri = X[def.row], ci = X[def.col];
+  const cnt = new Map(), rowTot = new Map(), colTot = new Map(); let grand = 0;
+  for (const r of statRecords) {
+    const a = String(r[ri] ?? "").trim() || BOS, b = String(r[ci] ?? "").trim() || BOS;
+    const key = a + "\u0001" + b;
+    cnt.set(key, (cnt.get(key) || 0) + 1);
+    rowTot.set(a, (rowTot.get(a) || 0) + 1);
+    colTot.set(b, (colTot.get(b) || 0) + 1);
+    grand++;
+  }
+  const rows = [...rowTot.keys()].sort((x, y) => (x === BOS) - (y === BOS) || x.localeCompare(y, "tr", { numeric: true }));
+  const cols = [...colTot.keys()].sort((x, y) => (x === BOS) - (y === BOS) || colTot.get(y) - colTot.get(x) || x.localeCompare(y, "tr"));
+  const aoa = [[FIELDS[def.row]].concat(cols, ["Toplam"])];
+  rows.forEach(a => aoa.push([a].concat(cols.map(b => cnt.get(a + "\u0001" + b) || 0), [rowTot.get(a)])));
+  aoa.push(["Toplam"].concat(cols.map(b => colTot.get(b)), [grand]));
+  return { aoa, grand, nRow: rows.length, nCol: cols.length };
+}
+
+
+/* Rapor 1: İstasyon + Ekip x Vaka Sonucu. ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ara toplam → ÖAS → genel toplam. */
+const ASHI_TUR_SIRA = ["KARA", "MOTOR", "DENİZ", "HAVA"];
+function buildAshiPivot(def) {
+  const si = X.D, ei = X.E, ci = X[def.col];
+  const liste = new Map();
+  VERI.ekipler.forEach((e, i) => liste.set(tr(String(e[0]).trim()), { tur: veriBuyuk(e[1]), kurum: veriBuyuk(e[2]), sira: i }));
+  const gr = new Map(), colTot = new Map();
+  for (const r of statRecords) {
+    const ekip = String(r[ei] ?? "").trim() || BOS, snc = String(r[ci] ?? "").trim() || BOS;
+    const ist = ekipIst(ekip, String(r[si] ?? "").trim() || BOS);
+    const k = ekip + "\u0001" + ist; let g = gr.get(k);
+    if (!g) gr.set(k, g = { ist, ekip, cnt: new Map(), n: 0 });
+    g.cnt.set(snc, (g.cnt.get(snc) || 0) + 1); g.n++;
+    colTot.set(snc, (colTot.get(snc) || 0) + 1);
+  }
+  const cols = [...colTot.keys()].sort((x, y) => (x === BOS) - (y === BOS) || colTot.get(y) - colTot.get(x) || x.localeCompare(y, "tr"));
+  const ashi = [], oas = [];
+  const yok = [];
+  gr.forEach(g => { const v = liste.get(tr(g.ekip)); if (v && v.kurum === "ASHİ") { g.tur = v.tur; g.sira = v.sira; ashi.push(g); } else { if (v) g.sira = v.sira; else yok.push(g.ekip); oas.push(g); } });
+  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
+  ashi.sort((a, b) => turNo(a.tur) - turNo(b.tur) || a.tur.localeCompare(b.tur, "tr") || a.sira - b.sira || a.ist.localeCompare(b.ist, "tr"));
+  oas.sort((a, b) => (a.sira ?? 1e9) - (b.sira ?? 1e9) || (a.ist === BOS) - (b.ist === BOS) || a.ist.localeCompare(b.ist, "tr") || a.ekip.localeCompare(b.ekip, "tr", { numeric: true }));
+  const toplam = (label, arr) => { const c = cols.map(b => arr.reduce((t, g) => t + (g.cnt.get(b) || 0), 0)); return [label, ""].concat(c, [c.reduce((a, b) => a + b, 0)]); };
+  const satir = g => [g.ist, g.ekip].concat(cols.map(b => g.cnt.get(b) || 0), [g.n]);
+  const sA = toplam("ASHİ TOPLAM", ashi), sO = toplam("ÖAS TOPLAM", oas), sG = toplam("GENEL TOPLAM", ashi.concat(oas));
+  /* sıra: ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ARA TOPLAM → ÖAS ekipleri → GENEL TOPLAM */
+  const sA2 = ["ASHİ ARA TOPLAM"].concat(sA.slice(1));
+  const aoa = [["İstasyon", "Ekip"].concat(cols, ["Toplam"])].concat(ashi.map(satir), [sA2], oas.map(satir), [sG]);
+  const kinds = ["head"].concat(ashi.map(() => "ashi"), ["sum"], oas.map(() => "oas"), ["sum"]);
+  const son = r => r[r.length - 1];
+  return { aoa, kinds, tA: son(sA), tO: son(sO), tG: son(sG), nA: ashi.length, nO: oas.length, yok: [...new Set(yok)] };
+}
+
+const yokNot = pv => (veriHata ? '<div class="dil-note"><b>Ekip listesi veritabanından okunamadı:</b> ' + esc(veriHata) + "</div>" : "") + (pv.yok && pv.yok.length ? '<div class="dil-note"><b>Ekip listesinde olmayan ' + pv.yok.length + ' ekip ÖAS sayıldı:</b> ' + pv.yok.slice(0, 15).map(esc).join(", ") + (pv.yok.length > 15 ? " …" : "") + '. ASHİ ise Veri sekmesinden ekleyip kurumunu ASHİ yapın.</div>' : "");
+function renderAshiRapor(def, body, hazir, ts) {
+  const pv = hazir || buildAshiPivot(def);
+  $("#statStats").textContent = pv.tG.toLocaleString("tr-TR") + " vaka";
+  const num = (v, bold) => '<td style="text-align:right' + (bold ? ";font-weight:700" : "") + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + "</td>";
+  const rows = pv.aoa.map((r, i) => {
+    const k = pv.kinds[i];
+    if (k === "head") return "<tr>" + r.map((h, c) => "<th" + (c > 1 ? ' style="text-align:right;background:' + statRenk(c, r.length) + '"' : "") + ">" + esc(h) + "</th>").join("") + "</tr>";
+    const bg = k === "sum" ? "background:#eef4ff;font-weight:700" : k === "oas" ? "background:#fffaf0" : "";
+    return '<tr style="' + bg + '">' + r.map((v, c) => c < 2 ? "<td>" + esc(v) + "</td>" : num(v, c === r.length - 1)).join("") + "</tr>";
+  });
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>ASHİ toplam:</b> ' + pv.tA.toLocaleString("tr-TR") + " (" + pv.nA + " ekip) &nbsp;·&nbsp; <b>ÖAS toplam:</b> " + pv.tO.toLocaleString("tr-TR") + " (" + pv.nO + " ekip) &nbsp;·&nbsp; <b>Genel toplam:</b> " + pv.tG.toLocaleString("tr-TR") + "</div>" + yokNot(pv) +
+    '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>" +
+    '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
+  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+}
+
+
+/* Rapor 3: Ekip - Nakiller. Satırlar rapor 1 ile aynı (İstasyon + Ekip; ASHİ → ara toplam → ÖAS → genel toplam).
+   Vaka sonucu "Nakil - hastaneler arası" ve "Nakil - Tıbbi Tetkik İçin" olanlar; sütunlar: Çanakkale hastaneleri listesindeki hastaneler,
+   DİĞERLERİ (sevk edilen il boş/“-”/Çanakkale olup hastane listede olmayan) ve İL DIŞI (sevk edilen il “-”/boş/Çanakkale dışında bir il olup hastane listede olmayan). */
+const NAKIL_SONUC = [["Nakil - hastaneler arası", "1. Hastaneler Arası Nakil"], ["Nakil - Tıbbi Tetkik İçin", "2. Tıbbi Tetkik İçin Nakil"]];
+const NK_DIG = "DİĞERLERİ", NK_ILD = "İL DIŞI (TOPLAM)";
+const kisaHastane = h => String(h).replace(/^T\.C\. SAĞLIK BAKANLIĞI\s+/i, "");
+
+function buildNakilPivot() {
+  const si = X.D, ei = X.E, ti = X.AT, yi = X.AY, hi = X.AZ;
+  const hList = VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => String(h[0]).trim());
+  const hKey = hList.map(h => tr(h));
+  const liste = new Map();
+  VERI.ekipler.forEach((e, i) => liste.set(tr(String(e[0]).trim()), { tur: veriBuyuk(e[1]), kurum: veriBuyuk(e[2]), sira: i }));
+  const gr = new Map(), used = new Set();
+  for (const r of statRecords) {
+    const snc = String(r[ti] ?? "").trim();
+    const b = eq(snc, NAKIL_SONUC[0][0]) ? 0 : eq(snc, NAKIL_SONUC[1][0]) ? 1 : -1;
+    if (b < 0) continue;
+    const ekip = String(r[ei] ?? "").trim() || BOS;
+    const ist = ekipIst(ekip, String(r[si] ?? "").trim() || BOS);
+    const il = String(r[yi] ?? "").trim(), h = String(r[hi] ?? "").trim();
+    let col;
+    const k = h === "" ? -1 : hKey.indexOf(tr(h));
+    if (k >= 0) col = hList[k];                                              /* hastane Çanakkale listesinde → kendi sütunu */
+    else if (notBlankZero(il) && !eq(il, "ÇANAKKALE")) col = NK_ILD;         /* il “-”/boş/Çanakkale değil ve hastane listede yok → il dışı */
+    else col = NK_DIG;                                                       /* il boş/“-”/Çanakkale ve hastane listede yok → diğerleri */
+    used.add(col);
+    const key = ekip + "\u0001" + ist; let g = gr.get(key);
+    if (!g) gr.set(key, g = { ist, ekip, cnt: [new Map(), new Map()] });
+    g.cnt[b].set(col, (g.cnt[b].get(col) || 0) + 1);
+  }
+  const cols = hList.filter(h => used.has(h)).concat([NK_DIG, NK_ILD]);
+  const ashi = [], oas = [];
+  const yok = [];
+  gr.forEach(g => { const v = liste.get(tr(g.ekip)); if (v && v.kurum === "ASHİ") { g.tur = v.tur; g.sira = v.sira; ashi.push(g); } else { if (v) g.sira = v.sira; else yok.push(g.ekip); oas.push(g); } });
+  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
+  ashi.sort((a, b) => turNo(a.tur) - turNo(b.tur) || a.tur.localeCompare(b.tur, "tr") || a.sira - b.sira || a.ist.localeCompare(b.ist, "tr"));
+  oas.sort((a, b) => (a.sira ?? 1e9) - (b.sira ?? 1e9) || (a.ist === BOS) - (b.ist === BOS) || a.ist.localeCompare(b.ist, "tr") || a.ekip.localeCompare(b.ekip, "tr", { numeric: true }));
+  const basliklar = cols.map(c => c === NK_DIG || c === NK_ILD ? c : (HAST_KISA[tr(c)] || kisaHastane(c)));
+  const blocks = [NAKIL_SONUC[0][1], NAKIL_SONUC[1][1], "3. Toplam (Hastaneler Arası + Tıbbi Tetkik İçin)"].map((title, bi) => {
+    const say = (g, c) => bi < 2 ? (g.cnt[bi].get(c) || 0) : (g.cnt[0].get(c) || 0) + (g.cnt[1].get(c) || 0);
+    const satir = g => { const v = cols.map(c => say(g, c)); return [g.ist, g.ekip].concat(v, [v.reduce((a, b) => a + b, 0)]); };
+    const toplam = (label, arr) => { const c = cols.map(k => arr.reduce((t, g) => t + say(g, k), 0)); return [label, ""].concat(c, [c.reduce((a, b) => a + b, 0)]); };
+    const sA = toplam("ASHİ ARA TOPLAM", ashi), sO = toplam("ÖAS TOPLAM", oas), sG = toplam("GENEL TOPLAM", ashi.concat(oas));
+    const aoa = [["İstasyon", "Ekip"].concat(basliklar, ["Toplam"])].concat(ashi.map(satir), [sA], oas.map(satir), [sG]);
+    const kinds = ["head"].concat(ashi.map(() => "ashi"), ["sum"], oas.map(() => "oas"), ["sum"]);
+    const son = r => r[r.length - 1];
+    return { title, aoa, kinds, tA: son(sA), tO: son(sO), tG: son(sG) };
+  });
+  return { blocks, nA: ashi.length, nO: oas.length, yok: [...new Set(yok)] };
+}
+
+function renderNakilRapor(def, body, hazir, ts) {
+  const pv = hazir || buildNakilPivot();
+  $("#statStats").textContent = pv.blocks[2].tG.toLocaleString("tr-TR") + " nakil";
+  const num = (v, bold) => '<td style="text-align:right' + (bold ? ";font-weight:700" : "") + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + "</td>";
+  const tablo = bl => {
+    const rows = bl.aoa.map((r, i) => {
+      const k = bl.kinds[i];
+      if (k === "head") return "<tr>" + r.map((h, c) => "<th" + (c > 1 ? ' style="text-align:right;white-space:normal;min-width:84px;max-width:150px;vertical-align:bottom;background:' + statRenk(c, r.length) + '"' : "") + ">" + esc(h) + "</th>").join("") + "</tr>";
+      const bg = k === "sum" ? "background:#eef4ff;font-weight:700" : k === "oas" ? "background:#fffaf0" : "";
+      return '<tr style="' + bg + '">' + r.map((v, c) => c < 2 ? "<td>" + esc(v) + "</td>" : num(v, c === r.length - 1)).join("") + "</tr>";
+    });
+    return '<h4 style="margin:16px 0 4px;color:#14213b">' + esc(bl.title) + ' <span class="note">(' + bl.tG.toLocaleString("tr-TR") + " nakil)</span></h4>" +
+      '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>";
+  };
+  /* kopyalama / Excel: üç tablo alt alta, aralarında başlık ve boş satır */
+  const genis = Math.max(...pv.blocks.map(b => b.aoa[0].length));
+  const pad = r => r.concat(Array(genis - r.length).fill(""));
+  const tum = [];
+  pv.blocks.forEach((b, i) => { if (i) tum.push(pad([])); tum.push(pad([b.title])); b.aoa.forEach(r => tum.push(pad(r))); });
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar: Çanakkale hastaneleri listesindeki (kayıt olan) hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
+    yokNot(pv) + pv.blocks.map(tablo).join("");
+  $("#btnStatCopy").onclick = () => kopyalaAoa(tum, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(tum, "ISTATISTIK_EKIP_NAKIL", def.title);
+}
+
+
+/* Rapor 4: ASHİ Vaka Süre ve Oranları (özeller, deniz ve hava hariç) – detay tablo + üstte Toplam / Vaka Başı / Günlük özet.
+   Satırlar rapor 1 ile aynı (İstasyon + Ekip). Süreler dakikadır (sn/60) ve ekip bazında TOPLAMDIR.
+   Kentsel/Kırsal: AO · Ulaşım: CL · Müdahale: CM · Meşguliyet: CO · Hastane teslim: AJ (“Hastane Teslim Süresi Sn”, tüm kayıtlar)
+   Kilometre: Dönüş km (CS) − Çıkış km (CP). Günlük ortalama, listedeki ilk ve son İhbar/Çağrı Tarihi (J) arasındaki gün sayısına göre hesaplanır. */
+const SURE_TUR = ["KARA", "MOTOR"];                  /* ASHİ ekipleri; ÖAS, DENİZ ve HAVA hariç */
+const SURE_HASTANE_SONUC = ["Nakil - Hastaneye", "Nakil - Hastaneler Arası", "Nakil - Tıbbi Tetkik İçin"];   /* “hastaneye giden” sayılan sonuçlar */
+const SURE_TEK_KALEM = ["MERKEZ 10 NOLU"];           /* bu istasyonların tüm ekipleri tek satırda toplanır */
+const SURE_GRUPLAR = [
+  { ad: "Vaka Sayıları", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#e7e6e6" },
+  { ad: "Hastaneye Gidenler", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#e2efd9" },
+  { ad: "Ulaşım Süreleri dk", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#dce6f1" },
+  { ad: "Müdahale Süreleri dk", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#f2dcdb" },
+  { ad: "Meşguliyet Süreleri dk", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#e4dfec" },
+  { ad: "Hastaneye Giden Meşguliyet dk", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#cdbfe0" },
+  { ad: "Hastane Teslim Süreleri dk", alt: ["TOPLAM"], renk: "#d9e4bd" },
+  { ad: "Kilometre", alt: ["Kentsel", "Kırsal", "TOPLAM"], renk: "#daeef3" }
+];
+const sureSaniye = v => { const m = String(v ?? "").match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) : null; };
+const sureGun = v => { const m = String(v ?? "").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/); return m ? Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000) : null; };
+const gunMetin = g => { const d = new Date(g * 86400000), pd = n => String(n).padStart(2, "0"); return pd(d.getUTCDate()) + "." + pd(d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); };
+/* Vakaya Çıkış (BU/BV) → Hastaneden Ayrılış (CE/CF) arası saniye; tarih varsa gece yarısını aşan vakalar doğru hesaplanır */
+function sureGecen(r) {
+  const t0 = sureSaniye(r[X.BV]), t1 = sureSaniye(r[X.CF]);
+  if (t0 === null || t1 === null) return null;
+  let g0 = X.BU ? sureGun(r[X.BU]) : null; if (g0 === null) g0 = sureGun(r[X.BV]);
+  let g1 = X.CE ? sureGun(r[X.CE]) : null; if (g1 === null) g1 = sureGun(r[X.CF]);
+  let d;
+  if (g0 !== null && g1 !== null) d = (g1 - g0) * 86400 + t1 - t0;
+  else { d = t1 - t0; if (d < 0) d += 86400; }
+  return d >= 0 ? d : null;
+}
+const sureSayi = v => { const t = String(v ?? "").trim(); if (t === "") return null; const n = Number(t.replace(",", ".")); return isFinite(n) ? n : null; };
+
+function buildSurePivot() {
+  const liste = new Map();
+  VERI.ekipler.forEach((e, i) => liste.set(tr(String(e[0]).trim()), { tur: veriBuyuk(e[1]), kurum: veriBuyuk(e[2]), sira: i }));
+  const gr = new Map(); let belirsiz = 0;
+  let minGun = null, maxGun = null;
+  const bos = () => ({ vk: 0, vr: 0, hk: 0, hr: 0, uk: 0, ur: 0, mk: 0, mr: 0, sk: 0, sr: 0, gk: 0, gr: 0, ht: 0, kmk: 0, kmr: 0 });
+  for (const r of statRecords) {
+    if (X.J) {
+      const gn = sureGun(r[X.J]);
+      if (gn !== null) {
+        if (minGun === null || gn < minGun) minGun = gn;
+        if (maxGun === null || gn > maxGun) maxGun = gn;
+      }
+    }
+    const ekip = String(r[X.E] ?? "").trim() || BOS;
+    const v = liste.get(tr(ekip));
+    if (!v || v.kurum !== "ASHİ" || !SURE_TUR.includes(v.tur)) continue;
+    const ham = String(r[X.D] ?? "").trim();
+    let ist = ekipIst(ekip, ham || BOS), ekipGor = ekip, key = ekip + "\u0001" + ist;
+    const tek = SURE_TEK_KALEM.find(t => tr(ist).includes(tr(t)) || tr(ham).includes(tr(t)));
+    if (tek) { ist = tek; ekipGor = "TOPLAM"; key = "TEK\u0001" + tek; }
+    let g = gr.get(key);
+    if (!g) gr.set(key, g = { ist, ekip: ekipGor, tur: v.tur, sira: v.sira, a: bos() });
+    else if (v.sira < g.sira) g.sira = v.sira;
+    /* hastane teslim: filtresiz (saniye; saat:dakika biçimi de okunur) */
+    const ht = sureSayi(r[X.AJ]) ?? sureSaniye(r[X.AJ]);
+    if (ht !== null) g.a.ht += ht / 60;
+    const kv = tr(String(r[X.AO] ?? "").trim());
+    const K = kv.startsWith("KENTSEL"), R = kv.startsWith("KIRSAL");
+    if (!K && !R) { belirsiz++; continue; }
+    const s = K ? "k" : "r", a = g.a;
+    a["v" + s]++;
+    const snc = String(r[X.AT] ?? "").trim();
+    const hast = SURE_HASTANE_SONUC.some(x => eq(x, snc));
+    if (hast) { a["h" + s]++; const gc = sureGecen(r); if (gc !== null) a["g" + s] += gc / 60; }
+    const u = sureSayi(r[X.CL]), m = sureSayi(r[X.CM]), me = sureSayi(r[X.CO]);
+    if (u !== null) a["u" + s] += u / 60;
+    if (m !== null) a["m" + s] += m / 60;
+    if (me !== null) a["s" + s] += me / 60;
+    const k1 = sureSayi(r[X.CP]), k2 = sureSayi(r[X.CS]);
+    if (k1 !== null && k2 !== null && k2 >= k1) a["km" + s] += k2 - k1;
+  }
+  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
+  const arr = [...gr.values()].sort((x, y) => turNo(x.tur) - turNo(y.tur) || x.tur.localeCompare(y.tur, "tr") || x.sira - y.sira || x.ist.localeCompare(y.ist, "tr"));
+  const r1 = x => Math.round(x * 10) / 10;
+  const r2 = x => Math.round(x * 100) / 100;
+  const bol = (pay, payda) => payda > 0 ? r2(pay / payda) : 0;
+  const yuzde = (pay, payda) => payda > 0 ? "%" + r1((pay / payda) * 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "—";
+  const cik = a => [
+    a.vk, a.vr, a.vk + a.vr,
+    a.hk, a.hr, a.hk + a.hr,
+    r1(a.uk), r1(a.ur), r1(a.uk + a.ur),
+    r1(a.mk), r1(a.mr), r1(a.mk + a.mr),
+    r1(a.sk), r1(a.sr), r1(a.sk + a.sr),
+    r1(a.gk), r1(a.gr), r1(a.gk + a.gr),
+    r1(a.ht),
+    r1(a.kmk), r1(a.kmr), r1(a.kmk + a.kmr)
+  ];
+  const satirlar = arr.map(g => [g.ist, g.ekip].concat(cik(g.a)));
+  const t = bos(); arr.forEach(g => Object.keys(t).forEach(k => t[k] += g.a[k]));
+  const vt = t.vk + t.vr, htTop = t.hk + t.hr;
+  const gunSayisi = (minGun !== null && maxGun !== null) ? (maxGun - minGun + 1) : 1;
+  const ilkTarih = minGun !== null ? gunMetin(minGun) : "", sonTarih = maxGun !== null ? gunMetin(maxGun) : "";
+  const toplam = ["ASHİ TOPLAM", ""].concat(cik(t));
+  const vakaBasi = ["VAKA BAŞI ORTALAMA", ""].concat([
+    yuzde(t.vk, vt), yuzde(t.vr, vt), vt > 0 ? "%100" : "—",
+    yuzde(t.hk, t.vk), yuzde(t.hr, t.vr), yuzde(htTop, vt),
+    bol(t.uk, t.vk), bol(t.ur, t.vr), bol(t.uk + t.ur, vt),
+    bol(t.mk, t.vk), bol(t.mr, t.vr), bol(t.mk + t.mr, vt),
+    bol(t.sk, t.vk), bol(t.sr, t.vr), bol(t.sk + t.sr, vt),
+    bol(t.gk, t.hk), bol(t.gr, t.hr), bol(t.gk + t.gr, htTop),
+    bol(t.ht, htTop),
+    bol(t.kmk, t.vk), bol(t.kmr, t.vr), bol(t.kmk + t.kmr, vt)
+  ]);
+  const gunluk = ["GÜNLÜK ORTALAMA", gunSayisi + " gün"].concat([
+    bol(t.vk, gunSayisi), bol(t.vr, gunSayisi), bol(vt, gunSayisi),
+    bol(t.hk, gunSayisi), bol(t.hr, gunSayisi), bol(htTop, gunSayisi),
+    bol(t.uk, gunSayisi), bol(t.ur, gunSayisi), bol(t.uk + t.ur, gunSayisi),
+    bol(t.mk, gunSayisi), bol(t.mr, gunSayisi), bol(t.mk + t.mr, gunSayisi),
+    bol(t.sk, gunSayisi), bol(t.sr, gunSayisi), bol(t.sk + t.sr, gunSayisi),
+    bol(t.gk, gunSayisi), bol(t.gr, gunSayisi), bol(t.gk + t.gr, gunSayisi),
+    bol(t.ht, gunSayisi),
+    bol(t.kmk, gunSayisi), bol(t.kmr, gunSayisi), bol(t.kmk + t.kmr, gunSayisi)
+  ]);
+  const r1h = ["İstasyon", "Ekip"], r2h = ["", ""], merges = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }, { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }];
+  let c0 = 2;
+  SURE_GRUPLAR.forEach(gp => {
+    r1h.push(gp.ad); for (let i = 1; i < gp.alt.length; i++) r1h.push("");
+    gp.alt.forEach(x => r2h.push(x));
+    if (gp.alt.length > 1) merges.push({ s: { r: 0, c: c0 }, e: { r: 0, c: c0 + gp.alt.length - 1 } });
+    c0 += gp.alt.length;
+  });
+  return {
+    satirlar, toplam, vakaBasi, gunluk, gunSayisi, ilkTarih, sonTarih,
+    aoa: [r1h, r2h, toplam, vakaBasi, gunluk].concat(satirlar),
+    merges, belirsiz, nEkip: arr.length
+  };
+}
+
+function renderSureRapor(def, body, hazir, ts) {
+  const beklenenLen = 2 + SURE_GRUPLAR.reduce((t, g) => t + g.alt.length, 0);
+  if (hazir && ((hazir.toplam || []).length !== beklenenLen || !hazir.vakaBasi || !hazir.gunluk)) { body.innerHTML = veriYokNot; return; }   /* eski sürümden kalan kayıtlı tablo */
+  const pv = hazir || buildSurePivot();
+  $("#statStats").textContent = (pv.toplam[4] || 0).toLocaleString("tr-TR") + " vaka · " + pv.nEkip + " ekip" + (pv.gunSayisi ? " · " + pv.gunSayisi + " gün" : "");
+  const f = (v, i, tip) => {
+    if (typeof v === "string") return esc(v);
+    if (!v) return '<span class="note">·</span>';
+    const d = tip === "ort" ? 2 : (i < 6 ? 0 : 1);
+    return v.toLocaleString("tr-TR", { maximumFractionDigits: d });
+  };
+  const th1 = '<th rowspan="2" style="vertical-align:bottom">İstasyon</th><th rowspan="2" style="vertical-align:bottom">Ekip</th>' +
+    SURE_GRUPLAR.map(gp => '<th colspan="' + gp.alt.length + '" style="text-align:center;background:' + gp.renk + '">' + esc(gp.ad) + "</th>").join("");
+  const th2 = SURE_GRUPLAR.map(gp => gp.alt.map(a => '<th style="text-align:right;background:' + gp.renk + '">' + esc(a) + "</th>").join("")).join("");
+  const sat = (r, stil, tip) => '<tr' + (stil ? ' style="' + stil + '"' : "") + "><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td>" +
+    r.slice(2).map((v, i) => '<td style="text-align:right">' + f(v, i, tip) + "</td>").join("") + "</tr>";
+  const tarihNot = pv.ilkTarih ? ' · <b>Tarih aralığı:</b> ' + esc(pv.ilkTarih) + ' – ' + esc(pv.sonTarih) + ' (<b>' + pv.gunSayisi + ' gün</b>)' : "";
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">ASHİ ekipleri (<b>' + SURE_TUR.join(" + ") + '</b>; özeller, deniz ve hava hariç)' + tarihNot + '.<br>' +
+    '• <b>ASHİ TOPLAM:</b> Tüm ekiplerin Kentsel, Kırsal ve Toplam değerleri (süreler dk = sn ÷ 60; km = Dönüş km − Çıkış km).<br>' +
+    '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
+    '• <b>GÜNLÜK ORTALAMA:</b> Toplam değerler listedeki ilk ve son tarih arasındaki <b>' + pv.gunSayisi + ' güne</b> bölünür.' +
+    (pv.belirsiz ? '<br><b>' + pv.belirsiz + '</b> kaydın Kentsel/Kırsal bilgisi boş veya farklı olduğu için hastane teslim süresi dışındaki hesaplara katılmadı.' : "") + "</div>" +
+    '<div class="tw"><table><thead><tr>' + th1 + "</tr><tr>" + th2 + "</tr></thead><tbody>" +
+    sat(pv.toplam, "background:#dce8ff;font-weight:700", "top") +
+    sat(pv.vakaBasi, "background:#eef7f2;font-weight:700", "ort") +
+    sat(pv.gunluk, "background:#fff7e6;font-weight:700;border-bottom:2px solid #b8c7e0", "ort") +
+    pv.satirlar.map(r => sat(r, "", "top")).join("") + "</tbody></table></div>";
+  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_ASHI_SURE", def.title, pv.merges);
+}
+
+/* HASTANE raporları: "gva_istatistik.xlsx" → "Hastane" sayfasındaki formüllerin karşılığı.
+   Ekip: E · Sonuç: AT · Sonuç Detay: AU · Yeni Doğan: AC · Nakledilen: AW · Sevk Eden: AX · Sevk Edilen: AZ · Reddeden: BA · Triaj: BI
+   Ekip grupları Veri sekmesinden: KARA = ASHİ kara + motor; deniz/hava ekip koduyla; ÖAS = ASHİ olmayan tüm ekipler. */
+const HS_DENIZ = [["D-DENİZ17", "Deniz 17"], ["D-SAHİL", "Sahil Güvenlik"], ["D-KIYIEMNİYET", "Kıyı Emniyet"]];
+const HS_HAVA = [["1706", "Hava17"], ["H-ASKERİ", "Askeri"]];
+const HS_TRIAJ = ["Kırmızı Kod", "Sarı Kod", "Yeşil Kod", "Siyah Kod", "Sosyal Endikasyon"];
+const HS_HAN = "Nakil - Hastaneler Arası";
+function hsHazirla() {
+  const hast = VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => ({ k: veriBuyuk(h[0]), ad: String(h[2] || "").trim() || kisaHastane(h[0]) }));
+  const no = new Map(hast.map((h, i) => [h.k, i]));
+  const ekipler = new Map(VERI.ekipler.map(e => [veriBuyuk(e[0]), { tur: veriBuyuk(e[1]), kurum: veriBuyuk(e[2]) }]));
+  const ozel = HS_DENIZ.concat(HS_HAVA).map(x => x[0]);
+  const rec = statRecords.map(r => {
+    const al = k => String(r[X[k]] ?? "").trim();
+    const kod = veriBuyuk(al("E")), v = ekipler.get(kod), ashi = !!v && v.kurum === "ASHİ";
+    const yer = k => { const t = veriBuyuk(al(k)); return { i: no.has(t) ? no.get(t) : -1, dolu: t !== "" && t !== "-" && t !== tr(FIELDS[k]) }; };
+    return { ashi, kara: ashi && (v.tur === "KARA" || v.tur === "MOTOR"), ozel: ozel.indexOf(kod), snc: al("AT"), detay: al("AU"),
+      yd: eq(al("AC"), "Yeni Doğan") || eq(al("AC"), "YENİDOĞAN"), triaj: al("BI"), u: yer("AW"), v: yer("AX"), x: yer("AZ"), red: yer("BA") };
+  });
+  return { hast, rec };
+}
+const hsTopla = satirlar => satirlar[0].map((_, c) => satirlar.reduce((t, s) => t + s[c], 0));
+
+function buildHastanePivot() {
+  const { hast, rec } = hsHazirla();
+  const gruplar = [
+    { ad: "KARA", alt: ["KARA"], renk: "#e2efd9" },
+    { ad: "DENİZ", alt: HS_DENIZ.map(x => x[1]), renk: "#dce6f1" },
+    { ad: "HAVA", alt: HS_HAVA.map(x => x[1]), renk: "#f2dcdb" },
+    { ad: "ARA TOPLAM", alt: ["ARA TOPLAM"], renk: "#e4dfec" },
+    { ad: "ÖAS", alt: ["ÖAS"], renk: "#d9e4bd" },
+    { ad: "TOPLAM", alt: ["TOPLAM"], renk: STAT_TOPLAM_RENK }];
+  /* Deniz / Hava sütunları için sonuç + sonuç detay koşulu:
+     Sonuç = "Nakil - Diğer" ve:
+     - Deniz ekipleri (0..2): Sonuç Detay = "Deniz Ambulansla Nakil"
+     - Hava17 (3): Sonuç Detay = "Helikopter Ambulansla Nakil"
+     - Askeri (4): Sonuç Detay = "Askeri Helikopterle Nakil" */
+  const ozelDetayOk = (r, i) => eq(r.snc, "Nakil - Diğer") && (
+    i < HS_DENIZ.length ? eq(r.detay, "Deniz Ambulansla Nakil")
+    : i === HS_DENIZ.length ? eq(r.detay, "Helikopter Ambulansla Nakil")
+    : eq(r.detay, "Askeri Helikopterle Nakil")
+  );
+  /* bir satır: yer koşulu + KARA ve ÖAS için sonuç koşulu + deniz/hava için Nakil - Diğer + sonuç detay koşulu */
+  const satir = (yer, karaKosul, oasKosul, ozelYer) => {
+    const kara = rec.filter(r => r.kara && yer(r) && karaKosul(r)).length;
+    const ozel = HS_DENIZ.concat(HS_HAVA).map((_, i) => rec.filter(r => r.ozel === i && ozelDetayOk(r, i) && (ozelYer || yer)(r)).length);
+    const oas = rec.filter(r => !r.ashi && yer(r) && oasKosul(r)).length;
+    const ara = kara + ozel.reduce((a, b) => a + b, 0);
+    return [kara, ...ozel, ara, oas, ara + oas];
+  };
+  const hep = () => true, han = r => eq(r.snc, HS_HAN), hastaneye = r => eq(r.snc, "Nakil - Hastaneye");
+  const blok = (title, not, rows, toplamAd, ek) => {
+    const t = hsTopla(rows);
+    return { title, not, gruplar, satirlar: rows.map((v, i) => ({ ad: hast[i].ad, v })).concat([{ ad: toplamAd, v: t, sum: true }], ek(t)) };
+  };
+  const hdNot = "DENİZ: Sonuç “Nakil - Diğer” + “Deniz Ambulansla Nakil”; HAVA17: “Helikopter Ambulansla Nakil”; ASKERİ: “Askeri Helikopterle Nakil”.";
+  /* 1) Olay yerinden alınan (Nakledilen Hastane) */
+  const ilDisi = satir(r => r.u.i < 0 && r.u.dolu, hastaneye, hep);
+  const b1 = blok("Olay Yerinden Alınan Vaka (Nakledilen Hastane)", "Nakledilen Hastane sütununa göre. KARA: “Nakil - Hastaneye”. " + hdNot,
+    hast.map((_, i) => satir(r => r.u.i === i, hastaneye, hep)), "Toplam il içi hastanelere giden",
+    t => [{ ad: "b) İl dışı hastanelere giden", v: ilDisi }, { ad: "TOPLAM (a+b)", v: t.map((n, c) => n + ilDisi[c]), sum: true }]);
+  /* 2-3) Sevk eden / sevk edilen (alan). v / x: il içi (Çanakkale hastaneleri) ya da il dışı */
+  const ic = y => y.i >= 0, dis = y => y.i < 0;
+  const yon = (fv, fx) => satir(r => fv(r.v) && fx(r.x), han, han);
+  const aa = yon(ic, ic), ab = yon(ic, dis), ba = yon(dis, ic);
+  const cc = satir(r => dis(r.v) && dis(r.x), han, han, r => dis(r.v) && r.v.dolu && dis(r.x) && r.x.dolu);
+  const b2 = blok("Sevk Eden Hastaneye Göre (Hastaneler Arası Nakil)", "Sevk Eden Hastane sütununa göre. KARA ve ÖAS: “Nakil - Hastaneler Arası”. " + hdNot,
+    hast.map((_, i) => satir(r => r.v.i === i, han, han)), "Toplam il içi hastane sevk eden",
+    () => [{ ad: "a) İl içinden il içine", v: aa }, { ad: "b) İl içinden il dışına", v: ab }, { ad: "c) İl dışından il dışına", v: cc }]);
+  const b3 = blok("Sevk Edilen Hastaneye Göre (Hastaneler Arası Nakil)", "Sevk Edilen Hastane sütununa göre (yalnızca Çanakkale hastaneleri). KARA ve ÖAS: “Nakil - Hastaneler Arası”. " + hdNot,
+    hast.map((_, i) => satir(r => r.x.i === i, han, han)), "Toplam il içi hastane sevk alan",
+    () => [{ ad: "a) İl içinden il içine", v: aa }, { ad: "b) İl dışından il içine", v: ba }]);
+  /* 4) Diğer */
+  const say = f => rec.filter(f).length;
+  const dRows = hast.map((_, i) => [say(r => r.v.i === i && r.yd), say(r => r.x.i === i && r.yd), say(r => r.red.i === i), say(r => r.v.i === i && eq(r.snc, "Nakil - Tıbbi Tetkik İçin"))]);
+  const dt = hsTopla(dRows);
+  const tumV = statRecords.filter((r, i) => rec[i].yd && String(r[X.AX] ?? "").trim() !== "-").length;
+  const tumX = statRecords.filter((r, i) => rec[i].yd && String(r[X.AZ] ?? "").trim() !== "-").length;
+  const b4 = { title: "Diğer", not: "Yeni doğan toplamı: sevk eden / sevk alan hastanesi “-” olmayan yeni doğan kayıtları.", gruplar: [
+      { ad: "Verdiği Yeni Doğan", alt: [""], renk: "#e2efd9" }, { ad: "Aldığı Yeni Doğan", alt: [""], renk: "#dce6f1" },
+      { ad: "Hastane Reddi", alt: [""], renk: "#f2dcdb" }, { ad: "Tıbbi Tetkik İçin Nakil", alt: [""], renk: "#e4dfec" }],
+    satirlar: dRows.map((v, i) => ({ ad: hast[i].ad, v })).concat([
+      { ad: "İl içi hastaneler", v: dt, sum: true }, { ad: "İl dışı", v: [tumV - dt[0], tumX - dt[1], null, null] },
+      { ad: "TOPLAM", v: [tumV, tumX, dt[2], dt[3]], sum: true }]) };
+  /* alt özet */
+  const son = a => a[a.length - 1];
+  const morga = say(r => eq(r.snc, "Ex - Morga Nakil") && r.u.dolu) + say(r => eq(r.detay, "İlaç/Antidot Nakli") && r.u.dolu);
+  const ozet = [["Toplam il dışına hareket", son(ab) + son(cc)], ["Toplam il içine hareket", son(aa) + son(ba)], ["Toplam il içinden il içine hareket", son(aa)],
+    ["Ex morga nakil + ilaç/antidot nakli (nakledilen hastane girilen)", morga]];
+  return { blocks: [b1, b2, b3, b4], ozet, toplam: son(b1.satirlar[b1.satirlar.length - 1].v) };
+}
+
+function buildTriajPivot() {
+  const { hast, rec } = hsHazirla();
+  const renk = ["#f2dcdb", "#fff2cc", "#e2efd9", "#d9d9d9", "#e4dfec"];
+  const gruplar = HS_TRIAJ.map((t, i) => ({ ad: t, alt: [""], renk: renk[i] })).concat({ ad: "TOPLAM", alt: [""], renk: "#cfd8ea" });
+  const blok = (title, alan, sonuc) => {
+    const aday = rec.filter(r => r.ashi && r[alan].i >= 0 && (eq(r.snc, sonuc) || eq(r.snc, "Nakil - Diğer")));
+    const rows = hast.map((_, i) => { const v = HS_TRIAJ.map(t => aday.filter(r => r[alan].i === i && eq(r.triaj, t)).length); return v.concat(v.reduce((a, b) => a + b, 0)); });
+    const t = hsTopla(rows);
+    return { title, not: "Sonuç: “" + sonuc + "” veya “Nakil - Diğer” · ÖAS hariç." + (aday.length > t[t.length - 1] ? " Triajı boş veya farklı olan " + (aday.length - t[t.length - 1]) + " kayıt tabloda yok." : ""),
+      gruplar, satirlar: rows.map((v, i) => ({ ad: hast[i].ad, v })).concat({ ad: "TOPLAM", v: t, sum: true }) };
+  };
+  const blocks = [blok("Olay Yerinden Alınan Vaka", "u", "Nakil - Hastaneye"), blok("Sevk Eden Hastaneye Göre", "v", HS_HAN), blok("Sevk Alan Hastaneye Göre", "x", HS_HAN)];
+  return { blocks, ozet: [], toplam: blocks[0].satirlar[blocks[0].satirlar.length - 1].v[5] };
+}
+
+function renderHastaneRapor(def, body, hazir, ts) {
+  const pv = hazir || statHesapla(def);
+  $("#statStats").textContent = "";
+  const aoa = [];
+  const tablo = bl => {
+    const iki = bl.gruplar.some(g => g.alt.length > 1);
+    const th = (t, renk, ek) => '<th style="position:static;text-align:center;background:' + renk + '"' + (ek || "") + ">" + esc(t) + "</th>";
+    const h1 = bl.gruplar.map(g => th(g.ad, g.renk, g.alt.length > 1 ? ' colspan="' + g.alt.length + '"' : iki ? ' rowspan="2"' : "")).join("");
+    const h2 = bl.gruplar.filter(g => g.alt.length > 1).map(g => g.alt.map(a => th(a, g.renk)).join("")).join("");
+    if (aoa.length) aoa.push([]);
+    aoa.push([bl.title], ["Hastane"].concat(...bl.gruplar.map(g => g.alt.map(a => a || g.ad))));
+    bl.satirlar.forEach(s => aoa.push([s.ad].concat(s.v.map(v => v ?? ""))));
+    return '<h4 style="margin:16px 0 4px;color:#14213b">' + esc(bl.title) + '</h4><div class="note">' + esc(bl.not) + "</div>" +
+      '<div class="tw" style="max-height:none"><table><thead><tr><th style="position:static;vertical-align:bottom"' + (iki ? ' rowspan="2"' : "") + ">Hastane</th>" + h1 + "</tr>" + (iki ? "<tr>" + h2 + "</tr>" : "") + "</thead><tbody>" +
+      bl.satirlar.map(s => "<tr" + (s.sum ? ' style="background:#eef4ff;font-weight:700"' : "") + "><td>" + esc(s.ad) + "</td>" +
+        s.v.map(v => '<td style="text-align:right">' + (v ? v.toLocaleString("tr-TR") : v === null ? "" : '<span class="note">·</span>') + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+  };
+  const tablolar = pv.blocks.map(tablo).join("");
+  if (pv.ozet.length) aoa.push([], ...pv.ozet);
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+    (veriHata ? '<div class="dil-note"><b>Referans listeler veritabanından okunamadı:</b> ' + esc(veriHata) + "</div>" : "") + tablolar +
+    (pv.ozet.length ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f;margin-top:12px">' + pv.ozet.map(o => esc(o[0]) + ": <b>" + o[1].toLocaleString("tr-TR") + "</b>").join("<br>") + "</div>" : "");
+  const genis = Math.max(...aoa.map(r => r.length));
+  const duz = aoa.map(r => r.concat(Array(genis - r.length).fill("")));
+  $("#btnStatCopy").onclick = () => kopyalaAoa(duz, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(duz, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+}
+
+/* ==================== DİNAMİK RAPOR: özet (say, topla) + listeleme + koşullar ==================== */
+let dinBasliklar = [];                 /* yüklenen Excel'in başlıkları: [{ ad, c }] */
+const DIN_KEY = "gva_dinamik";
+const DIN_GIZLI = ["TCKİMLİK", "KİMLİKNO", "HASTAADI", "HASTASOYADI", "EKİPTEKİ", "EKİPSORUMLUSU"];   /* kişisel veriler listede yer almaz */
+const DIN_KOSUL = [["esit", "eşittir"], ["farkli", "eşit değil"], ["icerir", "içerir"], ["icermez", "içermez"], ["dolu", "dolu"], ["bos", "boş"], ["buyuk", "büyüktür"], ["kucuk", "küçüktür"]];
+const DIN_GRUPLAR = STAT_GRUPLAR.concat({ id: "aylik", title: "AYLIK ÇALIŞMALAR" });
+const dinVarsayilan = () => ({
+  mod: "ozet",
+  satir: FIELDS.E,
+  satir2: "",
+  sutun: FIELDS.AT,
+  hesaplar: [{ tur: "say", alan: "", dk: false }],
+  sutunlar: [FIELDS.E, FIELDS.P, FIELDS.J, FIELDS.AT, FIELDS.AU, FIELDS.AW],
+  sirala: "",
+  kosullar: []
+});
+const dinNorm = d => {
+  const v = dinVarsayilan();
+  if (!d || typeof d !== "object") return v;
+  return {
+    mod: d.mod === "liste" ? "liste" : "ozet",
+    satir: d.satir ?? v.satir,
+    satir2: d.satir2 ?? "",
+    sutun: d.sutun ?? "",
+    hesaplar: Array.isArray(d.hesaplar) && d.hesaplar.length ? d.hesaplar : v.hesaplar,
+    sutunlar: Array.isArray(d.sutunlar) && d.sutunlar.length ? d.sutunlar : v.sutunlar,
+    sirala: d.sirala ?? "",
+    kosullar: Array.isArray(d.kosullar) ? d.kosullar : []
+  };
+};
+let din = (() => { try { const d = JSON.parse(localStorage.getItem(DIN_KEY)); if (d && Array.isArray(d.kosullar)) return dinNorm(d); } catch (e) {} return dinVarsayilan(); })();
+const dinSakla = () => { try { localStorage.setItem(DIN_KEY, JSON.stringify(din)); } catch (e) {} };
+const dinCol = ad => { const b = statBasliklar.find(x => hkey(x.ad) === hkey(ad)); return b ? b.c : -1; };
+const dinDeger = (r, c) => cellText(r._ham[c]).trim();
+/* sayı ya da saat:dakika:saniye (saniyeye çevrilir) */
+const dinSayi = v => { if (v === "" || v === "-") return null; if (v.includes(":")) return sureSaniye(v); const t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v) ? v.replace(/\./g, "") : v; return sureSayi(t); };
+
+/* Kayıtlı raporlar: gva_veri tablosunda “dinamik_raporlar” anahtarıyla; ayrıca tarayıcıda yedeklenir */
+const DIN_RAPOR_KEY = "gva_dinamik_raporlar", DIN_RAPOR_ANAHTAR = "dinamik_raporlar";
+const dinGecerli = r => r && r.id && r.ad && DIN_GRUPLAR.some(g => g.id === r.grup) && r.ayar && Array.isArray(r.ayar.kosullar) && (Array.isArray(r.ayar.hesaplar) || Array.isArray(r.ayar.sutunlar));
+let dinYerel = { liste: [], bekliyor: false };   /* bekliyor: veritabanına henüz yazılamamış değişiklik var */
+try { const y = JSON.parse(localStorage.getItem(DIN_RAPOR_KEY)); if (y && Array.isArray(y.liste)) dinYerel = { liste: y.liste.filter(dinGecerli), bekliyor: !!y.bekliyor }; } catch (e) {}
+let dinKayit = { id: null, ad: "", grup: "dinamik" }, dinMesaj = "";
+const dinKopya = x => JSON.parse(JSON.stringify(x));
+const dinYedekle = () => { try { localStorage.setItem(DIN_RAPOR_KEY, JSON.stringify(dinYerel)); } catch (e) {} };
+/* kayıtlı raporları seçilen başlığın altındaki sekmelere ekler (İstatistik ve Aylık Çalışmalar) */
+function dinDefYenile() {
+  const secili = STAT_DEFS[statSel] && STAT_DEFS[statSel].id;
+  for (let i = STAT_DEFS.length - 1; i >= 0; i--) if (STAT_DEFS[i].kind === "kayit") STAT_DEFS.splice(i, 1);
+  dinYerel.liste.filter(r => r.grup !== "aylik").forEach(r => STAT_DEFS.push({ id: "k_" + r.id, rid: r.id, grup: r.grup, title: r.ad, kisa: "★ " + r.ad, kind: "kayit" }));
+  statSel = Math.max(0, STAT_DEFS.findIndex(d => d.id === secili));
+  if (typeof aylikDefYenile === "function") aylikDefYenile();
+}
+async function dinRaporYaz() {
+  dinYerel.bekliyor = false;
+  dinMesaj = "";
+  dinYedekle();
+}
+async function dinKaydet(yeniOlarak) {
+  const ad = dinKayit.ad.trim();
+  if (!ad) { alert("Rapor için bir ad yazın."); return; }
+  const pv = buildDinamik(din);
+  if (pv.hata && pv.hata !== "Koşullara uyan kayıt yok.") { alert(pv.hata); return; }
+  const id = !yeniOlarak && dinKayit.id ? dinKayit.id : Date.now().toString(36);
+  if (dinYerel.liste.some(r => r.id !== id && r.grup === dinKayit.grup && tr(r.ad) === tr(ad))) { alert("Bu başlık altında “" + ad + "” adlı bir rapor zaten var. Farklı bir ad yazın."); return; }
+  const kayit = { id, ad, grup: dinKayit.grup, ayar: dinKopya(din) }, i = dinYerel.liste.findIndex(r => r.id === id);
+  if (i < 0) dinYerel.liste.push(kayit); else dinYerel.liste[i] = kayit;
+  dinKayit = { id: null, ad: "", grup: kayit.grup === "aylik" ? "aylik" : "dinamik" };
+  dinDefYenile();
+  await dinRaporYaz();
+  if (kayit.grup === "aylik") {
+    aylikSel = Math.max(0, AYLIK_TABS.findIndex(d => d.rid === id));
+    if (activeMainTab !== "aylik") switchMainTab("aylik");
+    else renderAylik();
+  } else {
+    statGrup = kayit.grup;
+    statSel = STAT_DEFS.findIndex(d => d.rid === id);
+    if (activeMainTab !== "istatistik") switchMainTab("istatistik");
+    else renderIstatistik();
+  }
+}
+async function dinSil(id) {
+  const r = dinYerel.liste.find(x => x.id === id);
+  if (!r || !confirm("“" + r.ad + "” raporu silinsin mi?")) return;
+  dinYerel.liste = dinYerel.liste.filter(x => x.id !== id);
+  if (dinKayit.id === id) dinKayit = { id: null, ad: "", grup: activeMainTab === "aylik" ? "aylik" : "dinamik" };
+  dinDefYenile(); await dinRaporYaz();
+  if (activeMainTab === "aylik") renderAylik(); else renderIstatistik();
+}
+
+function dinUygun(r, k) {
+  const v = tr(dinDeger(r, k.c));
+  if (k.op === "dolu") return v !== "" && v !== "-";
+  if (k.op === "bos") return v === "" || v === "-";
+  if (k.op === "buyuk" || k.op === "kucuk") { const a = dinSayi(v), b = dinSayi(k.liste[0]); return a !== null && b !== null && (k.op === "buyuk" ? a > b : a < b); }
+  if (k.op === "icerir") return k.liste.some(x => v.includes(x));
+  if (k.op === "icermez") return !k.liste.some(x => v.includes(x));
+  return k.liste.includes(v) === (k.op === "esit");
+}
+
+function buildDinamik(ayarHam) {
+  const ayar = dinNorm(ayarHam);
+  const eksik = [], bul = ad => { const c = dinCol(ad); if (c < 0) eksik.push(ad); return c; };
+  /* değeri henüz yazılmamış koşul uygulanmaz */
+  const kos = ayar.kosullar.filter(k => k.alan && (k.op === "dolu" || k.op === "bos" || String(k.deger).trim() !== ""))
+    .map(k => ({ op: k.op, c: bul(k.alan), liste: String(k.deger).split(";").map(x => tr(x.trim())).filter(Boolean) }));
+
+  /* MOD: LİSTELEME */
+  if (ayar.mod === "liste") {
+    const sutunAd = ayar.sutunlar.filter(Boolean);
+    if (!sutunAd.length) return { hata: "Listelenecek en az bir sütun seçin." };
+    const sutunC = sutunAd.map(bul);
+    const siralaC = ayar.sirala ? bul(ayar.sirala) : -1;
+    if (eksik.length) return { hata: "Yüklenen Excel’de bulunamayan alan: " + [...new Set(eksik)].join(", ") };
+    const uyan = statRecords.filter(r => kos.every(k => dinUygun(r, k)));
+    if (!uyan.length) return { hata: "Koşullara uyan kayıt yok." };
+    if (siralaC >= 0) uyan.sort((a, b) => cmp(dinDeger(a, siralaC), dinDeger(b, siralaC)));
+    const rows = uyan.map(r => sutunC.map(c => dinDeger(r, c)));
+    return { mod: "liste", sutunAd, rows, n: uyan.length };
+  }
+
+  /* MOD: ÖZET TABLO (SAY / TOPLA) */
+  if (!ayar.satir) return { hata: "Soldaki satırlar için bir alan seçin." };
+  if (!ayar.hesaplar.length) return { hata: "En az bir hesap ekleyin." };
+  const satirAd = [ayar.satir, ayar.satir2].filter(Boolean), satirC = satirAd.map(bul);
+  const sutunC = ayar.sutun ? bul(ayar.sutun) : -1;
+  const hes = ayar.hesaplar.map(h => ({ ...h, c: h.tur === "topla" ? (h.alan ? bul(h.alan) : -2) : -1 }));
+  if (hes.some(h => h.c === -2)) return { hata: "“Topla” hesabında toplanacak alanı seçin." };
+  if (eksik.length) return { hata: "Yüklenen Excel’de bulunamayan alan: " + [...new Set(eksik)].join(", ") };
+  const satirlar = new Map(), sutunlar = new Map(); let n = 0, sayiDegil = 0;
+  const yeni = () => hes.map(() => 0);
+  const ekle = (dizi, ek) => ek.forEach((v, i) => dizi[i] += v);
+  const genel = yeni();
+  for (const r of statRecords) {
+    if (!kos.every(k => dinUygun(r, k))) continue;
+    n++;
+    const ad = satirC.map(c => dinDeger(r, c) || BOS), key = ad.map(tr).join("\u0001");
+    let s = satirlar.get(key); if (!s) satirlar.set(key, s = { ad, h: new Map(), top: yeni() });
+    const sv = sutunC >= 0 ? dinDeger(r, sutunC) || BOS : "", sk = tr(sv);
+    let col = sutunlar.get(sk); if (!col) sutunlar.set(sk, col = { ad: sv, n: 0, top: yeni() });
+    col.n++;
+    const ek = hes.map(h => { if (h.tur === "say") return 1; const ham = dinDeger(r, h.c), x = dinSayi(ham); if (x === null) { if (ham !== "" && ham !== "-") sayiDegil++; return 0; } return h.dk ? x / 60 : x; });
+    let hucre = s.h.get(sk); if (!hucre) s.h.set(sk, hucre = yeni());
+    ekle(hucre, ek); ekle(s.top, ek); ekle(col.top, ek); ekle(genel, ek);
+  }
+  if (!n) return { hata: "Koşullara uyan kayıt yok." };
+  if (sutunlar.size > 60) return { hata: "Üst sütun alanında " + sutunlar.size + " farklı değer var (en fazla 60). Daha az çeşitli bir alan seçin ya da koşul ekleyin." };
+  if (satirlar.size > 3000) return { hata: "Satır sayısı " + satirlar.size + " (en fazla 3000). Başka bir alan seçin ya da koşul ekleyin." };
+  const cols = sutunC >= 0 ? [...sutunlar.entries()].sort((a, b) => (a[1].ad === BOS) - (b[1].ad === BOS) || b[1].n - a[1].n || a[1].ad.localeCompare(b[1].ad, "tr")) : [];
+  const rows = [...satirlar.values()].sort((a, b) => { for (let i = 0; i < a.ad.length; i++) { const d = (a.ad[i] === BOS) - (b.ad[i] === BOS) || a.ad[i].localeCompare(b.ad[i], "tr", { numeric: true }); if (d) return d; } return 0; });
+  const yuvarla = x => Math.round(x * 10) / 10;
+  const adlar = hes.map(h => h.tur === "say" ? "Sayı" : "Toplam " + h.alan + (h.dk ? " (÷60)" : ""));
+  const gruplar = cols.map(c => c[1].ad).concat(sutunC >= 0 ? ["TOPLAM"] : [""]);
+  const degerler = (hucreAl, top) => cols.flatMap(c => hucreAl(c) || yeni()).concat(top).map(yuvarla);
+  const govde = rows.map(s => s.ad.concat(degerler(c => s.h.get(c[0]), s.top)));
+  const toplam = ["GENEL TOPLAM"].concat(satirAd.slice(1).map(() => ""), degerler(c => c[1].top, genel));
+  return { mod: "ozet", satirAd, gruplar, adlar, govde, toplam, n, sayiDegil, sutunlu: sutunC >= 0 };
+}
+
+function renderDinamik(body, def, yer = "istatistik") {
+  const statsEl = yer === "aylik" ? $("#aylikStats") : $("#statStats");
+  const kayit = def.kind === "kayit" ? dinYerel.liste.find(r => r.id === def.rid) : null;
+  const uyari = dinMesaj ? '<div class="dil-note">' + esc(dinMesaj) + "</div>" : "";
+  const ust = kayit ? uyari + '<div class="bar"><b style="color:#14213b;font-size:14px">' + esc(kayit.ad) + '</b><button type="button" data-rduzenle="' + esc(kayit.id) + '">Düzenle</button><button type="button" class="danger" data-rsil="' + esc(kayit.id) + '">Raporu sil</button></div>' : "";
+  if (!statRecords.length || !statBasliklar.length) { body.innerHTML = ust + veriYokNot; return; }
+  const ayar = dinNorm(kayit ? kayit.ayar : din);
+  const alanlar = statBasliklar.map(b => b.ad);
+  const sec = (attr, secili, bosAd) => {
+    const var_ = alanlar.find(a => hkey(a) === hkey(secili));
+    return "<select " + attr + ' style="max-width:260px">' + (bosAd ? '<option value="">' + bosAd + "</option>" : "") +
+      (secili && !var_ ? '<option value="' + esc(secili) + '" selected>' + esc(secili) + " (bu Excel’de yok)</option>" : "") +
+      alanlar.map(a => '<option value="' + esc(a) + '"' + (a === var_ ? " selected" : "") + ">" + esc(a) + "</option>").join("") + "</select>";
+  };
+  const opt = (liste, v) => liste.map(o => '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>").join("");
+  const etiket = (ad, ic) => '<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600">' + ad + ic + "</label>";
+  const kutu = (ad, ic) => '<div class="pgrp"><h4>' + ad + "</h4>" + ic + "</div>";
+
+  const modHtml = kutu("Rapor türü", '<div class="bar" style="margin:6px 0 0">' +
+    '<button type="button" class="' + (din.mod === "ozet" ? "pri" : "") + '" data-mod="ozet">Özet Tablo (Say / Topla)</button>' +
+    '<button type="button" class="' + (din.mod === "liste" ? "pri" : "") + '" data-mod="liste">Listeleme (Kayıt Listesi)</button>' +
+    '<span class="note">' + (din.mod === "liste" ? "Koşullara uyan satırları seçtiğiniz sütunlarla listeler." : "Satır ve sütunlara göre sayma / toplama tablosu oluşturur.") + "</span></div>");
+
+  let duzenHtml = "";
+  if (din.mod === "liste") {
+    const sutunHtml = din.sutunlar.map((s, i) => '<div class="bar" style="margin:6px 0 0">' +
+      '<span class="note" style="min-width:22px">' + (i + 1) + ".</span>" +
+      sec('data-ls="' + i + '"', s, "— sütun seçin —") +
+      '<button type="button" class="mini" data-lyukari="' + i + '"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+      '<button type="button" class="mini" data-lasagi="' + i + '"' + (i === din.sutunlar.length - 1 ? " disabled" : "") + '>↓</button>' +
+      '<button type="button" class="mini" data-lsil="' + i + '">Kaldır</button></div>').join("");
+    duzenHtml = kutu("Listelenecek sütunlar", sutunHtml +
+      '<div class="bar" style="margin:8px 0 0;align-items:flex-end">' +
+      '<button type="button" id="dinSutunEkle">+ Sütun ekle</button>' +
+      etiket("Sıralama (isteğe bağlı)", sec('data-a="sirala"', din.sirala, "— Excel sırası —")) + "</div>");
+  } else {
+    const hesapHtml = din.hesaplar.map((h, i) => '<div class="bar" style="margin:6px 0 0"><select data-h="' + i + '" data-p="tur">' + opt([["say", "Say"], ["topla", "Topla"]], h.tur) + "</select>" +
+      (h.tur === "topla" ? sec('data-h="' + i + '" data-p="alan"', h.alan, "— toplanacak alan —") + '<label style="font-size:12px"><input type="checkbox" data-h="' + i + '" data-p="dk"' + (h.dk ? " checked" : "") + "> 60’a böl (sn → dk)</label>" : '<span class="note">kayıt sayısı</span>') +
+      '<button type="button" class="mini" data-hsil="' + i + '">Kaldır</button></div>').join("");
+    duzenHtml = kutu("Tablo düzeni", '<div class="bar" style="margin:6px 0 0;align-items:flex-end">' + etiket("Sol satırlar", sec('data-a="satir"', din.satir)) + etiket("2. satır alanı (isteğe bağlı)", sec('data-a="satir2"', din.satir2, "— yok —")) + etiket("Üst sütunlar", sec('data-a="sutun"', din.sutun, "— yok —")) + "</div>") +
+      kutu("Hesaplar", hesapHtml + '<div class="bar" style="margin:8px 0 0"><button type="button" id="dinHesapEkle">+ Ek hesap ekle</button></div>');
+  }
+
+  const kosulHtml = din.kosullar.map((k, i) => {
+    let liste = "";
+    const c = dinCol(k.alan);
+    if (c >= 0) { const s = new Set(); for (const r of statRecords) { const v = dinDeger(r, c); if (v) s.add(v); if (s.size > 200) break; } liste = [...s].sort((a, b) => a.localeCompare(b, "tr", { numeric: true })).map(v => '<option value="' + esc(v) + '">').join(""); }
+    return '<div class="bar" style="margin:6px 0 0"><b style="font-size:12px">Eğer</b>' + sec('data-k="' + i + '" data-p="alan"', k.alan, "— alan —") + '<select data-k="' + i + '" data-p="op">' + opt(DIN_KOSUL, k.op) + "</select>" +
+      (k.op === "dolu" || k.op === "bos" ? "" : '<input type="text" data-k="' + i + '" data-p="deger" list="dinL' + yer + i + '" value="' + esc(k.deger) + '" placeholder="Değer (birden çok: ; ile ayırın)" style="min-width:260px"><datalist id="dinL' + yer + i + '">' + liste + "</datalist>") +
+      '<button type="button" class="mini" data-ksil="' + i + '">Kaldır</button></div>';
+  }).join("");
+  const form = modHtml + duzenHtml +
+    kutu("Koşullar (filtre)", (kosulHtml || '<div class="note">Koşul yok: tüm kayıtlar dahil edilir.</div>') + '<div class="bar" style="margin:8px 0 0"><button type="button" id="dinKosulEkle">+ Koşul ekle</button><span class="note">Birden çok koşulun hepsi sağlanmalıdır.</span></div>');
+  const varsGrup = dinKayit.id ? dinKayit.grup : (yer === "aylik" ? "aylik" : dinKayit.grup);
+  if (!dinKayit.id && yer === "aylik") dinKayit.grup = "aylik";
+  const kaydetHtml = kutu(dinKayit.id ? "Kayıtlı raporu düzenliyorsunuz" : "Raporu kaydet", '<div class="bar" style="margin:6px 0 0;align-items:flex-end">' +
+    etiket("Rapor adı", '<input type="text" data-s="ad" maxlength="60" value="' + esc(dinKayit.ad) + '" placeholder="Ör. Aylık özel liste" style="min-width:240px">') +
+    etiket("Hangi başlığın altında?", '<select data-s="grup">' + opt(DIN_GRUPLAR.map(g => [g.id, g.title]), varsGrup) + "</select>") +
+    '<button type="button" class="okbtn" id="dinKaydetBtn">' + (dinKayit.id ? "Güncelle" : "Kaydet") + "</button>" +
+    (dinKayit.id ? '<button type="button" id="dinYeniBtn">Yeni rapor olarak kaydet</button>' : "") + "</div>");
+  const bas = kayit ? ust : uyari + form + kaydetHtml;
+  const sifirla = kayit ? "" : '<button type="button" id="dinSifirla">Seçimleri sıfırla</button>';
+  const pv = buildDinamik(ayar);
+  if (pv.hata) { body.innerHTML = bas + '<div class="dil-note">' + esc(pv.hata) + '</div><div class="bar">' + sifirla + "</div>"; return; }
+
+  /* SONUÇ: LİSTELEME */
+  if (pv.mod === "liste") {
+    statsEl.textContent = pv.n.toLocaleString("tr-TR") + " kayıt · " + pv.sutunAd.length + " sütun";
+    const LIM = 1000;
+    const aoa = [pv.sutunAd].concat(pv.rows);
+    body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="dinMsg"></span></div>' +
+      '<div class="tw"><table><thead><tr>' + pv.sutunAd.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+      pv.rows.slice(0, LIM).map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>" +
+      (pv.n > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + " kayıt gösteriliyor; kopyalama ve Excel tüm " + pv.n.toLocaleString("tr-TR") + " kaydı içerir.</div>" : "");
+    body.querySelector("#btnDinCopy").onclick = () => kopyalaAoa(aoa, body.querySelector("#dinMsg"));
+    body.querySelector("#btnDinXlsx").onclick = () => excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK_LISTE", def.title.replace(/[\\\/?*\[\]:]/g, " "));
+    return;
+  }
+
+  /* SONUÇ: ÖZET TABLO (SAY / TOPLA) */
+  statsEl.textContent = pv.n.toLocaleString("tr-TR") + " kayıt · " + pv.govde.length + " satır";
+  const k = pv.adlar.length, nS = pv.satirAd.length, iki = pv.sutunlu && k > 1;
+  const renk = g => g === pv.gruplar.length - 1 && pv.sutunlu ? STAT_TOPLAM_RENK : STAT_RENKLER[g % STAT_RENKLER.length];
+  const th = (t, bg, ek) => '<th style="position:static;text-align:center;white-space:normal;min-width:70px;background:' + bg + '"' + (ek || "") + ">" + esc(t) + "</th>";
+  const solTh = pv.satirAd.map(a => '<th style="position:static;vertical-align:bottom"' + (iki ? ' rowspan="2"' : "") + ">" + esc(a) + "</th>").join("");
+  let h1, h2 = "";
+  if (!pv.sutunlu) h1 = pv.adlar.map((a, i) => th(a, STAT_RENKLER[i % STAT_RENKLER.length])).join("");
+  else {
+    h1 = pv.gruplar.map((g, i) => th(g, renk(i), k > 1 ? ' colspan="' + k + '"' : "")).join("");
+    if (iki) h2 = "<tr>" + pv.gruplar.map((g, i) => pv.adlar.map(a => th(a, renk(i))).join("")).join("") + "</tr>";
+  }
+  const f = v => v ? v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : '<span class="note">·</span>';
+  const tr_ = (r, sum) => "<tr" + (sum ? ' style="background:#eef4ff;font-weight:700"' : "") + ">" + r.map((v, i) => i < nS ? "<td>" + esc(v) + "</td>" : '<td style="text-align:right">' + f(v) + "</td>").join("") + "</tr>";
+  const baslik = pv.sutunlu && k === 1 ? '<div class="note" style="margin-top:8px">Hücreler: <b>' + esc(pv.adlar[0]) + "</b> · Üst sütunlar: <b>" + esc(ayar.sutun) + "</b></div>" : "";
+  body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="dinMsg"></span></div>' +
+    (pv.sayiDegil ? '<div class="dil-note"><b>' + pv.sayiDegil.toLocaleString("tr-TR") + "</b> hücre sayı olmadığı için toplama katılmadı.</div>" : "") + baslik +
+    '<div class="tw"><table><thead><tr>' + solTh + h1 + "</tr>" + h2 + "</thead><tbody>" + pv.govde.map(r => tr_(r)).join("") + tr_(pv.toplam, true) + "</tbody></table></div>";
+  /* kopyalama / Excel */
+  const bos = n => Array(n).fill("");
+  const usts = !pv.sutunlu ? pv.satirAd.concat(pv.adlar) : pv.satirAd.concat(pv.gruplar.flatMap(g => [g].concat(bos(k - 1))));
+  const aoa = [usts].concat(iki ? [bos(nS).concat(pv.gruplar.flatMap(() => pv.adlar))] : [], pv.govde, [pv.toplam]);
+  const merges = iki ? pv.satirAd.map((_, i) => ({ s: { r: 0, c: i }, e: { r: 1, c: i } })).concat(pv.gruplar.map((_, i) => ({ s: { r: 0, c: nS + i * k }, e: { r: 0, c: nS + i * k + k - 1 } }))) : null;
+  body.querySelector("#btnDinCopy").onclick = () => kopyalaAoa(aoa, body.querySelector("#dinMsg"));
+  body.querySelector("#btnDinXlsx").onclick = () => excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK", def.title.replace(/[\\\/?*\[\]:]/g, " "), merges);
+}
+
+function dinChangeHandler(ev) {
+  const e = ev.target, d = e.dataset, v = e.type === "checkbox" ? e.checked : e.value;
+  if (d.s) { dinKayit[d.s] = v; return; }   /* kayıt alanları: ekran yenilenmez */
+  if (d.a) din[d.a] = v;
+  else if (d.ls !== undefined) din.sutunlar[+d.ls] = v;
+  else if (d.h !== undefined) din.hesaplar[+d.h][d.p] = v;
+  else if (d.k !== undefined) { const k = din.kosullar[+d.k]; k[d.p] = v; if (d.p === "alan") k.deger = ""; }
+  else return;
+  dinSakla();
+  if (activeMainTab === "aylik") renderAylik(); else renderIstatistik();
+}
+function dinClickHandler(ev) {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.mod) din.mod = b.dataset.mod;
+  else if (b.id === "dinHesapEkle") din.hesaplar.push({ tur: "topla", alan: "", dk: false });
+  else if (b.id === "dinSutunEkle") din.sutunlar.push("");
+  else if (b.id === "dinKosulEkle") din.kosullar.push({ alan: "", op: "esit", deger: "" });
+  else if (b.id === "dinSifirla") { din = dinVarsayilan(); dinKayit = { id: null, ad: "", grup: activeMainTab === "aylik" ? "aylik" : "dinamik" }; }
+  else if (b.id === "dinKaydetBtn" || b.id === "dinYeniBtn") { dinKaydet(b.id === "dinYeniBtn"); return; }
+  else if (b.dataset.rsil !== undefined) { dinSil(b.dataset.rsil); return; }
+  else if (b.dataset.rduzenle !== undefined) {
+    const r = dinYerel.liste.find(x => x.id === b.dataset.rduzenle); if (!r) return;
+    din = dinNorm(dinKopya(r.ayar)); dinKayit = { id: r.id, ad: r.ad, grup: r.grup };
+    statGrup = "dinamik"; statSel = STAT_DEFS.findIndex(x => x.kind === "din");
+    if (activeMainTab !== "istatistik") switchMainTab("istatistik"); else renderIstatistik();
+    return;
+  }
+  else if (b.dataset.hsil !== undefined) din.hesaplar.splice(+b.dataset.hsil, 1);
+  else if (b.dataset.lsil !== undefined) din.sutunlar.splice(+b.dataset.lsil, 1);
+  else if (b.dataset.lyukari !== undefined) { const i = +b.dataset.lyukari; if (i > 0) [din.sutunlar[i - 1], din.sutunlar[i]] = [din.sutunlar[i], din.sutunlar[i - 1]]; }
+  else if (b.dataset.lasagi !== undefined) { const i = +b.dataset.lasagi; if (i < din.sutunlar.length - 1) [din.sutunlar[i + 1], din.sutunlar[i]] = [din.sutunlar[i], din.sutunlar[i + 1]]; }
+  else if (b.dataset.ksil !== undefined) din.kosullar.splice(+b.dataset.ksil, 1);
+  else return;
+  dinSakla();
+  if (activeMainTab === "aylik") renderAylik(); else renderIstatistik();
+}
+$("#statBody").addEventListener("change", dinChangeHandler);
+$("#statBody").addEventListener("click", dinClickHandler);
+$("#aylikBody").addEventListener("change", dinChangeHandler);
+$("#aylikBody").addEventListener("click", dinClickHandler);
+
+function renderIstatistik() {
+  $("#statGrupTabs").innerHTML = STAT_GRUPLAR.map(g => '<button type="button" class="stab sgrp' + (g.id === statGrup ? " active" : "") + '" data-g="' + g.id + '">' + esc(g.title) + '</button>').join("");
+  $("#statTabs").innerHTML = STAT_DEFS.map((d, i) => d.grup !== statGrup ? "" : '<button type="button" class="stab' + (i === statSel ? " active" : "") + '" data-i="' + i + '">' + esc(d.kisa || d.title) + '</button>').join("");
+  const body = $("#statBody");
+  $("#statStats").textContent = "";
+  if (!STAT_DEFS.some(d => d.grup === statGrup)) { body.innerHTML = '<div class="note" style="padding:14px;border:1px dashed var(--line);border-radius:8px">Bu başlık altında henüz rapor yok.</div>'; return; }
+  if (STAT_DEFS[statSel].grup !== statGrup) { statSel = STAT_DEFS.findIndex(d => d.grup === statGrup); renderIstatistik(); return; }
+  const def = STAT_DEFS[statSel];
+  if (def.kind === "din" || def.kind === "kayit") { renderDinamik(body, def, "istatistik"); return; }
+  let pv = null, ts = null;
+  if (!statRecords.length) {
+    const snap = loadStatSnap(), sv = snap && snap.reports && snap.reports[def.id];
+    if (!sv) { body.innerHTML = veriYokNot; return; }
+    pv = sv; ts = snap.ts;
+  } else {
+    const gerek = statGerek(def);
+    const miss = gerek.filter(k => !X[k]).map(k => FIELDS[k]);
+    if (miss.length) { body.innerHTML = '<div class="note" style="padding:14px 4px;color:var(--warn)">Excel’de şu sütun bulunamadı: <b>' + miss.map(esc).join(", ") + '</b>. Sütun başlığı farklıysa bildirin, eşleştirmeyi ayarlayalım.</div>'; return; }
+  }
+  if (def.kind === "hast") { renderHastaneRapor(def, body, pv, ts); return; }
+  if (def.kind === "ashi") { renderAshiRapor(def, body, pv, ts); return; }
+  if (def.kind === "nakil") { renderNakilRapor(def, body, pv, ts); return; }
+  if (def.kind === "sure") { renderSureRapor(def, body, pv, ts); return; }
+  pv = pv || buildPivot(def);
+  $("#statStats").textContent = pv.grand.toLocaleString("tr-TR") + " vaka · " + pv.nRow + " ekip · " + pv.nCol + " " + FIELDS[def.col].toLocaleLowerCase("tr-TR") + " değeri";
+  const [head, ...rest] = pv.aoa, foot = rest.pop();
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="tw"><table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' style="text-align:right"' : '') + '>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
+    rest.map(r => '<tr>' + r.map((v, i) => i === 0 ? '<td><b>' + esc(v) + '</b></td>' : '<td style="text-align:right' + (i === r.length - 1 ? ';font-weight:700' : '') + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td>').join("") + '</tr>').join("") +
+    '</tbody><tfoot><tr>' + foot.map((v, i) => '<td style="' + (i ? 'text-align:right;' : '') + 'font-weight:700;background:#eef4ff">' + (i ? v.toLocaleString("tr-TR") : esc(v)) + '</td>').join("") + '</tr></tfoot></table></div>';
+  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+}
+/* Yüklü Excel verisini elle silme (İstatistik / Aylık Çalışmalar) */
+const temizleTik = ev => {
+  if (!ev.target.closest(".btn-temizle")) return;
+  if (!confirm("Yüklenen Excel verisi ve kayıtlı istatistik tabloları silinsin mi?")) return;
+  clearStatSnap(); resetLocalData(); renderIstatistik(); renderAylik();
+};
+$("#statBody").addEventListener("click", temizleTik);
+$("#aylikBody").addEventListener("click", temizleTik);
+$("#statGrupTabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-g]"); if (!b) return;
+  statGrup = b.dataset.g; renderIstatistik();
+});
+$("#statTabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-i]"); if (!b) return;
+  statSel = +b.dataset.i; renderIstatistik();
+});
+
+/* ==================== AYLIK ÇALIŞMALAR (yalnızca yönetici) ==================== */
+/* Yenidoğan, Deniz Ambulans ve Havalimanı mantıkları GVA KONTROL.xlsx çalışma sayfalarından aktarılmıştır. */
+const DENIZ_IST_ADI = "ÇANAKKALE GÖKÇEADA 2 NOLU (DENİZ AMBULANSI) ACİL SAĞLIK HİZMETLERİ İSTASYONU";
+function denizVarisDk(r) {
+  const t0 = X.BV ? sureSaniye(r[X.BV]) : null, t1 = X.BX ? sureSaniye(r[X.BX]) : null;
+  if (t0 !== null && t1 !== null) {
+    let d = t1 - t0; if (d < 0) d += 86400;
+    return Math.round((d / 60) * 10) / 10;
+  }
+  const u = X.CL ? sureSayi(r[X.CL]) : null;
+  return u !== null ? Math.round((u / 60) * 10) / 10 : "";
+}
+const HAVA_IST_IFADE = "MERKEZ 6 NOLU";
+/* Çanakkale harici 80 Türkiye ili (yaygın alternatif adlarla birlikte) */
+const TR_DIGER_ILLER = new Set([
+  "ADANA","ADIYAMAN","AFYONKARAHİSAR","AFYON","AĞRI","AKSARAY","AMASYA","ANKARA","ANTALYA","ARDAHAN","ARTVİN","AYDIN",
+  "BALIKESİR","BARTIN","BATMAN","BAYBURT","BİLECİK","BİNGÖL","BİTLİS","BOLU","BURDUR","BURSA",
+  "ÇANKIRI","ÇORUM","DENİZLİ","DİYARBAKIR","DÜZCE","EDİRNE","ELAZIĞ","ERZİNCAN","ERZURUM","ESKİŞEHİR",
+  "GAZİANTEP","GİRESUN","GÜMÜŞHANE","HAKKARİ","HATAY","IĞDIR","ISPARTA","İSTANBUL","İZMİR",
+  "KAHRAMANMARAŞ","KARABÜK","KARAMAN","KARS","KASTAMONU","KAYSERİ","KIRIKKALE","KIRKLARELİ","KIRŞEHİR","KİLİS","KOCAELİ","KONYA","KÜTAHYA",
+  "MALATYA","MANİSA","MARDİN","MERSİN","İÇEL","MUĞLA","MUŞ","NEVŞEHİR","NİĞDE","ORDU","OSMANİYE",
+  "RİZE","SAKARYA","SAMSUN","SİİRT","SİNOP","SİVAS","ŞANLIURFA","ŞIRNAK",
+  "TEKİRDAĞ","TOKAT","TRABZON","TUNCELİ","UŞAK","VAN","YALOVA","YOZGAT","ZONGULDAK"
+]);
+function digerTrIliMi(v) {
+  const t = tr(String(v ?? "").trim());
+  if (!t || t === "-" || t === "0" || t === "ÇANAKKALE") return false;
+  return TR_DIGER_ILLER.has(t);
+}
+const AYLIK_DEFS = [
+  { id: "yenidogan", title: "Yenidoğan",
+    not: "Yeni Doğan = “Yeni doğan” olup sonucu “Nakil - hastaneler arası” veya sonuç detayı hava/deniz nakil listesinde olan kayıtlar.",
+    cols: ["J", "W", "X", "BG", "AX", "AZ", "BC", "E"],
+    head: ["Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "Ekip No"],
+    test: r => (eq(r[X.AC], "Yeni doğan") || eq(r[X.AC], "YENİDOĞAN")) && (eq(r[X.AT], "Nakil - hastaneler arası") || inList(cfg.hdDetay, r[X.AU])) },
+  { id: "deniz", title: "Deniz Ambulans",
+    not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
+    cols: ["J", "W", "X", "AD", "Y", "E", "AT", "BG", "AW", "AX", "AZ", "BV", "BX", "CB", "_varisDk"],
+    head: ["Tarih", "Hasta Adı", "Soyadı", "Yaş", "Cinsiyet", "Deniz Ambulans Kodu", "Çağrı Sonucu", "Ön Tanı", "Nakledilen Hastane", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Hareket Saati", "Varış Saati", "Ayrılış Saati", "Varış Süresi (dk)"],
+    ozel: { _varisDk: denizVarisDk },
+    test: r => eq(r[X.D], DENIZ_IST_ADI) },
+  { id: "hava", title: "Hava Ambulans",
+    not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
+    cols: ["J", "W", "X", "AD", "Y", "E", "AT", "BG", "AW", "AX", "AZ", "BV", "BX", "CB", "_varisDk"],
+    head: ["Tarih", "Hasta Adı", "Soyadı", "Yaş", "Cinsiyet", "Hava Ambulans Kodu", "Çağrı Sonucu", "Ön Tanı", "Nakledilen Hastane", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Hareket Saati", "Varış Saati", "Ayrılış Saati", "Varış Süresi (dk)"],
+    ozel: { _varisDk: denizVarisDk },
+    test: r => tr(r[X.D]).includes(HAVA_IST_IFADE) },
+  { id: "havalimani", title: "Havalimanı",
+    not: "Olay Yeri = “havaalanı” ve Sonuç = “Olay Yerinde Bekleme” olan kayıtlar.",
+    cols: ["D", "E", "G", "J", "P", "S", "T", "CO"],
+    head: ["İstasyon Adı", "Ekip No", "Ambulans Plaka", "İhbar Tarihi", "KKM Protokol", "Ekip Sorumlusu", "Ekipteki Kişiler", "Meşguliyet Süresi (sn)"],
+    test: r => eq(r[X.AP], "havaalanı") && eq(r[X.AT], "Olay Yerinde Bekleme") },
+  { id: "ildisi", title: "İl Dışı",
+    not: "Sonucu “Nakil - hastaneler arası” olup Sevk Edilen İl (İl Dışı ise) alanında “-”, boşluk ve Çanakkale harici diğer Türkiye illeri bulunan kayıtlar. ASHİ/ÖAS ve Bölge İlleri ayrımı Veri sekmesindeki listelere göre yapılır.",
+    cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
+    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Nakil Sebebi", "ICD10 Tanı Adı"],
+    test: r => eq(r[X.AT], "Nakil - hastaneler arası") && digerTrIliMi(r[X.AY]) }
+];
+let ilDisiMod = "ashi";
+const IL_DISI_SECENEK = [
+  { id: "ashi", ad: "ASHİ" },
+  { id: "bolge_ici", ad: "ASHİ Bölge İçi" },
+  { id: "bolge_disi", ad: "ASHİ Bölge Dışı" },
+  { id: "oas", ad: "ÖAS" }
+];
+let AYLIK_TABS = [], aylikSel = 0;
+function aylikDefYenile() {
+  const secili = AYLIK_TABS[aylikSel] && AYLIK_TABS[aylikSel].id;
+  AYLIK_TABS = AYLIK_DEFS.concat(
+    dinYerel.liste.filter(r => r.grup === "aylik").map(r => ({ id: "k_" + r.id, rid: r.id, title: "★ " + r.ad, kind: "kayit" }))
+  );
+  const idx = AYLIK_TABS.findIndex(d => d.id === secili);
+  aylikSel = idx >= 0 ? idx : 0;
+}
+dinDefYenile();
+
+function renderAylik() {
+  $("#aylikTabs").innerHTML = AYLIK_TABS.map((d, i) => '<button type="button" class="stab' + (i === aylikSel ? " active" : "") + '" data-i="' + i + '">' + esc(d.title) + '</button>').join("");
+  const def = AYLIK_TABS[aylikSel], body = $("#aylikBody");
+  $("#aylikStats").textContent = "";
+  if (def.kind === "din" || def.kind === "kayit") { renderDinamik(body, def, "aylik"); return; }
+  if (!statRecords.length) { body.innerHTML = veriYokNot; return; }
+  if (!def.test) { body.innerHTML = '<div class="note" style="padding:14px;border:1px dashed var(--line);border-radius:8px">“' + esc(def.title) + '” listesinin filtre mantığı henüz tanımlanmadı; mantık bildirildiğinde burada listelenecek.</div><div class="bar"><button type="button" class="btn-temizle">Kayıtlı veriyi temizle</button></div>'; return; }
+  const ozel = def.ozel || {};
+  const cols = [], heads = [], eksik = [];
+  def.cols.forEach((k, idx) => {
+    if (ozel[k] || X[k]) { cols.push(k); heads.push((def.head && def.head[idx]) || FIELDS[k] || k); }
+    else eksik.push(FIELDS[k] || k);
+  });
+  let list = statRecords.filter(def.test);
+  let filtreHtml = "", dosyaEk = "";
+  if (def.id === "ildisi") {
+    const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
+    const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+    const ashiMi = r => ashiSet.has(veriBuyuk(r[X.E]));
+    const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
+    const gruplar = {
+      ashi: list.filter(ashiMi),
+      bolge_ici: list.filter(r => ashiMi(r) && bolgeMi(r)),
+      bolge_disi: list.filter(r => ashiMi(r) && !bolgeMi(r)),
+      oas: list.filter(r => !ashiMi(r))
+    };
+    if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
+    filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
+      '<button type="button" class="stab' + (s.id === ilDisiMod ? " active" : "") + '" data-ildisi="' + s.id + '">' +
+      esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
+    ).join("") + '</div>';
+    list = gruplar[ilDisiMod] || gruplar.ashi;
+    dosyaEk = "_" + ilDisiMod.toUpperCase();
+  }
+  const HK = ["AV", "AW", "AX", "AZ"];
+  const kisa = (k, r) => ozel[k] ? ozel[k](r) : HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
+  const aoa = [heads].concat(list.map(r => cols.map(k => kisa(k, r))));
+  $("#aylikStats").textContent = list.length.toLocaleString("tr-TR") + " kayıt";
+  const LIM = 1000;
+  body.innerHTML = filtreHtml +
+    (def.not ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(def.not) + '</div>' : "") +
+    (eksik.length ? '<div class="note" style="color:var(--warn)">Excel’de bulunamayan sütunlar: ' + eksik.map(esc).join(", ") + '</div>' : "") +
+    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy">Kopyala</button><button type="button" id="btnAylikXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="aylikMsg"></span></div>' +
+    (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
+      aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
+      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama ve Excel tüm kayıtları içerir.</div>' : "")
+      : '<div class="empty">Bu listede kayıt yok ✓</div>');
+  $("#btnAylikCopy").onclick = () => kopyalaAoa(aoa, $("#aylikMsg"));
+  $("#btnAylikXlsx").onclick = () => excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
+}
+$("#aylikTabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-i]"); if (!b) return;
+  aylikSel = +b.dataset.i; renderAylik();
+});
+$("#aylikBody").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-ildisi]"); if (!b) return;
+  ilDisiMod = b.dataset.ildisi; renderAylik();
+});
+
+
+/* ==================== VERİ (yalnızca yönetici): referans listeler ==================== */
+/* İstatistik / aylık çalışmalarda temel alınacak sabit listeler. Değişiklik gerekirse buradan güncellenir. */
+const VERI = {
+  ekipler: [["1701", "KARA", "ASHİ", "MERKEZ 1 NOLU ASHİ"], ["1702", "KARA", "ASHİ", "MERKEZ 2 NOLU ASHİ"], ["1703", "KARA", "ASHİ", "MERKEZ 3 NOLU ASHİ"], ["1704", "KARA", "ASHİ", "MERKEZ 4 NOLU ASHİ"], ["1705", "KARA", "ASHİ", "MERKEZ 5 NOLU ASHİ"], ["1706", "HAVA", "ASHİ", "MERKEZ 6 NOLU (HELİKOPTER) ASHİ"], ["1707", "KARA", "ASHİ", "MERKEZ 7 NOLU ASHİ (UMKE)"], ["1708", "KARA", "ASHİ", "MERKEZ 8 NOLU ASHİ"], ["1709", "KARA", "ASHİ", "MERKEZ 9 NOLU ASHİ"], ["1710", "KARA", "ASHİ", "MERKEZ 10 NOLU ASHİ (MESAİ)"], ["1720", "KARA", "ASHİ", "AYVACIK 1 NOLU ASHİ"], ["1721", "KARA", "ASHİ", "AYVACIK 2 NOLU ASHİ (KÜÇÜKKUYU)"], ["1722", "KARA", "ASHİ", "AYVACIK 3 NOLU ASHİ (GÜLPINAR)"], ["1723", "KARA", "ASHİ", "AYVACIK 4 NOLU ASHİ"], ["1730", "KARA", "ASHİ", "BAYRAMİÇ 1 NOLU ASHİ"], ["1731", "KARA", "ASHİ", "BAYRAMİÇ 2 NOLU ASHİ"], ["1740", "KARA", "ASHİ", "BİGA 1 NOLU ASHİ"], ["1741", "KARA", "ASHİ", "BİGA 2 NOLU ASHİ"], ["1742", "KARA", "ASHİ", "BİGA 3 NOLU ASHİ"], ["1743", "KARA", "ASHİ", "BİGA 4 NOLU ASHİ"], ["1744", "KARA", "ASHİ", "BİGA 5 NOLU ASHİ"], ["1750", "KARA", "ASHİ", "BOZCAADA 1 NOLU ASHİ"], ["1751", "KARA", "ASHİ", "BOZCAADA 2 NOLU ASHİ"], ["1760", "KARA", "ASHİ", "ÇAN 1 NOLU ASHİ"], ["1761", "KARA", "ASHİ", "ÇAN 2 NOLU ASHİ"], ["1762", "KARA", "ASHİ", "ÇAN 3 NOLU ASHİ"], ["1770", "KARA", "ASHİ", "ECEABAT 1 NOLU ASHİ"], ["1771", "KARA", "ASHİ", "ECEABAT 2 NOLU ASHİ"], ["1780", "KARA", "ASHİ", "EZİNE 1 NOLU ASHİ"], ["1781", "KARA", "ASHİ", "EZİNE 2 NOLU ASHİ (GEYİKLİ)"], ["1782", "KARA", "ASHİ", "EZİNE 3 NOLU ASHİ"], ["1790", "KARA", "ASHİ", "GELİBOLU 1 NOLU ASHİ"], ["1791", "KARA", "ASHİ", "GELİBOLU 2 NOLU ASHİ"], ["1792", "KARA", "ASHİ", "GELİBOLU 3 NOLU ASHİ (EVREŞE)"], ["1915", "KARA", "ASHİ", "MERKEZ 10 NOLU ASHİ (GÖREVLENDİRME)"], ["17110", "KARA", "ASHİ", "GÖKÇEADA 1 NOLU ASHİ"], ["17111", "KARA", "ASHİ", "GÖKÇEADA 3 NOLU ASHİ"], ["17120", "KARA", "ASHİ", "LAPSEKİ 1 NOLU ASHİ"], ["17121", "KARA", "ASHİ", "LAPSEKİ 2 NOLU ASHİ (ÇARDAK)"], ["17130", "KARA", "ASHİ", "YENİCE 1 NOLU ASHİ"], ["17131", "KARA", "ASHİ", "YENİCE 2 NOLU ASHİ (KALKIM)"], ["17132", "KARA", "ASHİ", "YENİCE 3 NOLU ASHİ"], ["D-DENİZ17", "DENİZ", "ASHİ", "GÖKÇEADA 2 NOLU (DENİZ) ASHİ"], ["D-KIYIEMNİYET", "DENİZ", "ASHİ", "GÖKÇEADA 2 NOLU (DENİZ) ASHİ"], ["D-SAHİL", "DENİZ", "ASHİ", "GÖKÇEADA 2 NOLU (DENİZ) ASHİ"], ["H-ASKERİ", "HAVA", "ASHİ", "MERKEZ 6 NOLU (HELİKOPTER) ASHİ"], ["MOTOLANS", "MOTOR", "ASHİ", "MERKEZ 10 NOLU ASHİ (MOTOSİKLET)"], ["AMB-AEN", "KARA", "ÖAS", "ÖZEL AEN AMBULANS"], ["AMB-AEN2", "KARA", "ÖAS", "ÖZEL AEN AMBULANS 2"], ["AMB-NET", "KARA", "ÖAS", "ÖZEL NET AMBULANS"], ["AMB-NET2", "KARA", "ÖAS", "ÖZEL NET AMBULANS 2"], ["BEL-BİGA", "KARA", "ÖAS", "BİGA BELEDİYESİ"], ["HAST-ÇOMÜ", "KARA", "ÖAS", "ÇOMÜ AMBULANS"], ["HAST-ROYAL", "KARA", "ÖAS", "ÖZEL BİGA ROYAL HASTANESİ"], ["İŞL-AKÇANSA", "KARA", "ÖAS", "EZİNE AKÇANSA ÇİMENTO"], ["İŞL-İÇDAŞ", "KARA", "ÖAS", "BİGA İÇDAŞ BEKİRLİ"], ["İŞL-İÇDAŞ2", "KARA", "ÖAS", "BİGA İÇDAŞ TERSANE DEĞİRMENCİK"], ["İŞL-KSEMADEN", "KARA", "ÖAS", "LAPSEKİ KSE MADENCİLİK"], ["İŞL-KSEMADEN", "KARA", "ÖAS", "KİRAZLI KSE MADENCİLİK"], ["İŞL-MMDMADEN", "KARA", "ÖAS", "ÇAN MMD MADENCİLİK"], ["İŞL-TRUVABAKIR", "KARA", "ÖAS", "BAYRAMİÇ TRUVA BAKIR"], ["İŞL-TÜMADMADEN", "KARA", "ÖAS", "LAPSEKİ TÜMAD MADENCİLİK"]],   /* [ekip, tür, kurum, kısa ad] */
+  hastaneler: [["ÇANAKKALE ONSEKİZ MART ÜNİVERSİTESİ HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE MEHMET AKİF ERSOY DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE AYVACIK DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI BAYRAMİÇ DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI BİGA DEVLET HASTANESİ","ÇANAKKALE"],["ÇANAKKALE BOZCAADA ENTEGRE SAĞLIK MERKEZİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI ÇAN DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI ECEABAT İLÇE DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI EZİNE DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI GELİBOLU ŞEHİT KORAY ONAY DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI GÖKÇEADA DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI LAPSEKİ DEVLET HASTANESİ","ÇANAKKALE"],["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE YENİCE DEVLET HASTANESİ","ÇANAKKALE"],["ÖZEL MEDİCALPARK ÇANAKKALE HASTANESİ","ÇANAKKALE"],["ÖZEL BİGA ROYAL HASTANESİ","ÇANAKKALE"]],   /* [hastane, il] */
+  bolgeIlleri: ["BURSA", "BALIKESİR", "YALOVA"]
+};
+VERI.bolgeIlleri = VERI.bolgeIlleri.map(i => Array.isArray(i) ? i : [i]);
+let EKIP_TUR = {};   /* ör. EKIP_TUR["1706"] -> "HAVA" */
+/* Eski kayıtlı listeler eksik sütunla gelebilir: satırlar tam uzunluğa tamamlanır */
+const VERI_UZUNLUK = { ekipler: 4, hastaneler: 3, bolgeIlleri: 1 };
+function veriNormalize() {
+  Object.keys(VERI_UZUNLUK).forEach(l => { VERI[l] = VERI[l].map(r => { const x = r.slice(); while (x.length < VERI_UZUNLUK[l]) x.push(""); return x; }); });
+}
+/* Kısa adlar: hastane (tam ad → kısa ad), ekip (ekip → istasyon kısa adı). Raporlarda ve çalışmalarda bunlar yazılır. */
+let HAST_KISA = {}, EKIP_IST = {};
+const hKisa = h => { const t = String(h ?? "").trim(); return HAST_KISA[tr(t)] || t; };
+const ekipIst = (ekip, ist) => EKIP_IST[tr(String(ekip ?? "").trim())] || ist;
+function kisaYenile() {
+  HAST_KISA = {}; EKIP_IST = {};
+  VERI.hastaneler.forEach(h => { if (String(h[2] || "").trim()) HAST_KISA[tr(String(h[0]).trim())] = String(h[2]).trim(); });
+  VERI.ekipler.forEach(e => { if (String(e[3] || "").trim()) EKIP_IST[tr(String(e[0]).trim())] = String(e[3]).trim(); });
+}
+const ekipTurYenile = () => { EKIP_TUR = Object.fromEntries(VERI.ekipler.map(e => [e[0], e[1]])); kisaYenile(); };
+veriNormalize();
+ekipTurYenile();
+let veriHata = "", veriEdit = null;
+const VERI_ALANLAR = { ekipler: ["Ekip", "Tür", "Kurum (ASHİ / ÖAS)", "İstasyon Adı (kısa)"], hastaneler: ["Hastane", "İl", "Kısa Ad"], bolgeIlleri: ["İl"] };
+const VERI_BASLIK = { ekipler: "Ekip Listesi", hastaneler: "Hastane Listesi", bolgeIlleri: "Bölge İlleri" };
+const veriBuyuk = v => String(v ?? "").trim().toLocaleUpperCase("tr-TR");
+
+const VERI_KEY = "asos_veri_local";
+const GB_SB_URL = "https://adylgqlzumwnzgehqjwf.supabase.co";
+const GB_SB_KEY = "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4";
+let ekipKaynakNot = "Varsayılan liste";
+
+/* Hastane ve bölge illerini tarayıcı yerel depolamasından okur */
+function veriYukle() {
+  veriHata = "";
+  try {
+    const kayit = JSON.parse(localStorage.getItem(VERI_KEY));
+    if (kayit && typeof kayit === "object") {
+      ["hastaneler", "bolgeIlleri"].forEach(k => {
+        if (Array.isArray(kayit[k])) VERI[k] = kayit[k].map(x => (Array.isArray(x) ? x : [x]).map(String));
+      });
+    }
+    veriNormalize(); ekipTurYenile();
+  } catch (e) { veriHata = e.message; }
+}
+async function veriKaydet() {
+  try {
+    localStorage.setItem(VERI_KEY, JSON.stringify({ hastaneler: VERI.hastaneler, bolgeIlleri: VERI.bolgeIlleri }));
+    ekipTurYenile();
+    saveStatSnap();
+    return true;
+  } catch (e) { alert("Tarayıcıya kaydedilemedi: " + e.message); return false; }
+}
+/* Ekip listesini diğer projenin gb_istasyonlar tablosundan çeker */
+async function ekiplerYukle() {
+  if (!window.supabase) { ekipKaynakNot = "Varsayılan liste (Supabase yüklenemedi)"; return; }
+  try {
+    const db = window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
+    const { data, error } = await db.from("gb_istasyonlar").select("kod,tur,kurum,istasyon,aktif").order("id").limit(5000);
+    if (error) throw error;
+    const liste = (data || [])
+      .filter(r => r && r.kod && veriBuyuk(r.kod) !== "")
+      .map(r => [veriBuyuk(r.kod), veriBuyuk(r.tur), veriBuyuk(r.kurum), veriBuyuk(r.istasyon)]);
+    if (liste.length) {
+      VERI.ekipler = liste;
+      veriNormalize();
+      ekipTurYenile();
+      ekipKaynakNot = "gb_istasyonlar (" + liste.length + " ekip yüklendi)";
+      veriHata = "";
+      saveStatSnap();
+      if (activeMainTab === "istatistik") renderIstatistik();
+      if (activeMainTab === "aylik") renderAylik();
+      if (activeMainTab === "veri") renderVeri();
+    } else {
+      ekipKaynakNot = "Varsayılan liste (gb_istasyonlar boş veya oturum gerekli)";
+    }
+  } catch (e) {
+    veriHata = "gb_istasyonlar okunamadı (" + (e.message || e) + "); varsayılan ekip listesi kullanılıyor.";
+    ekipKaynakNot = "Varsayılan liste";
+    if (activeMainTab === "veri") renderVeri();
+  }
+}
+veriYukle();
+ekiplerYukle();
+/* Listeyi değiştirir, kaydeder; kaydedilemezse eski haline döner */
+async function veriDegis(l, fn) {
+  const snap = JSON.stringify(VERI[l]);
+  fn(VERI[l]);
+  if (!(await veriKaydet(l))) VERI[l] = JSON.parse(snap);
+  veriEdit = null; renderVeri();
+}
+function veriDogrula(l, vals, haricIdx) {
+  if (!vals[0]) { alert(VERI_ALANLAR[l][0] + " boş olamaz."); return false; }
+  if (VERI[l].some((r, i) => i !== haricIdx && tr(r[0]) === tr(vals[0]))) { alert("“" + vals[0] + "” zaten listede var."); return false; }
+  return true;
+}
+async function veriEkle(l, ham) {
+  const vals = ham.map(veriBuyuk); if (!veriDogrula(l, vals, -1)) return;
+  await veriDegis(l, arr => arr.push(vals));
+}
+async function veriGuncelle(l, i, ham) {
+  const vals = ham.map(veriBuyuk); if (!veriDogrula(l, vals, i)) return;
+  await veriDegis(l, arr => { arr[i] = vals; });
+}
+async function veriSil(l, i) {
+  if (!confirm("“" + VERI[l][i][0] + "” listeden silinsin mi?")) return;
+  await veriDegis(l, arr => { arr.splice(i, 1); });
+}
+
+function renderVeri() {
+  const q = tr($("#veriSearch").value.trim());
+  const turler = {}; VERI.ekipler.forEach(e => turler[e[1]] = (turler[e[1]] || 0) + 1);
+  $("#veriStats").textContent = VERI.ekipler.length + " ekip (" + Object.keys(turler).map(t => t + ": " + turler[t]).join(", ") + ") · " + VERI.hastaneler.length + " hastane · " + VERI.bolgeIlleri.length + " bölge ili · kısa adı olan: " + VERI.ekipler.filter(e => e[3]).length + " istasyon, " + VERI.hastaneler.filter(h => h[2]).length + " hastane";
+  const inp = (cls, v, ph, list) => '<input class="not-inp ' + cls + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"' + (list ? ' list="' + list + '"' : "") + ">";
+  const section = l => {
+    const heads = VERI_ALANLAR[l];
+    const rows = VERI[l].map((r, i) => ({ r, i })).filter(x => !q || tr(x.r.join(" ")).includes(q));
+    const addRow = '<tr class="veri-add" data-l="' + l + '">' + heads.map((h, c) => "<td>" + inp("v-add", l === "ekipler" && c === 2 ? "ASHİ" : "", h + " ekle…", l === "ekipler" && c === 1 ? "turListe" : l === "ekipler" && c === 2 ? "kurumListe" : "") + "</td>").join("") + '<td><button type="button" class="okbtn v-ekle">Ekle</button></td></tr>';
+    const body = rows.map(({ r, i }) => {
+      const editing = veriEdit && veriEdit.l === l && veriEdit.i === i;
+      return '<tr data-l="' + l + '" data-i="' + i + '">' + (editing
+        ? r.map((v, c) => "<td>" + inp("v-edit", v, heads[c], l === "ekipler" && c === 1 ? "turListe" : l === "ekipler" && c === 2 ? "kurumListe" : "") + "</td>").join("") + '<td><button type="button" class="okbtn v-kaydet">Kaydet</button> <button type="button" class="v-iptal">Vazgeç</button></td>'
+        : r.map(v => "<td>" + esc(v) + "</td>").join("") + '<td><button type="button" class="v-duzenle">Düzenle</button> <button type="button" class="v-sil">Sil</button></td>') + "</tr>";
+    }).join("");
+    return '<div style="margin-top:14px"><div class="bar" style="margin:0"><b>' + VERI_BASLIK[l] + " (" + (q ? rows.length + "/" : "") + VERI[l].length + ')</b><button type="button" class="mini" data-vcopy="' + l + '">Kopyala</button><span class="note" data-vmsg="' + l + '"></span></div>' +
+      '<div class="tw" style="max-height:52vh"><table><thead><tr>' + heads.map(h => "<th>" + esc(h) + "</th>").join("") + "<th>İşlem</th></tr></thead><tbody>" + addRow + body + "</tbody></table></div></div>";
+  };
+  const turOpts = [...new Set(["KARA", "MOTOR", "DENİZ", "HAVA"].concat(VERI.ekipler.map(e => e[1])))];
+  $("#veriBody").innerHTML =
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Ekip kaynağı:</b> ' + esc(ekipKaynakNot) + '</div>' +
+    (veriHata ? '<div class="dil-note"><b>Uyarı:</b> ' + esc(veriHata) + "</div>" : "") +
+    ["hastaneler", "bolgeIlleri"].map(section).join("");
+}
+$("#veriSearch").addEventListener("input", renderVeri);
+$("#veriBody").addEventListener("click", ev => {
+  const cp = ev.target.closest("[data-vcopy]");
+  if (cp) {
+    const l = cp.dataset.vcopy;
+    kopyalaAoa([VERI_ALANLAR[l]].concat(VERI[l]), $('[data-vmsg="' + l + '"]'));
+    return;
+  }
+  const tr_ = ev.target.closest("tr"); if (!tr_) return;
+  const l = tr_.dataset.l, i = +tr_.dataset.i;
+  const vals = cls => [...tr_.querySelectorAll(cls)].map(x => x.value);
+  if (ev.target.closest(".v-ekle")) veriEkle(l, vals(".v-add"));
+  else if (ev.target.closest(".v-duzenle")) { veriEdit = { l, i }; renderVeri(); }
+  else if (ev.target.closest(".v-iptal")) { veriEdit = null; renderVeri(); }
+  else if (ev.target.closest(".v-kaydet")) veriGuncelle(l, i, vals(".v-edit"));
+  else if (ev.target.closest(".v-sil")) veriSil(l, i);
+});
+
+/* ==================== BİLGİ POPUP'I ==================== */
+function dilekceMetni(ch, r) {
+  const b = "………", i = ch.info;
+  const ekip = r.ekip_no || b, prot = r.protokol_no || b, tar = r.vaka_tarihi || b;
+  return [
+    "ÇANAKKALE İL AMBULANS SERVİSİ BAŞHEKİMLİĞİ’NE", "",
+    "Tarih: ……… / ……… / ………", "",
+    "Ekip No: " + ekip + "   KKM Protokol No: " + prot + "   Vaka Tarihi: " + tar, "",
+    "Yukarıda bilgileri yazılı vakada " + i.dilHata + ". Kayıt HBYS’de sorgulanmış olduğundan sistem üzerinden düzeltme yapılamamaktadır.", "",
+    "Doğru bilgi:"
+  ].concat(i.dilAlan.map(x => "– " + x), [
+    "", "Gereğini arz ederim.", "",
+    "Ad Soyad: ………………………………", "Ekip No: " + ekip, "İmza: ………………………………"
+  ]).join("\n");
+}
+
+async function copyText(text, area) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try { area.removeAttribute("readonly"); area.select(); const ok = document.execCommand("copy"); area.setAttribute("readonly", ""); return ok; }
+    catch (e2) { return false; }
+  }
+}
+
+function openInfo(ch, r) {
+  const i = ch && ch.info; if (!i) return;
+  $("#infoTitle").textContent = ch.title;
+  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(i.todo) + '</div>' +
+    (i.protokol ? i.protokol() : '<h4 class="info-h">Ne girilmeli / ne yapılmalı?</h4><ol>' + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
+  if (i.dilHata) {
+    h += '<h4 class="info-h">Dilekçe örneği <span class="note">(HBYS tarihi olan kayıtlar için)</span></h4>' +
+      '<div class="dil-note"><b>HBYS tarihi olan kayıtlar sistemde düzenlenemez.</b> Aşağıdaki metni <b>Kopyala</b> düğmesiyle kopyalayın, kâğıda yazıp imzalayın (<b>protokol numarası</b> mutlaka yazılı olsun).</div>' +
+      '<textarea id="dilOrnek" class="dil-ornek" readonly rows="15" onfocus="this.select()">' + esc(dilekceMetni(ch, r || {})) + '</textarea>' +
+      '<div class="bar"><button type="button" class="okbtn" id="btnDilKopya">Dilekçe metnini kopyala</button><span class="note" id="dilKopyaMsg"></span></div>';
+  }
+  $("#infoBody").innerHTML = h;
+  $("#infoModal").classList.add("open");
+  $("#infoModal .modal").scrollTop = 0;
+}
+const closeInfo = () => $("#infoModal").classList.remove("open");
+$("#btnCloseInfo").addEventListener("click", closeInfo);
+$("#infoModal").addEventListener("click", async ev => {
+  if (ev.target === $("#infoModal")) { closeInfo(); return; }
+  if (ev.target.id === "btnDilKopya") {
+    const ok = await copyText($("#dilOrnek").value, $("#dilOrnek"));
+    $("#dilKopyaMsg").textContent = ok ? "Kopyalandı ✓" : "Kopyalanamadı; metni elle seçip kopyalayın.";
+  }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeInfo(); });
+$("#detail").addEventListener("click", ev => {
+  const a = ev.target.closest(".info-lnk"); if (!a) return;
+  ev.preventDefault(); openInfo(checks[+a.dataset.chk], null);
+});
+
+/* ==================== OLAY DİNLEYİCİLER ==================== */
+const drop = $("#drop"), fi = $("#file");
+drop.addEventListener("click", () => fi.click());
+fi.addEventListener("change", () => { if (fi.files[0]) handleFile(fi.files[0]); fi.value = ""; });
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFile(f); });
+
+$("#mainTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab"); if (!b) return;
+  switchMainTab(b.dataset.mtab);
+});
+
+$("#tabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".tab"); if (!b || b.id === "btnKrit") return;
+  activeTab = b.dataset.tab;
+  if (activeTab !== "kriterler") {
+    const vis = getVisibleIndices();
+    if (!vis.includes(sel) && vis.length) sel = vis[0];
+    $("#q").value = "";
+  }
+  applyTabVisibility();
+  if (records.length && activeTab !== "kriterler") render();
+});
+
+["#cardsHatali", "#cardsYenidogan", "#cardsAdalar", "#cardsKontrol"].forEach(id => {
+  $(id).addEventListener("click", ev => {
+    const b = ev.target.closest(".card"); if (!b) return;
+    sel = +b.dataset.i; $("#q").value = ""; render();
+    $("#detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+});
+
+$("#q").addEventListener("input", showDetail);
+$("#btnKrit").addEventListener("click", () => { activeTab = activeTab === "kriterler" ? "hatali" : "kriterler"; applyTabVisibility(); if (records.length && activeTab !== "kriterler") render(); });
+$("#btnApply").addEventListener("click", applyCfg);
+$("#btnReset").addEventListener("click", () => {
+  cfg = JSON.parse(JSON.stringify(DEF));
+  try { localStorage.removeItem(CFG_KEY); } catch (e) {}
+  buildCfg();
+  if (records.length) runChecks();
+  $("#cfgMsg").textContent = "Varsayılana döndürüldü ✓";
+});
+$("#cfg").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-reset]"); if (!b) return;
+  const k = b.dataset.reset;
+  if (!(k in DEF)) return;
+  cfg[k] = JSON.parse(JSON.stringify(DEF[k]));
+  cfgSakla();
+  buildCfg();
+  if (records.length) runChecks();
+  $("#cfgMsg").textContent = "Alan varsayılana döndürüldü ✓";
+});
+
+/* Sekme/pencere kapanınca yüklenen Excel verisi bellekten temizlenir */
+window.addEventListener("pagehide", () => { try { resetLocalData(); } catch (e) {} });
+
+buildCfg();
+applyTabVisibility();
+(() => {
+  let saved = "kontrol";
+  try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
+  switchMainTab(saved);
+})();
+</script>
+</body>
+</html>
