@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASOS · Çanakkale İASB Vaka Kontrol</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="112 İASB">
+<meta name="theme-color" content="#1e2f4f">
+<title>ASOS · Çanakkale 112 İASB</title>
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
   *{box-sizing:border-box}
@@ -16,7 +24,9 @@
   .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
   .hdr-btn.on{background:#fff;color:#12233f}
   .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  main{max-width:1440px;margin:0 auto;padding:12px 20px 40px}
+  .hide{display:none!important}
+  #app{display:flex;flex-direction:column;min-height:100vh}
+  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
   .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
   .upl-row #drop{flex:1 1 380px;min-width:0}
@@ -246,17 +256,9 @@
 </style>
 </head>
 <body>
-<header>
-  <div class="hd-l">
-    <i class="ort-amblem"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg></i>
-    <div>
-      <h1>Çanakkale İASB Vaka Kontrol<small>İl Ambulans Servisi Başhekimliği</small></h1>
-      <p>Tüm Excel analizi, aylık çalışmalar ve istatistikler yalnızca tarayıcınızda çalışır; hiçbir veri internete gönderilmez.</p>
-    </div>
-  </div>
-  <svg class="hd-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>
-</header>
-
+<div id="app" class="hide">
+<div id="ortak-ust" data-sayfa="asos"></div>
+<script src="ortak.js?v=7"></script>
 <main>
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
@@ -369,7 +371,8 @@
   </section>
 </div>
 </main>
-<footer class="ort-alt">Çanakkale İASB © 2026 • Agonya V1.0</footer>
+<footer class="ort-alt" data-ort-alt></footer>
+</div>
 
 <!-- Bilgi Popup'ı (ekipler ve yönetici) -->
 <div class="modal-bg" id="infoModal">
@@ -2117,10 +2120,10 @@ async function veriKaydet() {
   } catch (e) { alert("Tarayıcıya kaydedilemedi: " + e.message); return false; }
 }
 /* Ekip listesini diğer projenin gb_istasyonlar tablosundan çeker */
-async function ekiplerYukle() {
-  if (!window.supabase) { ekipKaynakNot = "Varsayılan liste (Supabase yüklenemedi)"; return; }
+async function ekiplerYukle(dbClient) {
+  if (!window.supabase && !dbClient) { ekipKaynakNot = "Varsayılan liste (Supabase yüklenemedi)"; return; }
   try {
-    const db = window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
+    const db = dbClient || window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
     const { data, error } = await db.from("gb_istasyonlar").select("kod,tur,kurum,istasyon,aktif").order("id").limit(5000);
     if (error) throw error;
     const liste = (data || [])
@@ -2146,7 +2149,6 @@ async function ekiplerYukle() {
   }
 }
 veriYukle();
-ekiplerYukle();
 /* Listeyi değiştirir, kaydeder; kaydedilemezse eski haline döner */
 async function veriDegis(l, fn) {
   const snap = JSON.stringify(VERI[l]);
@@ -2327,10 +2329,20 @@ window.addEventListener("pagehide", () => { try { resetLocalData(); } catch (e) 
 
 buildCfg();
 applyTabVisibility();
-(() => {
+(async () => {
+  if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
+  const db = window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) { location.href = "index.html"; return; }
+  const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (!p || !p.aktif) { location.href = "index.html"; return; }
+  if (!ortakKullanici(p)) return;
+  $("#app").classList.remove("hide");
   let saved = "kontrol";
   try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
   switchMainTab(saved);
+  ekiplerYukle(db);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
 </body>

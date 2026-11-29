@@ -6,6 +6,7 @@
     ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
     bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     bildirim:['bildirim.html','🔔 Bildirim','Bildirim'],
+    asos:['asos.html','📊 ASOS','ASOS Vaka Kontrol'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
   const ALT='Çanakkale İASB © 2026 • Agonya V2.5';
