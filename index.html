@@ -421,13 +421,22 @@ $('edel').onclick=async()=>{
 // ---- İstasyon türleri (gb_istasyonlar tablosundan) ----
 const RENK=['#2a78d6','#1baf7a','#eda100','#008300','#4a3aa7','#e34948','#e87ba4','#eb6834'];
 async function istAnaliz(){
-  const{data,error}=await db.from('gb_istasyonlar').select('tip').limit(5000);
+  const{data,error}=await db.from('gb_istasyonlar').select('kurum,istasyon,tip,aktif').limit(5000);
   if(error||!data||!data.length){$('istC').classList.add('hide');return}
-  const tipi=x=>String(x.tip??'').trim().toLocaleUpperCase('tr-TR')||'Belirtilmemiş';
-  const tur=dag(data,tipi).sort((a,b)=>(a[0]==='Belirtilmemiş')-(b[0]==='Belirtilmemiş')||a[0].localeCompare(b[0],'tr',{numeric:true}));
+  const up=v=>String(v??'').trim().toLocaleUpperCase('tr-TR');
+  const normIst=v=>up(v).replace(/\s*\([^)]*\)\s*/g,' ').trim();
+  const istMap=new Map();
+  data.filter(x=>up(x.kurum)==='ASHİ'&&up(x.aktif)!=='PASİF').forEach(x=>{
+    const k=normIst(x.istasyon);if(!k)return;
+    const t=up(x.tip)||'Belirtilmemiş';
+    if(!istMap.has(k)||istMap.get(k)==='Belirtilmemiş')istMap.set(k,t);
+  });
+  const istList=[...istMap.values()];
+  if(!istList.length){$('istC').classList.add('hide');return}
+  const tur=dag(istList,x=>x).sort((a,b)=>(a[0]==='Belirtilmemiş')-(b[0]==='Belirtilmemiş')||a[0].localeCompare(b[0],'tr',{numeric:true}));
   const renk=i=>tur[i][0]==='Belirtilmemiş'?'#94a3b8':RENK[i]||'#94a3b8';
-  $('istN').textContent=data.length+' istasyon';
-  $('istB').innerHTML=`<div class="tips">${tur.map(([k,v],i)=>`<div class="tip" style="--r:${renk(i)}"><span>${esc(k)}</span><b>${v}</b><small>%${Math.round(v/data.length*100)}</small></div>`).join('')}</div>`;
+  $('istN').textContent=istList.length+' istasyon';
+  $('istB').innerHTML=`<div class="tips">${tur.map(([k,v],i)=>`<div class="tip" style="--r:${renk(i)}"><span>${esc(k)}</span><b>${v}</b><small>%${Math.round(v/istList.length*100)}</small></div>`).join('')}</div>`;
   $('istC').classList.remove('hide');
 }
 
