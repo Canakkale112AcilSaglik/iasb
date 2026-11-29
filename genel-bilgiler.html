@@ -81,6 +81,7 @@ dialog h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#47
 @media print{header,nav,.noprint{display:none!important}body{background:#fff}.sc{max-height:none;overflow:visible}}
 
 .sc th{position:sticky;top:0;z-index:1}
+#t_ist{max-height:none}
 td button{padding:2px 8px;border-radius:8px;background:#f1f5f9;color:#334155}
 .panel{margin-bottom:14px}
 .row select{min-width:130px}
@@ -94,12 +95,11 @@ main{max-width:1400px;width:100%;flex:1}
 <script src="ortak.js?v=7"></script>
  <main>
   <div class="atab noprint" id="stab">
-   <button type="button" data-s="ist" class="on">📍 İstasyonlar ve telsiz kodları</button>
+   <button type="button" data-s="ist" class="on">📍 İstasyonlar</button>
    <button type="button" data-s="arac">🚑 Ambulanslar / Araçlar</button>
   </div>
   <section id="s_ist">
    <div class="card panel" id="p_ist"></div>
-   <div class="card panel" id="p_tel"></div>
   </section>
   <section id="s_arac" class="hide">
    <div class="card panel" id="p_arac"></div>
@@ -129,11 +129,9 @@ const fmt=s=>s?String(s).split('-').reverse().join('.'):'';
 const yil=new Date().getFullYear();
 const CFG={
  ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'kurum',t:'Kurum',f:1,req:1},{k:'tur',t:'Tür',f:1,req:1},{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'aktif',t:'Aktif',f:1,req:1,def:'Aktif',opts:['Aktif','Pasif']},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
- tel:{table:'gb_telsiz',title:'Telsiz / ekip kodları',cols:[{k:'grup',t:'Grup',f:1,req:1},{k:'ad',t:'Ad',req:1},{k:'kod',t:'Kod'}]},
  arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'birim',t:'Birim'},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]}
 };
-const GRUP_SIRA=['İstasyon','Yönetim ve birimler','Özeller','Olağan Dışı Durum'];
-const D={ist:[],tel:[],arac:[]},ST={};let admin=false,ed=null;
+const D={ist:[],arac:[]},ST={};let admin=false,ed=null;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),4500)}
 const cell=(x,r)=>x.type==='date'?fmt(r[x.k]):esc(r[x.k]);
 const uniq=(key,k)=>[...new Set(D[key].map(r=>r[k]).filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'tr'));
@@ -182,8 +180,6 @@ async function load(key){
   const{data,error}=await db.from(CFG[key].table).select('*').order('id').limit(5000);
   if(error){$('t_'+key).innerHTML='<div class="emp">Liste alınamadı. genel_bilgiler_kurulum.sql çalıştırıldı mı?</div>';return}
   D[key]=data||[];
-  if(key==='tel'){const gi=x=>{const i=GRUP_SIRA.indexOf(x.grup);return i<0?99:i};
-    D.tel.sort((a,b)=>gi(a)-gi(b)||String(a.grup).localeCompare(String(b.grup),'tr')||String(a.kod??'').localeCompare(String(b.kod??''),'tr',{numeric:true}))}
   refill(key);draw(key);
 }
 $('stab').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;
