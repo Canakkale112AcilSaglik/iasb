@@ -252,6 +252,46 @@
   #btnDoLogin{width:100%;margin-top:20px;padding:14px;font-size:14px;border-radius:12px}
   @media(max-width:760px){.gkart{grid-template-columns:1fr;max-width:440px}.gmarka{padding:28px 20px}.gic{width:88px;height:88px;margin-bottom:22px}.gic svg{width:58px;height:39px}.gmarka h1{font-size:25px}.gmarka p{font-size:11px}.nabiz{height:40px;margin:12px 0}#lf{padding:28px 24px}.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
   }
+
+  /* Üst Mod Seçici (Rehber / Vaka Kontrol) */
+  .top-modes{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+  .top-modes .mtab{padding:9px 20px;font-size:14px}
+
+  /* Rehber (Yan Menü + İçerik) - Portal Temasıyla Uyumlu */
+  .rh-wrap{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+  .rh-side{background:var(--card);border:1px solid #dbe4f3;border-radius:18px;padding:12px;box-shadow:0 10px 28px rgba(30,47,79,.09);position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
+  .rh-side input{width:100%;margin-bottom:8px}
+  .rh-nav{display:flex;flex-direction:column;gap:2px}
+  .rh-btn{border:0;background:transparent;color:var(--ink);text-align:left;padding:7px 10px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.3}
+  .rh-btn:hover{background:#e8eef8;color:#12233f}
+  .rh-btn.on{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;font-weight:700}
+  .rh-btn.d0{font-weight:700;color:#12233f;margin-top:4px}
+  .rh-btn.d0.on{color:#fff}
+  .rh-btn.d1{padding-left:20px;font-size:12.5px}
+  .rh-btn.d2{padding-left:32px;font-size:12px}
+  .rh-btn.d3{padding-left:44px;font-size:12px}
+  .rh-btn.d4{padding-left:56px;font-size:11.5px}
+  .rh-body{background:var(--card);border:1px solid #dbe4f3;border-radius:18px;padding:20px 24px;box-shadow:0 10px 28px rgba(30,47,79,.09);min-width:0}
+  .rh-yol{font-size:12px;color:var(--mut);margin:0 0 4px}
+  .rh-body h2{margin:0 0 6px;font-size:19px;color:#12233f}
+  .rh-body h3{margin:18px 0 8px;font-size:14px;color:#12233f;border-bottom:1px solid #e5eaf2;padding-bottom:4px}
+  .rh-meta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+  .rh-tag{display:inline-block;font-size:12px;background:#eef4ff;color:#12233f;border:1px solid #cdd9ee;border-radius:8px;padding:3px 10px}
+  .rh-ozet{color:#33415a;margin:8px 0 10px;line-height:1.55}
+  .rh-adim{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:7px}
+  .rh-adim li{background:#f8fafd;border:1px solid var(--line);border-radius:9px;padding:8px 12px;line-height:1.5}
+  .rh-oge{display:flex;flex-direction:column;gap:7px}
+  .rh-oge div{background:#f8fafd;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:9px;padding:8px 12px}
+  .rh-oge b{display:block;color:#12233f;margin-bottom:2px}
+  .rh-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+  .rh-cards button{border:1px solid var(--line);background:#f8fafd;border-radius:10px;padding:10px 12px;text-align:left;font-weight:600;color:#12233f}
+  .rh-cards button:hover{border-color:var(--acc);background:#eef4ff}
+  .rh-sonuc{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;max-height:240px;overflow:auto}
+  .rh-sonuc button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf0f4;border-radius:0;padding:7px 10px;font-size:12.5px}
+  .rh-sonuc button:hover{background:#eef4ff}
+  .rh-sonuc small{display:block;color:var(--mut);font-size:11px}
+  @media(max-width:820px){.rh-wrap{grid-template-columns:1fr}.rh-side{position:static;max-height:none}}
+
   @media print{header,.ort-alt,#authBox{display:none!important}}
 </style>
 </head>
@@ -260,6 +300,26 @@
 <div id="ortak-ust" data-sayfa="asos"></div>
 <script src="ortak.js?v=7"></script>
 <main>
+  <!-- Üst Bölüm Seçici: Rehber vs Vaka Kontrol -->
+  <div class="main-tabs top-modes" id="topModes">
+    <button type="button" class="mtab active" id="modRehber" data-mod="rehber">📖 Rehber</button>
+    <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
+  </div>
+
+  <!-- ==================== REHBER ==================== -->
+  <div id="wrapRehber">
+    <div class="rh-wrap">
+      <aside class="rh-side">
+        <input id="rhAra" type="search" placeholder="Rehberde konu ara…" autocomplete="off">
+        <div id="rhSonuc" class="rh-sonuc" hidden></div>
+        <nav class="rh-nav" id="rhNav"></nav>
+      </aside>
+      <div class="rh-body" id="rhBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VAKA KONTROL ==================== -->
+  <div id="wrapVaka" style="display:none">
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
     <button type="button" class="mtab active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
@@ -370,6 +430,7 @@
     <div id="veriBody"></div>
   </section>
 </div>
+  </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
@@ -2341,9 +2402,312 @@ applyTabVisibility();
   let saved = "kontrol";
   try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
   switchMainTab(saved);
+  let ustMod = "rehber";
+  try { ustMod = localStorage.getItem("asos_ust_mod") || "rehber"; } catch (e) {}
+  switchTopMode(ustMod);
   ekiplerYukle(db);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
+
+/* ==================== REHBER (İÇERİK + YAN MENÜ) ==================== */
+const RH_GUNCELLEME = "25.11.2026";
+
+/* Tekrar eden başlıklar (her seferinde yeniden yazmamak için) */
+const RH_LOK = () => ({ id:"lokasyonlar", ad:"Lokasyonlar", tarih:"25.11.2026",
+  menu:"İstasyon › Lokasyon › Lokasyonlar",
+  bolumler:[
+    { baslik:"Ne görülebilir", metin:"Lokasyonlar ekranında istasyonların, hastanelerin, çadır hastanelerin, tamp alanlarının, limanların vb. kritik yerlerin adresleri görünür. Ayrıca ilgili satırın yanındaki <b>Haritada göster</b> seçeneği ile Google Haritalar’da lokasyonun konumuna erişilebilir." },
+    { baslik:"Arama ve filtreleme", metin:"Arama kriterlerinden lokasyonlar filtrelenerek seçenekler daraltılabilir." }
+  ]});
+const RH_NAKIL_VAKA = () => ({ id:"nakil-vaka", ad:"Nakil Vaka Yönetimi" });
+const RH_HAREKET = () => ({ id:"nobet-hareket", ad:"Nöbet İçi Hareket Yönetimi" });
+const RH_IHBAR = () => ({ id:"ihbar", ad:"İhbar İşlemleri" });
+
+const RH_VERI = [
+  { id:"liste", ad:"İstasyon Listesi", ik:"📋", renk:"#3B82A0",
+    aciklama:"İstasyonların listesi ve bilgileri.",
+    alt:[ { id:"istasyon-listesi", ad:"İstasyon Listesi" } ] },
+
+  { id:"istasyon", ad:"İstasyon", ik:"🚑", renk:"#2E8B7A",
+    aciklama:"Depo, araç, sefer ve nöbet işlemleri.", alt:[
+    { id:"depo", ad:"Depo" },
+    { id:"arac", ad:"Araç" },
+    { id:"sefer", ad:"Sefer" },
+    { id:"nobet", ad:"Nöbet Listesi" },
+    RH_LOK()
+  ]},
+
+  { id:"skkm", ad:"SKKM", ik:"🎧", renk:"#5B6FB5",
+    aciklama:"SAKOM, vaka, nakil ve çağrı işlemleri.", alt:[
+    { id:"sakom", ad:"SAKOM", alt:[
+      { id:"sorumlu", ad:"SAKOM Sorumlusu", alt:[ { id:"oys", ad:"OYS" } ] },
+      { id:"nobetci", ad:"SAKOM Nöbetçisi", alt:[ { id:"oys", ad:"OYS" } ] },
+      RH_LOK()
+    ]},
+    { id:"sor",  ad:"SKKM Sor.",  alt:[ RH_LOK() ] },
+    { id:"veri", ad:"SKKM Veri Birimi", alt:[
+    { id:"vaka", ad:"Vaka", tarih:"25.11.2026",
+      ozet:"ASOS Vaka Kontrolü Rehberi. Komuta Kontrol Merkezi (KKM) ve sistem yöneticilerinin vaka kayıtlarını sorgulaması, filtrelemesi, vaka formlarını incelemesi ve Excel raporu alması için hazırlanmıştır.",
+      alt:[
+      { id:"neler-yapmaliyiz", ad:"A - Neler Yapmalıyız?", tarih:"25.11.2026",
+        ozet:"🚨 <b>Yetki uyarısı:</b> AÇM ekranından vaka sonlandırma işlemi <b>sadece Vaka Analiz Birimi</b> tarafından yapılır.",
+        gorevler:[
+          "<b>Vakalara ulaşın.</b> Vakalara B Bölümü’nde belirtilen yöntemler ve ekran yolları ile erişilir.",
+          "<b>Kontrol kriterlerini uygulayın.</b> Vakalarda C Bölümü’ndeki kontrol kriterleri titizlikle denetlenir.",
+          "<b>HBYS onayı olmayan hatalı vaka:</b> Vaka AÇM ekranından sonlandırılmaz. İlgili ekibe vaka kaydının düzenlenmesi için bildirim yapılır.",
+          "<b>HBYS onayı olan hatalı vaka:</b> Önce vaka sonlandırılır. Sonra kişiden protokol, tarih ve kaydın doğru bilgisini içeren bir dilekçe istenir. Dilekçeye istinaden vaka kaydı düzenleme kaydı açılır."
+        ]},
+
+      { id:"ihbar", ad:"B1 - İhbar İşlemleri", tarih:"25.11.2026",
+        menu:"KKM profili › İstasyon › İhbarlar",
+        gorevler:[
+          "<b>İhbarlar</b> bölümünde sorgulama yapmak istediğiniz <b>tarih aralığını</b> seçin.",
+          "Tek bir vakayı aramak için <b>protokol numarasını</b>, tek bir ekibin kayıtlarını aramak için <b>ekip kodunu</b> yazarak filtreleyin.",
+          "Genel kayıtlara bakacaksanız <b>Durum</b> kısmından incelemek istediğiniz vaka durumunu seçin.",
+          "Filtreleme sonrası satır sonundaki işlem butonlarını kullanın (aşağıda)."
+        ],
+        bolumler:[
+          { baslik:"Vaka durumları", ogeler:[
+            { ad:"Kayıt Yok", aciklama:"Hiçbir kaydı girilmemiş vaka." },
+            { ad:"Eşleşen Gönderilmeyen (taslak / eksik)", aciklama:"Bilgileri eksik kalmış, KKM’ye gönderilmemiş vaka." },
+            { ad:"Eşleşen Onaysız (KKM onayı bekliyor)", aciklama:"Vaka girilmiş ve KKM’ye gönderilmiş, ancak KKM tarafından sonlandırılmamış." },
+            { ad:"Eşleşen Onaylı (tamamlanmış)", aciklama:"Vaka girilmiş, KKM’ye gönderilmiş ve sonlandırılmış." },
+            { ad:"Mükerrer İhbar (sistem hatası)", aciklama:"Sistemsel hatadan dolayı 2 defa oluşan kayıt." }
+          ]},
+          { baslik:"Satır sonu işlem butonları", ogeler:[
+            { ad:"🔍 Mavi büyüteç", aciklama:"Vakanın detaylarına ve gönderilme bilgilerine ulaşır." },
+            { ad:"🚑 Turuncu ambulans", aciklama:"Gönderilme bilgileri satırının son sırasında çıkar. Vaka formunu açıp içeriği detaylıca incelemeyi sağlar." }
+          ]}
+        ],
+        notlar:["Protokol veya ekip kodu ile arama yaparken <b>Durum</b> seçeneği mutlaka <b>Tümü</b> olmalıdır."]},
+
+      { id:"genel-arastirma", ad:"B2 - Genel Vaka Araştırma", tarih:"25.11.2026",
+        menu:"Raporlar › Rapor Görüntüleme Ekranı",
+        ozet:"Belirli bir tarih aralığındaki tüm vakaların kayıt bilgilerini Excel olarak alma adımları.",
+        gorevler:[
+          "<b>Raporlar › Rapor Görüntüleme Ekranı</b> üzerinden <b>Yeni Rapor Talebi</b> butonuna tıklayın.",
+          "Rapor Grubu olarak <b>Vaka</b>, Rapor Adı olarak <b>Genel Vaka Araştırma Raporu</b> seçin.",
+          "Tarih aralığını belirleyin. İsterseniz açılan filtre seçeneklerini özelleştirerek de arama yapabilirsiniz.",
+          "Talep onaylandıktan sonra sistem raporu oluşturur. Tamamlandığında rapor adının yanında çıkan <b>İndir</b> butonu ile Excel dosyasını bilgisayarınıza indirin."
+        ],
+        raporlar:[{ ad:"Genel Vaka Araştırma Raporu", aciklama:"Seçilen günlerdeki vakaların tamamını ve kayıtlarının tüm bilgilerini içeren Excel belgesi." }],
+        notlar:["⏰ <b>Kritik saat ayarı:</b> Tam günler arası veya aylık rapor alırken bitiş tarihinin saatini <b>23:59</b> yapın. Aksi halde bitiş gününe ait vakalar rapora dahil edilmez."]},
+
+      { id:"vaka-formu", ad:"B3 - İstasyon Vaka Formu", tarih:"25.11.2026",
+        menu:"İstasyon Vaka Formu",
+        gorevler:[
+          "<b>İstasyon Vaka Formu</b> menüsünden sorgulama ekranına girin ve filtreleme kutularını doldurun.",
+          "Aramada <b>İhbar Durumu</b>, <b>Form Durumu</b> ve <b>Tarih Aralığı</b> kriterlerine dikkat edin.",
+          "Listelenen vakada satırdaki <b>✏️ mavi kalem</b> butonuna tıklayarak vaka formunu doğrudan görüntüleyin."
+        ],
+        bolumler:[
+          { baslik:"Satır sonu işlem butonları", ogeler:[
+            { ad:"⚙️ Yeşil ayarlar", aciklama:"HBYS onaylı vakalarda değişiklik sürecini başlatır." },
+            { ad:"🟦 Mavi kare", aciklama:"Bileklik numarası üzerinden hastanın hastane sürecini görüntüler." },
+            { ad:"🗑️ Kırmızı sil", aciklama:"İlgili vaka kaydını siler." }
+          ]}
+        ],
+        notlar:["Kırmızı sil butonuna kapsamlı inceleme yapılmadan kesinlikle tıklanmamalıdır."]},
+
+      { id:"vaka-kapatma", ad:"C1 - Vaka Kapatma", tarih:"25.11.2026",
+        ozet:"Nöbetçi personel sorumlulukları, vaka gönderim zorunluluğu ve süre esasları.",
+        gorevler:["Vakanın, nöbetten çıkacak personel tarafından mutlaka gönderilmesini sağlayın. Nöbetçi, aksi bir arıza yoksa vakayı göndermeden nöbetten çıkmamalıdır."],
+        notlar:["Vakanın <b>24 saat içerisinde</b> KKM’ye gönderilmesi son derece önemlidir."]},
+
+      { id:"kontrol-kriterleri", ad:"C2 - Kontrol Kriterleri", tarih:"25.11.2026",
+        ozet:"B aşamasıyla ulaşılan vaka kayıtlarında denetlenecek ve düzeltme bildirimi yapılacak özel durumlar.",
+        alt:[
+          { id:"tibbi-tetkik", ad:"Tıbbi tetkik ve hastaneler arası nakil", tarih:"25.11.2026",
+            ozet:"Nakil işlemi hangi amaçla başlamış olursa olsun, sonucunda <b>aynı ambulansla aynı hastaneye geri dönülüp dönülmediğine</b> göre vaka formu doldurulur.",
+            bolumler:[
+              { baslik:"1. Aynı ambulansla geri dönecek (il içi)", ogeler:[
+                { ad:"Vaka sonucu", aciklama:"“Nakil - Tıbbi Tetkik İçin” seçilir." },
+                { ad:"Sevk eden ve edilen hastane", aciklama:"İşlemi isteyen hastane seçilir. İkisi <b>aynı</b> olmalıdır." },
+                { ad:"Uğranılan hastane", aciklama:"Tetkikin yapıldığı hastane girilir." }
+              ]},
+              { baslik:"2. Aynı ambulansla geri dönmeyecek", ogeler:[
+                { ad:"Vaka sonucu", aciklama:"“Nakil - Hastaneler Arası” seçilir." },
+                { ad:"Sevk eden hastane", aciklama:"Hastanın ilk alındığı hastane." },
+                { ad:"Sevk edilen hastane", aciklama:"Hastanın teslim edildiği hastane. Sevk eden ve edilen hastane <b>farklı</b> olmalıdır." }
+              ]},
+              { baslik:"3. Aynı ambulansla geri dönecek (il dışı)", ogeler:[
+                { ad:"Vaka sonucu", aciklama:"“Nakil - Hastaneler Arası” seçilir." },
+                { ad:"Form sayısı", aciklama:"<b>2 vaka formu</b> açılır (gidiş ve dönüş ayrı). İlk teslim sonrası vaka kapatılır, dönüşte yeni form açılır." }
+              ]}
+            ]},
+          { id:"deniz-hava", ad:"Deniz/hava ve ekip arası teslim", tarih:"25.11.2026",
+            ozet:"Kara ekipleri “Helikopter/Deniz/Uçak ambulansla nakil” seçeneklerini <b>kesinlikle seçmemelidir</b>.",
+            bolumler:[
+              { baslik:"Duruma göre vaka sonucu", ogeler:[
+                { ad:"Deniz/Helikopter/Uçak ambulansına hasta teslim ettim", aciklama:"“Nakil - Diğer, Başka Ekibe Devir” seçilir. Başka bir 112 ekibine teslimde de bu seçenek kullanılır. Hastane kısımları mutlaka <b>boş</b> bırakılır." },
+                { ad:"Deniz/Helikopter/Uçak ambulansından hasta teslim aldım", aciklama:"Bu işlem normal nakil vakasıdır. “Nakil - Hastaneye” seçilir." },
+                { ad:"Feribot ile (ada/yarım ada) hasta nakil ettim", aciklama:"“Nakil - Hastaneler Arası” seçilir. Feribotla geçtikten sonra hasta başka bir ekibe devredilse de bu sonuç seçilir." }
+              ]}
+            ]},
+          { id:"yenidogan", ad:"Yenidoğan vaka kaydı", tarih:"25.11.2026",
+            gorevler:[
+              "0-28 gün arası bebekler için <b>Yenidoğan</b> seçeneğini işaretleyin. 28 günden büyük bebeklerde işaretlemeyin.",
+              "Kimliksiz yenidoğanda <b>Adı:</b> BEBEK, <b>Soyadı:</b> anne veya baba soyadı girin. Cinsiyet ve doğum tarihi mutlaka doğru girilmelidir.",
+              "Bebek anne ile birlikte taşınıyorsa anneye ek hasta olarak <b>2. formu</b> açıp kayıt oluşturun."
+            ],
+            notlar:["Kimliksiz şahıs vakalarında doğum tarihine azami dikkat edin. Yetişkin hasta yanlışlıkla “0” yaşında (yenidoğan) kaydedilirse, <b>HBYS onaylı vakalarda düzeltme yapılamaz</b>."]},
+          { id:"hastane-bilgisi", ad:"Hastane bilgilerini kontrol", tarih:"25.11.2026",
+            ozet:"Başlangıçta “Nakil - Hastaneye” gibi hastane seçilen, ancak sonradan “Nakil Red”, “Görev İptali” veya “Asılsız İhbar” olarak sonuçlanan vakalar.",
+            gorevler:["Önce girilmiş olan hastane bilgilerini <b>manuel olarak silin</b>.","Sonra yeni vaka sonucunu seçip kaydı tamamlayın."],
+            notlar:["Sistem, vaka sonucu değiştiğinde kayıtlı hastane bilgisini otomatik temizlemez."]}
+        ]},
+
+      { id:"hatalar", ad:"D - Hatalar ve Çözümleri", tarih:"25.11.2026",
+        ozet:"Sık karşılaşılan hatalar, nedenleri ve pratik çözüm yolları.",
+        bolumler:[{ baslik:"Sık karşılaşılan durumlar", ogeler:[
+          { ad:"HBYS onaylı vakada veri değişikliği ihtiyacı", aciklama:"<b>Sorun:</b> Onaylanmış formda eksiklik veya hata fark edilmesi.<br><b>Çözüm:</b> İstasyon vaka formu veya ihbar listesinden kayda ulaşıp ⚙️ yeşil ayarlar butonuyla değişiklik sürecini başlatın." },
+          { ad:"Mükerrer (çift) kayıt", aciklama:"<b>Sorun:</b> Aynı vakaya ait 2 ihbar veya kayıt görünmesi.<br><b>Çözüm:</b> Detayları inceledikten sonra hatalı kaydı 🗑️ kırmızı sil butonu ile kaldırın." },
+          { ad:"Raporda tarih/saat eksikliği", aciklama:"<b>Sorun:</b> Genel vaka araştırma raporunda son günün vakalarının olmaması.<br><b>Çözüm:</b> Bitiş tarihinin saatini <b>23:59</b> yapın." }
+        ]}]}
+    ]},
+    RH_LOK()
+    ]},
+    { id:"doktor", ad:"SKKM Nöbetçi Doktor", alt:[
+      RH_NAKIL_VAKA(),
+      { id:"hava-vaka", ad:"Hava Vaka Koordinatör İl Rolü" },
+      RH_HAREKET(), RH_IHBAR(), RH_LOK()
+    ]},
+    { id:"nakil", ad:"SKKM Nakil Birimi", alt:[ RH_NAKIL_VAKA(), RH_HAREKET(), RH_IHBAR(), RH_LOK() ] },
+    { id:"cagri", ad:"SKKM Çağrı Karşılayıcı", alt:[ RH_HAREKET(), RH_IHBAR(), RH_LOK() ] }
+  ]},
+
+  { id:"idari", ad:"İdari Birim", ik:"🗂️", renk:"#B7822F",
+    aciklama:"Personel, kalite, disiplin ve diğer idari birimler.", alt:[
+    { id:"personel", ad:"Personel Birimi", alt:[ RH_LOK() ] },
+    { id:"kalite",   ad:"Kalite Birimi",   alt:[ RH_LOK() ] },
+    { id:"disiplin", ad:"Disiplin Birimi", alt:[ RH_LOK() ] },
+    { id:"depo",     ad:"Depo Birimi",     alt:[ RH_LOK() ] },
+    { id:"ayniyat",  ad:"Ayniyat Birimi",  alt:[ RH_LOK() ] },
+    { id:"arsiv",    ad:"Arşiv Birimi",    alt:[ RH_LOK() ] }
+  ]},
+
+  { id:"teknik", ad:"Teknik Birimler", ik:"🛠️", renk:"#6B8E4E",
+    aciklama:"Bakım, tıbbi cihaz ve bilgi sistemleri.", alt:[
+    { id:"destek",  ad:"Teknik Destek Nöbet Birimi", alt:[ RH_LOK() ] },
+    { id:"bakim",   ad:"Ambulans Bakım Birimi",      alt:[ RH_LOK() ] },
+    { id:"cihaz",   ad:"Tıbbi Cihaz Birimi",         alt:[ RH_LOK() ] },
+    { id:"bilgi",   ad:"Bilgi Sistemleri Birimi",    alt:[ RH_LOK() ] }
+  ]}
+];
+
+let rhYol = [RH_VERI[0].id, RH_VERI[0].alt[0].id];
+const rhDuz = s => String(s || "").replace(/<[^>]+>/g, " ");
+
+function rhBul(yol) {
+  const tab = RH_VERI.find(t => t.id === yol[0]) || RH_VERI[0];
+  let liste = tab.alt || [], outYol = [tab.id], dugumler = [tab];
+  for (const s of yol.slice(1)) {
+    const f = liste.find(x => x.id === s);
+    if (!f) break;
+    outYol.push(f.id); dugumler.push(f); liste = f.alt || [];
+  }
+  if (dugumler.length === 1 && tab.alt && tab.alt.length) {
+    outYol.push(tab.alt[0].id); dugumler.push(tab.alt[0]);
+  }
+  return { tab, yol: outYol, dugumler, node: dugumler[dugumler.length - 1] };
+}
+
+function rhAgacHtml(liste, aktifYol, onek, d) {
+  return liste.map(x => {
+    const p = [...onek, x.id];
+    const acik = p.every((v, i) => aktifYol[i] === v);
+    const sec = acik && p.length === aktifYol.length;
+    const ik = d === 0 && x.ik ? x.ik + " " : "";
+    let h = '<button type="button" class="rh-btn d' + Math.min(d, 4) + (sec ? " on" : "") + '" data-rh="' + esc(p.join("/")) + '">' + ik + esc(x.ad) + "</button>";
+    if (acik && x.alt && x.alt.length) h += rhAgacHtml(x.alt, aktifYol, p, d + 1);
+    return h;
+  }).join("");
+}
+
+function renderRehber() {
+  const c = rhBul(rhYol);
+  rhYol = c.yol;
+  $("#rhNav").innerHTML = rhAgacHtml(RH_VERI, c.yol, [], 0);
+  const n = c.node, kirinti = c.dugumler.slice(0, -1).map(x => x.ad).join(" › ");
+  const icerikVar = (n.gorevler || []).length + (n.raporlar || []).length + (n.notlar || []).length + (n.bolumler || []).length > 0;
+  let h = '<p class="rh-yol">' + esc(kirinti) + "</p><h2>" + (c.tab.ik ? c.tab.ik + " " : "") + esc(n.ad) + "</h2>";
+  if (n.tarih || n.menu) {
+    h += '<div class="rh-meta">';
+    if (n.tarih) h += '<span class="rh-tag">Son güncelleme: ' + esc(n.tarih) + "</span>";
+    if (n.menu) h += '<span class="rh-tag">📍 Menü konumu: <b>' + esc(n.menu) + "</b></span>";
+    h += "</div>";
+  }
+  if (n.ozet) h += '<p class="rh-ozet">' + n.ozet + "</p>";
+  if (n.alt && n.alt.length) {
+    const p = c.yol.join("/");
+    h += '<h3>Bu bölümdeki başlıklar</h3><div class="rh-cards">' +
+      n.alt.map(x => '<button type="button" data-rh="' + esc(p + "/" + x.id) + '">' + esc(x.ad) + "</button>").join("") + "</div>";
+  }
+  if (!icerikVar && !(n.alt && n.alt.length)) {
+    h += '<div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:12px">🛠️ Bu bölümün içeriği hazırlanıyor.</div>';
+  }
+  if (n.gorevler && n.gorevler.length) {
+    h += '<h3>Yapmanız gerekenler</h3><ol class="rh-adim">' + n.gorevler.map(g => "<li>" + g + "</li>").join("") + "</ol>";
+  }
+  (n.bolumler || []).forEach(b => {
+    h += "<h3>" + esc(b.baslik) + "</h3>";
+    if (b.metin) h += '<p class="rh-ozet">' + b.metin + "</p>";
+    if (b.ogeler && b.ogeler.length) {
+      h += '<div class="rh-oge">' + b.ogeler.map(r => "<div><b>" + r.ad + "</b><span>" + (r.aciklama || "") + "</span></div>").join("") + "</div>";
+    }
+  });
+  if (n.raporlar && n.raporlar.length) {
+    h += '<h3>Ulaşabileceğiniz raporlar</h3><div class="rh-oge">' + n.raporlar.map(r => "<div><b>" + r.ad + "</b><span>" + (r.aciklama || "") + "</span></div>").join("") + "</div>";
+  }
+  if (n.notlar && n.notlar.length) {
+    h += "<h3>Dikkat edilecekler</h3>" + n.notlar.map(x => '<div class="dil-note">' + x + "</div>").join("");
+  }
+  h += '<div class="note" style="margin-top:18px;border-top:1px solid var(--line);padding-top:8px">Genel son güncelleme: ' + esc(RH_GUNCELLEME) + "</div>";
+  $("#rhBody").innerHTML = h;
+}
+
+const RH_INDEKS = [];
+RH_VERI.forEach(t => (function yuru(liste, yol, adlar) {
+  liste.forEach(x => {
+    const p = [...yol, x.id];
+    RH_INDEKS.push({ h: t.id + "/" + p.join("/"), ad: x.ad, yol: [t.ad, ...adlar].join(" › "), metin: tr(x.ad + " " + rhDuz(x.ozet)) });
+    if (x.alt) yuru(x.alt, p, [...adlar, x.ad]);
+  });
+})(t.alt || [], [], []));
+
+$("#rhAra").addEventListener("input", () => {
+  const q = tr($("#rhAra").value.trim()), box = $("#rhSonuc");
+  if (q.length < 2) { box.hidden = true; return; }
+  const bulunan = RH_INDEKS.filter(i => i.metin.includes(q)).slice(0, 10);
+  box.innerHTML = bulunan.length
+    ? bulunan.map(i => '<button type="button" data-rh="' + esc(i.h) + '">' + esc(i.ad) + "<small>" + esc(i.yol) + "</small></button>").join("")
+    : '<div class="note" style="padding:10px">Sonuç bulunamadı.</div>';
+  box.hidden = false;
+});
+
+$("#wrapRehber").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-rh]"); if (!b) return;
+  rhYol = b.dataset.rh.split("/").filter(Boolean);
+  $("#rhAra").value = ""; $("#rhSonuc").hidden = true;
+  renderRehber();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+function switchTopMode(mod) {
+  const isRh = mod === "rehber";
+  $("#modRehber").classList.toggle("active", isRh);
+  $("#modVaka").classList.toggle("active", !isRh);
+  $("#wrapRehber").style.display = isRh ? "block" : "none";
+  $("#wrapVaka").style.display = isRh ? "none" : "block";
+  try { localStorage.setItem("asos_ust_mod", isRh ? "rehber" : "vaka"); } catch (e) {}
+  if (isRh) renderRehber();
+}
+
+$("#topModes").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab"); if (!b) return;
+  switchTopMode(b.dataset.mod);
+});
+
 </script>
 </body>
 </html>
