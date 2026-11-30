@@ -332,6 +332,7 @@
     <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
     <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
     <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
+    <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button>
     <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
@@ -1122,9 +1123,11 @@ function showDetail() {
   $("#dCnt").textContent = rows.length.toLocaleString("tr-TR") + " kayıt" + (rows.length > LIM ? " (ilk " + LIM + " satır gösteriliyor)" : "");
   if (ch.blocked.length) { $("#dBody").innerHTML = '<div class="empty" style="color:var(--warn);background:var(--warnbg)">Çalıştırılamadı: eksik başlık – ' + esc(ch.blocked.join(", ")) + '</div>'; $("#dCnt").textContent = ""; return; }
   if (!res.length) { $("#dBody").innerHTML = '<div class="empty">Hatalı kayıt yok ✓</div>'; return; }
+  const HCOLS = ["AV", "AW", "AX", "AZ", "BA"];
+  const detVal = (k, r) => HCOLS.includes(k) ? hKisa(r[X[k]]) : r[X[k]];
   $("#dBody").innerHTML = '<div class="tw"><table><thead><tr><th>Vaka satırı</th>' + ch.head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
-    rows.slice(0, LIM).map(r => '<tr><td class="rn">' + r._row + "</td>" + ch.cols.map(k => "<td>" + esc(r[X[k]]) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
-  const aoa = [ch.head].concat(rows.map(r => ch.cols.map(k => r[X[k]])));
+    rows.slice(0, LIM).map(r => '<tr><td class="rn">' + r._row + "</td>" + ch.cols.map(k => "<td>" + esc(detVal(k, r)) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+  const aoa = [ch.head].concat(rows.map(r => ch.cols.map(k => detVal(k, r))));
   $("#detMsg").textContent = "";
   $("#btnDetCopy").onclick = () => kopyalaAoa(aoa, $("#detMsg"));
   $("#btnDetXlsx").onclick = () => excelAoa(aoa, "KONTROL_" + ch.sheet.replace(/[^\p{L}\p{N}]+/gu, "_").toUpperCase(), ch.sheet);
@@ -1223,6 +1226,155 @@ function excelAoa(aoa, ad, sayfa, merges) {
   const d = new Date(), pd = n => String(n).padStart(2, "0");
   XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
 }
+function sayfaEkle(wb, sayfaAdi, aoa, merges, usedNames) {
+  if (!aoa || !aoa.length) return;
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
+  const ws = XLSX.utils.aoa_to_sheet(duz);
+  if (merges && merges.length) ws["!merges"] = merges;
+  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
+    wch: Math.min(48, Math.max(8, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 2)
+  }));
+  let base = String(sayfaAdi || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Sayfa";
+  let ad = base, n = 2;
+  while (usedNames.has(tr(ad))) {
+    const ek = " (" + (n++) + ")";
+    ad = base.slice(0, 31 - ek.length) + ek;
+  }
+  usedNames.add(tr(ad));
+  XLSX.utils.book_append_sheet(wb, ws, ad);
+}
+
+function hastaneAoaHazirla(pv) {
+  const aoa = [];
+  pv.blocks.forEach(bl => {
+    if (aoa.length) aoa.push([]);
+    aoa.push([bl.title], ["Hastane"].concat(...bl.gruplar.map(g => g.alt.map(a => a || g.ad))));
+    bl.satirlar.forEach(s => aoa.push([s.ad].concat(s.v.map(v => v ?? ""))));
+  });
+  if (pv.ozet && pv.ozet.length) aoa.push([], ...pv.ozet);
+  return aoa;
+}
+
+function nakilAoaHazirla(pv) {
+  const genis = Math.max(...pv.blocks.map(b => b.aoa[0].length));
+  const pad = r => r.concat(Array(genis - r.length).fill(""));
+  const tum = [];
+  pv.blocks.forEach((b, i) => { if (i) tum.push(pad([])); tum.push(pad([b.title])); b.aoa.forEach(r => tum.push(pad(r))); });
+  return tum;
+}
+
+function exportTumIstatistikXlsx() {
+  if (!statRecords.length) {
+    alert("Önce Kontrol sekmesinden Excel dosyasını yükleyin.");
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const usedNames = new Set();
+  const atlanan = [];
+
+  /* 1. Ekip & Hastane raporları + bu gruplardaki kayıtlı dinamik raporlar */
+  for (const def of STAT_DEFS) {
+    if (!["ekip", "hastane", "ildisi"].includes(def.grup)) continue;
+    if (def.kind === "kayit") {
+      const kayit = dinYerel.liste.find(r => r.id === def.rid);
+      if (!kayit) continue;
+      const pv = buildDinamik(kayit.ayar);
+      if (pv.hata) { atlanan.push(def.title); continue; }
+      if (pv.mod === "liste") {
+        sayfaEkle(wb, kayit.ad, [pv.sutunAd].concat(pv.rows), null, usedNames);
+      } else {
+        const k = pv.adlar.length, nS = pv.satirAd.length, iki = pv.sutunlu && k > 1;
+        const bos = n => Array(n).fill("");
+        const usts = !pv.sutunlu ? pv.satirAd.concat(pv.adlar) : pv.satirAd.concat(pv.gruplar.flatMap(g => [g].concat(bos(k - 1))));
+        const aoa = [usts].concat(iki ? [bos(nS).concat(pv.gruplar.flatMap(() => pv.adlar))] : [], pv.govde, [pv.toplam]);
+        const merges = iki ? pv.satirAd.map((_, i) => ({ s: { r: 0, c: i }, e: { r: 1, c: i } })).concat(pv.gruplar.map((_, i) => ({ s: { r: 0, c: nS + i * k }, e: { r: 0, c: nS + i * k + k - 1 } }))) : null;
+        sayfaEkle(wb, kayit.ad, aoa, merges, usedNames);
+      }
+      continue;
+    }
+    const gerek = statGerek(def);
+    if (gerek.some(k => !X[k])) { atlanan.push(def.title); continue; }
+
+    if (def.kind === "ashi") {
+      const pv = buildAshiPivot(def);
+      sayfaEkle(wb, def.title, pv.aoa, null, usedNames);
+    } else if (def.kind === "nakil") {
+      const pv = buildNakilPivot();
+      sayfaEkle(wb, def.title, nakilAoaHazirla(pv), null, usedNames);
+    } else if (def.kind === "sure") {
+      const pv = buildSurePivot();
+      sayfaEkle(wb, "ASHİ Vaka Süre ve Oranları", pv.aoa, pv.merges, usedNames);
+    } else if (def.kind === "hast") {
+      const pv = statHesapla(def);
+      sayfaEkle(wb, def.title, hastaneAoaHazirla(pv), null, usedNames);
+    } else if (def.kind === "ildisi_iller") {
+      const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
+      const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+      const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
+      const base = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası") && ilIciHast.has(veriBuyuk(r[X.AX])) && digerTrIliMi(r[X.AY]));
+      const map = new Map(); let tA = 0, tO = 0;
+      for (const r of base) {
+        const il = veriBuyuk(r[X.AY]), isA = ashiSet.has(veriBuyuk(r[X.E])), isB = bolgeSet.has(il);
+        let g = map.get(il); if (!g) map.set(il, g = { il, bolge: isB ? "Bölge İçi" : "Bölge Dışı", ashi: 0, oas: 0, top: 0 });
+        if (isA) { g.ashi++; tA++; } else { g.oas++; tO++; }
+        g.top++;
+      }
+      const rows = [...map.values()].sort((a, b) => b.top - a.top || a.il.localeCompare(b.il, "tr"));
+      const aoa = [["Sevk Edilen İl", "Bölge", "ASHİ", "ÖAS", "Toplam"]]
+        .concat(rows.map(g => [g.il, g.bolge, g.ashi, g.oas, g.top]))
+        .concat([["TOPLAM", "", tA, tO, tA + tO]]);
+      sayfaEkle(wb, "İl Dışı İller", aoa, null, usedNames);
+    } else if (def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste") {
+      const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
+      const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+      const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
+      const ashiMi = r => ashiSet.has(veriBuyuk(r[X.E]));
+      const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
+      const icHast = v => ilIciHast.has(veriBuyuk(v));
+      const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
+      const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
+      const HK = ["AV", "AW", "AX", "AZ"];
+      const kisa = (k, r) => HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
+      const colsStd = ["J", "P", "E", "AX", "AZ", "BC", "BG"];
+      const headStd = ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+
+      if (def.kind === "ildisi_liste") {
+        const ilDisiBase = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
+        const altlar = [
+          ["İl Dışı - ASHİ", ilDisiBase.filter(ashiMi)],
+          ["İl Dışı - Bölge İçi", ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r))],
+          ["İl Dışı - Bölge Dışı", ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r))],
+          ["İl Dışı - ÖAS", han.filter(r => !ashiMi(r))]
+        ];
+        altlar.forEach(([ad, lst]) => {
+          sayfaEkle(wb, ad, [headStd].concat(lst.map(r => colsStd.map(k => kisa(k, r)))), null, usedNames);
+        });
+      } else {
+        const ashiHan = han.filter(ashiMi);
+        const colsOlay = ["J", "P", "E", "AW", "BC", "BG"];
+        const headOlay = ["Tarih", "KKM Protokol", "Ekip No", "Nakledilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+        const altlar = [
+          ["Diğer İl Dışı - Dıştan İçe", colsStd, headStd, ashiHan.filter(r => disHast(r[X.AX]) && icHast(r[X.AZ]))],
+          ["Diğer İl Dışı - Dıştan Dışa", colsStd, headStd, ashiHan.filter(r => disHast(r[X.AX]) && disHast(r[X.AZ]))],
+          ["Diğer İl Dışı - Olaydan Dışa", colsOlay, headOlay, statRecords.filter(r => ashiMi(r) && disHast(r[X.AW]))]
+        ];
+        altlar.forEach(([ad, c, h, lst]) => {
+          sayfaEkle(wb, ad, [h].concat(lst.map(r => c.map(k => kisa(k, r)))), null, usedNames);
+        });
+      }
+    }
+  }
+
+  if (!wb.SheetNames.length) {
+    alert("Excel’e aktarılacak uygun istatistik sayfası oluşturulamadı.");
+    return;
+  }
+  const d = new Date(), pd = n => String(n).padStart(2, "0");
+  XLSX.writeFile(wb, "TUM_ISTATISTIK_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
+  setStatus("Tüm İstatistik Excel’i indirildi (" + wb.SheetNames.length + " sayfa" + (atlanan.length ? " · eksik sütun nedeniyle atlanan: " + atlanan.join(", ") : "") + ").");
+}
+
 const veriYokNot = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol</b> sekmesinden Excel dosyasını yükleyin; bu sekme yüklenen veriyi kullanır.</div>';
 
 /* ==================== İSTATİSTİK (yalnızca yönetici) ==================== */
@@ -1337,7 +1489,7 @@ function renderAshiRapor(def, body, hazir, ts) {
    DİĞERLERİ (sevk edilen il boş/“-”/Çanakkale olup hastane listede olmayan) ve İL DIŞI (sevk edilen il “-”/boş/Çanakkale dışında bir il olup hastane listede olmayan). */
 const NAKIL_SONUC = [["Nakil - hastaneler arası", "1. Hastaneler Arası Nakil"], ["Nakil - Tıbbi Tetkik İçin", "2. Tıbbi Tetkik İçin Nakil"]];
 const NK_DIG = "DİĞERLERİ", NK_ILD = "İL DIŞI (TOPLAM)";
-const kisaHastane = h => String(h).replace(/^T\.C\. SAĞLIK BAKANLIĞI\s+/i, "");
+const kisaHastane = h => String(h ?? "").replace(/^T\.?\s*C\.?\s+SA[ĞG]LIK\s+BAKANLI[ĞG][Iİ]\s+/i, "");
 
 function buildNakilPivot() {
   const si = X.D, ei = X.E, ti = X.AT, yi = X.AY, hi = X.AZ;
@@ -1869,7 +2021,7 @@ function buildDinamik(ayarHam) {
     const uyan = statRecords.filter(r => kos.every(k => dinUygun(r, k)));
     if (!uyan.length) return { hata: "Koşullara uyan kayıt yok." };
     if (siralaC >= 0) uyan.sort((a, b) => cmp(dinDeger(a, siralaC), dinDeger(b, siralaC)));
-    const rows = uyan.map(r => sutunC.map(c => dinDeger(r, c)));
+    const rows = uyan.map(r => sutunC.map(c => kisaHastane(dinDeger(r, c))));
     return { mod: "liste", sutunAd, rows, n: uyan.length };
   }
 
@@ -1888,9 +2040,9 @@ function buildDinamik(ayarHam) {
   for (const r of statRecords) {
     if (!kos.every(k => dinUygun(r, k))) continue;
     n++;
-    const ad = satirC.map(c => dinDeger(r, c) || BOS), key = ad.map(tr).join("\u0001");
+    const ad = satirC.map(c => kisaHastane(dinDeger(r, c)) || BOS), key = ad.map(tr).join("\u0001");
     let s = satirlar.get(key); if (!s) satirlar.set(key, s = { ad, h: new Map(), top: yeni() });
-    const sv = sutunC >= 0 ? dinDeger(r, sutunC) || BOS : "", sk = tr(sv);
+    const sv = sutunC >= 0 ? kisaHastane(dinDeger(r, sutunC)) || BOS : "", sk = tr(sv);
     let col = sutunlar.get(sk); if (!col) sutunlar.set(sk, col = { ad: sv, n: 0, top: yeni() });
     col.n++;
     const ek = hes.map(h => { if (h.tur === "say") return 1; const ham = dinDeger(r, h.c), x = dinSayi(ham); if (x === null) { if (ham !== "" && ham !== "-") sayiDegil++; return 0; } return h.dk ? x / 60 : x; });
@@ -2388,7 +2540,7 @@ function veriNormalize() {
 }
 /* Kısa adlar: hastane (tam ad → kısa ad), ekip (ekip → istasyon kısa adı). Raporlarda ve çalışmalarda bunlar yazılır. */
 let HAST_KISA = {}, EKIP_IST = {};
-const hKisa = h => { const t = String(h ?? "").trim(); return HAST_KISA[tr(t)] || t; };
+const hKisa = h => { const t = String(h ?? "").trim(); return HAST_KISA[tr(t)] || kisaHastane(t); };
 const ekipIst = (ekip, ist) => EKIP_IST[tr(String(ekip ?? "").trim())] || ist;
 function kisaYenile() {
   HAST_KISA = {}; EKIP_IST = {};
@@ -2809,6 +2961,8 @@ $("#cfg").addEventListener("click", ev => {
   if (records.length) runChecks();
   $("#cfgMsg").textContent = "Alan varsayılana döndürüldü ✓";
 });
+
+$("#btnTumIstatistikXlsx").addEventListener("click", exportTumIstatistikXlsx);
 
 /* Ortak Temizle butonu: Kontrol, Aylık Çalışmalar ve İstatistik dahil tüm yüklenen verileri temizler */
 $("#btnTumTemizle").addEventListener("click", () => {
