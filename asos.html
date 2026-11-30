@@ -332,6 +332,7 @@
     <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
     <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
     <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
+    <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
   <!-- ==================== 1. KONTROL SEKMESİ (SADECE YÖNETİCİ) ==================== -->
@@ -1130,15 +1131,22 @@ function showDetail() {
 }
 
 function resetLocalData() {
-  records = []; statRecords = []; statBasliklar = []; results = []; lastMap = null; sel = 0; activeTab = "hatali";
+  clearStatSnap();
+  records = []; statRecords = []; statBasliklar = []; dinBasliklar = []; results = []; lastMap = null; sel = 0; activeTab = "hatali";
+  if (typeof rapSelected !== "undefined") { rapSelected = null; rapRows = []; }
   Object.keys(FIELDS).forEach(k => X[k] = 0); MAXC = 0;
   $("#drop").classList.remove("compact");
   $("#file").value = ""; $("#q").value = "";
+  if ($("#rapSearch")) $("#rapSearch").value = "";
+  if ($("#rapFilterEkip")) $("#rapFilterEkip").value = "";
   $("#warn").style.display = "none"; $("#warn").innerHTML = "";
   $("#bar").style.display = "none"; $("#listsArea").style.display = "none";
   $("#detail").style.display = "none";
+  $("#secRaporla").style.display = "none";
   applyTabVisibility();
-  setStatus("Ekran sıfırlandı.");
+  if (typeof renderAylik === "function" && activeMainTab === "aylik") renderAylik();
+  if (typeof renderIstatistik === "function" && isStatTab(activeMainTab)) renderIstatistik();
+  setStatus("Tüm yüklenen veriler temizlendi.");
 }
 
 const same = k => JSON.stringify(cfg[k]) === JSON.stringify(DEF[k]);
@@ -1227,23 +1235,18 @@ const STAT_DEFS = [
   { id: "ashi_sure", grup: "ekip", kisa: "ASHİ Vaka Süre ve Oranları", title: "ASHİ Vaka Süre ve Oranları", kind: "sure" },
   { id: "hast_vaka", grup: "hastane", kisa: "Vaka ve Sevk Dağılımı", title: "Hastane - Vaka ve Sevk", kind: "hast", cols: ["E", "AT", "AU", "AC", "AW", "AX", "AZ", "BA"] },
   { id: "hast_triaj", grup: "hastane", kisa: "Triaj Dağılımı", title: "Hastane - Triaj", kind: "hast", cols: ["E", "AT", "AW", "AX", "AZ", "BI"] },
+  { id: "ildisi_liste", grup: "ildisi", kisa: "İl Dışı Liste", title: "İl Dışı Liste", kind: "ildisi_liste", cols: ["J", "P", "E", "AT", "AX", "AY", "AZ", "BC", "BG"] },
+  { id: "diger_ildisi_liste", grup: "ildisi", kisa: "Diğer İl Dışı Liste", title: "Diğer İl Dışı Liste", kind: "diger_ildisi_liste", cols: ["J", "P", "E", "AT", "AW", "AX", "AZ", "BC", "BG"] },
+  { id: "ildisi_iller", grup: "ildisi", kisa: "İl Dışı İller", title: "İl Dışı İller", kind: "ildisi_iller", cols: ["E", "AT", "AX", "AY"] },
   { id: "dinamik", grup: "dinamik", kisa: "Rapor Oluşturucu", title: "Dinamik", kind: "din" }
 ];
 /* Hesaplanan istatistik tabloları (yalnızca ekip/istasyon bazlı toplam sayılar; hasta bilgisi içermez)
    tarayıcıda saklanır, sayfa yenilenince kaybolmaz. Yeni Excel yüklenince güncellenir. */
 const STAT_KEY = "gva_stat_snap";
-const statGerek = def => def.kind === "hast" ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AY", "AZ"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
+const statGerek = def => (def.kind === "hast" || def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste" || def.kind === "ildisi_iller") ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AY", "AZ"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
 const statHesapla = def => def.id === "hast_vaka" ? buildHastanePivot() : def.id === "hast_triaj" ? buildTriajPivot() : def.kind === "sure" ? buildSurePivot() : def.kind === "nakil" ? buildNakilPivot() : def.kind === "ashi" ? buildAshiPivot(def) : buildPivot(def);
 function saveStatSnap() {
-  try {
-    if (!statRecords.length) return;
-    const snap = { ts: Date.now(), reports: {} };
-    STAT_DEFS.forEach(def => {
-      if (def.kind === "din" || def.kind === "kayit" || statGerek(def).some(k => !X[k])) return;   /* dinamik rapor saklanmaz */
-      snap.reports[def.id] = statHesapla(def);
-    });
-    localStorage.setItem(STAT_KEY, JSON.stringify(snap));
-  } catch (e) {}
+  /* İstatistikler tarayıcı deposunda saklanmaz; sayfa yenilendiğinde veya çıkışta otomatik temizlenir */
 }
 function loadStatSnap() { try { return JSON.parse(localStorage.getItem(STAT_KEY)); } catch (e) { return null; } }
 function clearStatSnap() { try { localStorage.removeItem(STAT_KEY); } catch (e) {} }
@@ -1319,7 +1322,7 @@ function renderAshiRapor(def, body, hazir, ts) {
     const bg = k === "sum" ? "background:#eef4ff;font-weight:700" : k === "oas" ? "background:#fffaf0" : "";
     return '<tr style="' + bg + '">' + r.map((v, c) => c < 2 ? "<td>" + esc(v) + "</td>" : num(v, c === r.length - 1)).join("") + "</tr>";
   });
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>ASHİ toplam:</b> ' + pv.tA.toLocaleString("tr-TR") + " (" + pv.nA + " ekip) &nbsp;·&nbsp; <b>ÖAS toplam:</b> " + pv.tO.toLocaleString("tr-TR") + " (" + pv.nO + " ekip) &nbsp;·&nbsp; <b>Genel toplam:</b> " + pv.tG.toLocaleString("tr-TR") + "</div>" + yokNot(pv) +
     '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>" +
     '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
@@ -1399,7 +1402,7 @@ function renderNakilRapor(def, body, hazir, ts) {
   const pad = r => r.concat(Array(genis - r.length).fill(""));
   const tum = [];
   pv.blocks.forEach((b, i) => { if (i) tum.push(pad([])); tum.push(pad([b.title])); b.aoa.forEach(r => tum.push(pad(r))); });
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar: Çanakkale hastaneleri listesindeki (kayıt olan) hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
     yokNot(pv) + pv.blocks.map(tablo).join("");
   $("#btnStatCopy").onclick = () => kopyalaAoa(tum, $("#statMsg"));
@@ -1556,7 +1559,7 @@ function renderSureRapor(def, body, hazir, ts) {
   const sat = (r, stil, tip) => '<tr' + (stil ? ' style="' + stil + '"' : "") + "><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td>" +
     r.slice(2).map((v, i) => '<td style="text-align:right">' + f(v, i, tip) + "</td>").join("") + "</tr>";
   const tarihNot = pv.ilkTarih ? ' · <b>Tarih aralığı:</b> ' + esc(pv.ilkTarih) + ' – ' + esc(pv.sonTarih) + ' (<b>' + pv.gunSayisi + ' gün</b>)' : "";
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">ASHİ ekipleri (<b>' + SURE_TUR.join(" + ") + '</b>; özeller, deniz ve hava hariç)' + tarihNot + '.<br>' +
     '• <b>ASHİ TOPLAM:</b> Tüm ekiplerin Kentsel, Kırsal ve Toplam değerleri (süreler dk = sn ÷ 60; km = Dönüş km − Çıkış km).<br>' +
     '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
@@ -1697,7 +1700,7 @@ function renderHastaneRapor(def, body, hazir, ts) {
   };
   const tablolar = pv.blocks.map(tablo).join("");
   if (pv.ozet.length) aoa.push([], ...pv.ozet);
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     (veriHata ? '<div class="dil-note"><b>Referans listeler veritabanından okunamadı:</b> ' + esc(veriHata) + "</div>" : "") + tablolar +
     (pv.ozet.length ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f;margin-top:12px">' + pv.ozet.map(o => esc(o[0]) + ": <b>" + o[1].toLocaleString("tr-TR") + "</b>").join("<br>") + "</div>" : "");
   const genis = Math.max(...aoa.map(r => r.length));
@@ -1936,7 +1939,7 @@ function renderDinamik(body, def, yer = "istatistik") {
     statsEl.textContent = pv.n.toLocaleString("tr-TR") + " kayıt · " + pv.sutunAd.length + " sütun";
     const LIM = 1000;
     const aoa = [pv.sutunAd].concat(pv.rows);
-    body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="dinMsg"></span></div>' +
+    body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
       '<div class="tw"><table><thead><tr>' + pv.sutunAd.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
       pv.rows.slice(0, LIM).map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>" +
       (pv.n > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + " kayıt gösteriliyor; kopyalama ve Excel tüm " + pv.n.toLocaleString("tr-TR") + " kaydı içerir.</div>" : "");
@@ -1960,7 +1963,7 @@ function renderDinamik(body, def, yer = "istatistik") {
   const f = v => v ? v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : '<span class="note">·</span>';
   const tr_ = (r, sum) => "<tr" + (sum ? ' style="background:#eef4ff;font-weight:700"' : "") + ">" + r.map((v, i) => i < nS ? "<td>" + esc(v) + "</td>" : '<td style="text-align:right">' + f(v) + "</td>").join("") + "</tr>";
   const baslik = pv.sutunlu && k === 1 ? '<div class="note" style="margin-top:8px">Hücreler: <b>' + esc(pv.adlar[0]) + "</b> · Üst sütunlar: <b>" + esc(ayar.sutun) + "</b></div>" : "";
-  body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="dinMsg"></span></div>' +
+  body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
     (pv.sayiDegil ? '<div class="dil-note"><b>' + pv.sayiDegil.toLocaleString("tr-TR") + "</b> hücre sayı olmadığı için toplama katılmadı.</div>" : "") + baslik +
     '<div class="tw"><table><thead><tr>' + solTh + h1 + "</tr>" + h2 + "</thead><tbody>" + pv.govde.map(r => tr_(r)).join("") + tr_(pv.toplam, true) + "</tbody></table></div>";
   /* kopyalama / Excel */
@@ -2013,6 +2016,107 @@ $("#statBody").addEventListener("click", dinClickHandler);
 $("#aylikBody").addEventListener("change", dinChangeHandler);
 $("#aylikBody").addEventListener("click", dinClickHandler);
 
+function renderIlDisiStat(def, body) {
+  const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
+  const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+  const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
+  const ashiMi = r => ashiSet.has(veriBuyuk(r[X.E]));
+  const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
+  const icHast = v => ilIciHast.has(veriBuyuk(v));
+  const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
+  const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
+
+  if (def.kind === "ildisi_iller") {
+    const base = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
+    const map = new Map();
+    let tAshi = 0, tOas = 0, tBolgeIci = 0, tBolgeDisi = 0;
+    for (const r of base) {
+      const il = veriBuyuk(r[X.AY]);
+      const isA = ashiMi(r);
+      const isB = bolgeSet.has(il);
+      let g = map.get(il);
+      if (!g) map.set(il, g = { il, bolge: isB ? "Bölge İçi" : "Bölge Dışı", ashi: 0, oas: 0, top: 0 });
+      if (isA) { g.ashi++; tAshi++; } else { g.oas++; tOas++; }
+      if (isB) tBolgeIci++; else tBolgeDisi++;
+      g.top++;
+    }
+    const rows = [...map.values()].sort((a, b) => b.top - a.top || a.il.localeCompare(b.il, "tr"));
+    const grand = tAshi + tOas;
+    $("#statStats").textContent = grand.toLocaleString("tr-TR") + " nakil · " + rows.length + " il";
+    const aoa = [["Sevk Edilen İl", "Bölge", "ASHİ", "ÖAS", "Toplam"]]
+      .concat(rows.map(g => [g.il, g.bolge, g.ashi, g.oas, g.top]))
+      .concat([["TOPLAM", "", tAshi, tOas, grand]]);
+    body.innerHTML =
+      '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Sonucu <b>Nakil - hastaneler arası</b>, Sevk Eden Hastane <b>Çanakkale hastanelerinden biri</b> olan il dışı sevklerin illere göre dağılımı.<br>' +
+      '<b>Toplam:</b> ' + grand.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ASHİ:</b> ' + tAshi.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ÖAS:</b> ' + tOas.toLocaleString("tr-TR") +
+      ' &nbsp;·&nbsp; <b>Bölge İçi:</b> ' + tBolgeIci.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>Bölge Dışı:</b> ' + tBolgeDisi.toLocaleString("tr-TR") + '</div>' +
+      '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+      (rows.length ? '<div class="tw"><table><thead><tr><th>Sevk Edilen İl</th><th>Bölge</th><th style="text-align:right;background:#e2efd9">ASHİ</th><th style="text-align:right;background:#dce6f1">ÖAS</th><th style="text-align:right;background:#e7e6e6">Toplam</th></tr></thead><tbody>' +
+        rows.map(g => '<tr><td><b>' + esc(g.il) + '</b></td><td>' + esc(g.bolge) + '</td><td style="text-align:right">' + (g.ashi ? g.ashi.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right">' + (g.oas ? g.oas.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right;font-weight:700">' + g.top.toLocaleString("tr-TR") + '</td></tr>').join("") +
+        '</tbody><tfoot><tr style="background:#eef4ff;font-weight:700"><td>TOPLAM</td><td></td><td style="text-align:right">' + tAshi.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + tOas.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + grand.toLocaleString("tr-TR") + '</td></tr></tfoot></table></div>'
+        : '<div class="empty">İl dışı nakil kaydı yok ✓</div>');
+    $("#btnStatCopy").onclick = () => kopyalaAoa(aoa, $("#statMsg"));
+    $("#btnStatXlsx").onclick = () => excelAoa(aoa, "ISTATISTIK_ILDISI_ILLER", "İl Dışı İller");
+    return;
+  }
+
+  let aktifCols = ["J", "P", "E", "AX", "AZ", "BC", "BG"];
+  let aktifHead = ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+  let filtreHtml = "", dosyaEk = "", notTxt = "", list = [];
+
+  if (def.kind === "ildisi_liste") {
+    notTxt = "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.";
+    const ilDisiBase = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
+    const gruplar = {
+      ashi: ilDisiBase.filter(ashiMi),
+      bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
+      bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
+      oas: han.filter(r => !ashiMi(r))
+    };
+    if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
+    filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
+      '<button type="button" class="stab' + (s.id === ilDisiMod ? " active" : "") + '" data-ildisi="' + s.id + '">' +
+      esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
+    ).join("") + '</div>';
+    list = gruplar[ilDisiMod] || gruplar.ashi;
+    dosyaEk = "_" + ilDisiMod.toUpperCase();
+  } else {
+    notTxt = "Yalnızca ASHİ ekiplerinin yaptığı (ÖAS hariç) il dışından il içine, il dışından il dışına nakiller ve olay yerinden il dışına giden vakalar.";
+    const ashiHan = han.filter(ashiMi);
+    const gruplar = {
+      dis_ic: ashiHan.filter(r => disHast(r[X.AX]) && icHast(r[X.AZ])),
+      dis_dis: ashiHan.filter(r => disHast(r[X.AX]) && disHast(r[X.AZ])),
+      olay_dis: statRecords.filter(r => ashiMi(r) && disHast(r[X.AW]))
+    };
+    if (!gruplar[digerIlDisiMod]) digerIlDisiMod = "dis_ic";
+    if (digerIlDisiMod === "olay_dis") {
+      aktifCols = ["J", "P", "E", "AW", "BC", "BG"];
+      aktifHead = ["Tarih", "KKM Protokol", "Ekip No", "Nakledilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+    }
+    filtreHtml = '<div class="subtabs" id="digerIlDisiFiltre">' + DIGER_IL_DISI_SECENEK.map(s =>
+      '<button type="button" class="stab' + (s.id === digerIlDisiMod ? " active" : "") + '" data-diger-ildisi="' + s.id + '">' +
+      esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
+    ).join("") + '</div>';
+    list = gruplar[digerIlDisiMod] || gruplar.dis_ic;
+    dosyaEk = "_" + digerIlDisiMod.toUpperCase();
+  }
+
+  const HK = ["AV", "AW", "AX", "AZ"];
+  const kisa = (k, r) => HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
+  const aoa = [aktifHead].concat(list.map(r => aktifCols.map(k => kisa(k, r))));
+  $("#statStats").textContent = list.length.toLocaleString("tr-TR") + " kayıt";
+  const LIM = 1000;
+  body.innerHTML = filtreHtml +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(notTxt) + '</div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+    (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
+      aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
+      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama ve Excel tüm kayıtları içerir.</div>' : "")
+      : '<div class="empty">Bu listede kayıt yok ✓</div>');
+  $("#btnStatCopy").onclick = () => kopyalaAoa(aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => excelAoa(aoa, "ISTATISTIK_" + def.id.toUpperCase() + dosyaEk, def.title);
+}
+
 function renderIstatistik() {
   const gObj = STAT_GRUPLAR.find(g => g.id === statGrup);
   $("#statTitle").textContent = gObj ? gObj.title : "İstatistik";
@@ -2037,28 +2141,28 @@ function renderIstatistik() {
   if (def.kind === "ashi") { renderAshiRapor(def, body, pv, ts); return; }
   if (def.kind === "nakil") { renderNakilRapor(def, body, pv, ts); return; }
   if (def.kind === "sure") { renderSureRapor(def, body, pv, ts); return; }
+  if (def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste" || def.kind === "ildisi_iller") { renderIlDisiStat(def, body); return; }
   pv = pv || buildPivot(def);
   $("#statStats").textContent = pv.grand.toLocaleString("tr-TR") + " vaka · " + pv.nRow + " ekip · " + pv.nCol + " " + FIELDS[def.col].toLocaleLowerCase("tr-TR") + " değeri";
   const [head, ...rest] = pv.aoa, foot = rest.pop();
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' style="text-align:right"' : '') + '>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
     rest.map(r => '<tr>' + r.map((v, i) => i === 0 ? '<td><b>' + esc(v) + '</b></td>' : '<td style="text-align:right' + (i === r.length - 1 ? ';font-weight:700' : '') + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td>').join("") + '</tr>').join("") +
     '</tbody><tfoot><tr>' + foot.map((v, i) => '<td style="' + (i ? 'text-align:right;' : '') + 'font-weight:700;background:#eef4ff">' + (i ? v.toLocaleString("tr-TR") : esc(v)) + '</td>').join("") + '</tr></tfoot></table></div>';
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
 }
-/* Yüklü Excel verisini elle silme (İstatistik / Aylık Çalışmalar) */
-const temizleTik = ev => {
-  if (!ev.target.closest(".btn-temizle")) return;
-  if (!confirm("Yüklenen Excel verisi ve kayıtlı istatistik tabloları silinsin mi?")) return;
-  clearStatSnap(); resetLocalData(); renderIstatistik(); renderAylik();
-};
-$("#statBody").addEventListener("click", temizleTik);
-$("#aylikBody").addEventListener("click", temizleTik);
+
 
 $("#statTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
   statSel = +b.dataset.i; renderIstatistik();
+});
+$("#statBody").addEventListener("click", ev => {
+  const b1 = ev.target.closest("button[data-ildisi]");
+  if (b1) { ilDisiMod = b1.dataset.ildisi; renderIstatistik(); return; }
+  const b2 = ev.target.closest("button[data-diger-ildisi]");
+  if (b2) { digerIlDisiMod = b2.dataset.digerIldisi; renderIstatistik(); }
 });
 
 /* ==================== AYLIK ÇALIŞMALAR (yalnızca yönetici) ==================== */
@@ -2112,17 +2216,7 @@ const AYLIK_DEFS = [
     not: "Olay Yeri = “havaalanı” ve Sonuç = “Olay Yerinde Bekleme” olan kayıtlar.",
     cols: ["D", "E", "G", "J", "P", "S", "T", "CO"],
     head: ["İstasyon Adı", "Ekip No", "Ambulans Plaka", "İhbar Tarihi", "KKM Protokol", "Ekip Sorumlusu", "Ekipteki Kişiler", "Meşguliyet Süresi (sn)"],
-    test: r => eq(r[X.AP], "havaalanı") && eq(r[X.AT], "Olay Yerinde Bekleme") },
-  { id: "ildisi", title: "İl Dışı",
-    not: "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.",
-    cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
-    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"],
-    test: () => true },
-  { id: "diger_ildisi", title: "Diğer İl Dışı",
-    not: "Yalnızca ASHİ ekiplerinin yaptığı (ÖAS hariç) il dışından il içine, il dışından il dışına nakiller ve olay yerinden il dışına giden vakalar.",
-    cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
-    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"],
-    test: () => true }
+    test: r => eq(r[X.AP], "havaalanı") && eq(r[X.AT], "Olay Yerinde Bekleme") }
 ];
 let ilDisiMod = "ashi";
 const IL_DISI_SECENEK = [
@@ -2154,7 +2248,7 @@ function renderAylik() {
   $("#aylikStats").textContent = "";
   if (def.kind === "din" || def.kind === "kayit") { renderDinamik(body, def, "aylik"); return; }
   if (!statRecords.length) { body.innerHTML = veriYokNot; return; }
-  if (!def.test) { body.innerHTML = '<div class="note" style="padding:14px;border:1px dashed var(--line);border-radius:8px">“' + esc(def.title) + '” listesinin filtre mantığı henüz tanımlanmadı; mantık bildirildiğinde burada listelenecek.</div><div class="bar"><button type="button" class="btn-temizle">Kayıtlı veriyi temizle</button></div>'; return; }
+  if (!def.test) { body.innerHTML = '<div class="note" style="padding:14px;border:1px dashed var(--line);border-radius:8px">“' + esc(def.title) + '” listesinin filtre mantığı henüz tanımlanmadı; mantık bildirildiğinde burada listelenecek.</div>'; return; }
   const ozel = def.ozel || {};
   let aktifCols = def.cols, aktifHead = def.head;
   let list = statRecords.filter(def.test);
@@ -2216,7 +2310,7 @@ function renderAylik() {
   body.innerHTML = filtreHtml +
     (def.not ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(def.not) + '</div>' : "") +
     (eksik.length ? '<div class="note" style="color:var(--warn)">Excel’de bulunamayan sütunlar: ' + eksik.map(esc).join(", ") + '</div>' : "") +
-    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy">Kopyala</button><button type="button" id="btnAylikXlsx">Excel’e aktar</button><button type="button" class="btn-temizle" style="margin-left:auto">Kayıtlı veriyi temizle</button><span class="note" id="aylikMsg"></span></div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy">Kopyala</button><button type="button" id="btnAylikXlsx">Excel’e aktar</button><span class="note" id="aylikMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama ve Excel tüm kayıtları içerir.</div>' : "")
@@ -2674,8 +2768,23 @@ $("#cfg").addEventListener("click", ev => {
   $("#cfgMsg").textContent = "Alan varsayılana döndürüldü ✓";
 });
 
-/* Sekme/pencere kapanınca yüklenen Excel verisi bellekten temizlenir */
-window.addEventListener("pagehide", () => { try { resetLocalData(); } catch (e) {} });
+/* Ortak Temizle butonu: Kontrol, Aylık Çalışmalar ve İstatistik dahil tüm yüklenen verileri temizler */
+$("#btnTumTemizle").addEventListener("click", () => {
+  if (!records.length && !statRecords.length && !loadStatSnap()) {
+    setStatus("Temizlenecek yüklü veri yok.");
+    return;
+  }
+  if (!confirm("Yüklenen Excel verisi ve tüm sekmelerdeki (Kontrol, Aylık Çalışmalar, İstatistik) sonuçlar temizlensin mi?")) return;
+  resetLocalData();
+});
+
+/* Çıkış yapıldığında, sayfa yenilendiğinde veya kapandığında tüm veriler otomatik temizlenir */
+clearStatSnap();
+document.addEventListener("click", ev => {
+  if (ev.target.closest("#out")) { try { clearStatSnap(); resetLocalData(); } catch (e) {} }
+}, true);
+window.addEventListener("pagehide", () => { try { clearStatSnap(); resetLocalData(); } catch (e) {} });
+window.addEventListener("beforeunload", () => { try { clearStatSnap(); } catch (e) {} });
 
 buildCfg();
 applyTabVisibility();
