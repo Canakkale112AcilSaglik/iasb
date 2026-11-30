@@ -217,6 +217,9 @@
   .mtab,.tab,.stab{border-radius:12px;border-color:transparent;background:transparent}
   .mtab:hover,.tab:hover,.stab:hover{background:#e8eef8}
   .mtab.active,.tab.active,.stab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
+  .mtab.mtab-kontrol{background:#e6f4f1;color:#0f5c54;border:1.5px solid #99d5c9}
+  .mtab.mtab-kontrol:hover{background:#d2ede7;color:#0b4640}
+  .mtab.mtab-kontrol.active{color:#fff;background:linear-gradient(135deg,#0f766e,#115e59);border-color:transparent;box-shadow:0 6px 16px rgba(15,118,110,.35)}
   button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
   button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
   button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
@@ -325,7 +328,7 @@
   <div id="wrapVaka" style="display:none">
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
-    <button type="button" class="mtab active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
+    <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
     <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
     <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
@@ -472,10 +475,29 @@
 
   <!-- ==================== KALİTE ==================== -->
   <div id="wrapKalite" style="display:none">
-    <section class="panel-box">
-      <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite</h3></div>
-      <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite bölümü hazırlanıyor.</div>
-    </section>
+    <div class="main-tabs" id="kaliteTabs">
+      <button type="button" class="mtab mtab-kontrol active" id="kTabKontrol" data-ktab="kontrol">Kontrol</button>
+      <button type="button" class="mtab" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
+      <button type="button" class="mtab" id="kTabSorunlu" data-ktab="sorunlu">Sorunlu Formlar</button>
+    </div>
+    <div id="viewKaliteKontrol">
+      <section class="panel-box">
+        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite — Kontrol</h3></div>
+        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite kontrol ekranı hazırlanıyor.</div>
+      </section>
+    </div>
+    <div id="viewKaliteFormGiris" style="display:none">
+      <section class="panel-box">
+        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📝 Kontrol Form Giriş</h3></div>
+        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kontrol form giriş ekranı hazırlanıyor.</div>
+      </section>
+    </div>
+    <div id="viewKaliteSorunlu" style="display:none">
+      <section class="panel-box">
+        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Sorunlu Formlar</h3></div>
+        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Sorunlu formlar listesi hazırlanıyor.</div>
+      </section>
+    </div>
   </div>
 
   <!-- ==================== PERSONEL ==================== -->
@@ -2992,10 +3014,19 @@ applyTabVisibility();
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;
+  const isAdmin = p.rol === "admin";
+  const isKaliteBirim = Array.isArray(p.birimler) && p.birimler.some(b => tr(String(b).trim()) === "KALİTE BİRİMİ");
+  canVaka = isAdmin;
+  canKalite = isAdmin || isKaliteBirim;
+  $("#modVaka").classList.toggle("hide", !canVaka);
+  $("#modKalite").classList.toggle("hide", !canKalite);
   $("#app").classList.remove("hide");
   let saved = "kontrol";
   try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
   switchMainTab(saved);
+  let kSaved = "kontrol";
+  try { kSaved = localStorage.getItem("asos_kalite_tab") || "kontrol"; } catch (e) {}
+  switchKaliteTab(kSaved);
   let ustMod = "rehber";
   try { ustMod = localStorage.getItem("asos_ust_mod") || "rehber"; } catch (e) {}
   switchTopMode(ustMod);
@@ -3287,6 +3318,7 @@ $("#wrapRehber").addEventListener("click", ev => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+let canVaka = false, canKalite = false;
 const TOP_MODES = {
   rehber: ["#modRehber", "#wrapRehber"],
   vaka: ["#modVaka", "#wrapVaka"],
@@ -3296,6 +3328,8 @@ const TOP_MODES = {
 };
 function switchTopMode(mod) {
   if (!TOP_MODES[mod]) mod = "rehber";
+  if (mod === "vaka" && !canVaka) mod = "rehber";
+  if (mod === "kalite" && !canKalite) mod = "rehber";
   Object.entries(TOP_MODES).forEach(([k, [btn, wrap]]) => {
     $(btn).classList.toggle("active", k === mod);
     $(wrap).style.display = k === mod ? "block" : "none";
@@ -3307,6 +3341,25 @@ function switchTopMode(mod) {
 $("#topModes").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
   switchTopMode(b.dataset.mod);
+});
+
+const KALITE_TABS = {
+  kontrol: ["#kTabKontrol", "#viewKaliteKontrol"],
+  form_giris: ["#kTabFormGiris", "#viewKaliteFormGiris"],
+  sorunlu: ["#kTabSorunlu", "#viewKaliteSorunlu"]
+};
+function switchKaliteTab(tabName) {
+  if (!KALITE_TABS[tabName]) tabName = "kontrol";
+  Object.entries(KALITE_TABS).forEach(([k, [btn, view]]) => {
+    $(btn).classList.toggle("active", k === tabName);
+    $(view).style.display = k === tabName ? "block" : "none";
+  });
+  try { localStorage.setItem("asos_kalite_tab", tabName); } catch (e) {}
+}
+
+$("#kaliteTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab"); if (!b) return;
+  switchKaliteTab(b.dataset.ktab);
 });
 
 </script>
