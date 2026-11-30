@@ -300,10 +300,13 @@
 <div id="ortak-ust" data-sayfa="asos"></div>
 <script src="ortak.js?v=7"></script>
 <main>
-  <!-- Üst Bölüm Seçici: Rehber vs Vaka Kontrol -->
+  <!-- Üst Bölüm Seçici -->
   <div class="main-tabs top-modes" id="topModes">
     <button type="button" class="mtab active" id="modRehber" data-mod="rehber">📖 Rehber</button>
-    <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
+    <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka</button>
+    <button type="button" class="mtab" id="modKalite" data-mod="kalite">✅ Kalite</button>
+    <button type="button" class="mtab" id="modPersonel" data-mod="personel">👥 Personel</button>
+    <button type="button" class="mtab" id="modAmbulans" data-mod="ambulans">🚑 Ambulans</button>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -431,6 +434,30 @@
     <div id="veriBody"></div>
   </section>
 </div>
+  </div>
+
+  <!-- ==================== KALİTE ==================== -->
+  <div id="wrapKalite" style="display:none">
+    <section class="panel-box">
+      <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite</h3></div>
+      <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite bölümü hazırlanıyor.</div>
+    </section>
+  </div>
+
+  <!-- ==================== PERSONEL ==================== -->
+  <div id="wrapPersonel" style="display:none">
+    <section class="panel-box">
+      <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">👥 Personel</h3></div>
+      <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Personel bölümü hazırlanıyor.</div>
+    </section>
+  </div>
+
+  <!-- ==================== AMBULANS ==================== -->
+  <div id="wrapAmbulans" style="display:none">
+    <section class="panel-box">
+      <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🚑 Ambulans</h3></div>
+      <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Ambulans bölümü hazırlanıyor.</div>
+    </section>
   </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -2733,14 +2760,21 @@ $("#wrapRehber").addEventListener("click", ev => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+const TOP_MODES = {
+  rehber: ["#modRehber", "#wrapRehber"],
+  vaka: ["#modVaka", "#wrapVaka"],
+  kalite: ["#modKalite", "#wrapKalite"],
+  personel: ["#modPersonel", "#wrapPersonel"],
+  ambulans: ["#modAmbulans", "#wrapAmbulans"]
+};
 function switchTopMode(mod) {
-  const isRh = mod === "rehber";
-  $("#modRehber").classList.toggle("active", isRh);
-  $("#modVaka").classList.toggle("active", !isRh);
-  $("#wrapRehber").style.display = isRh ? "block" : "none";
-  $("#wrapVaka").style.display = isRh ? "none" : "block";
-  try { localStorage.setItem("asos_ust_mod", isRh ? "rehber" : "vaka"); } catch (e) {}
-  if (isRh) renderRehber();
+  if (!TOP_MODES[mod]) mod = "rehber";
+  Object.entries(TOP_MODES).forEach(([k, [btn, wrap]]) => {
+    $(btn).classList.toggle("active", k === mod);
+    $(wrap).style.display = k === mod ? "block" : "none";
+  });
+  try { localStorage.setItem("asos_ust_mod", mod); } catch (e) {}
+  if (mod === "rehber") renderRehber();
 }
 
 $("#topModes").addEventListener("click", ev => {
