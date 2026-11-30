@@ -327,7 +327,10 @@
   <div class="main-tabs" id="mainTabs">
     <button type="button" class="mtab active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
     <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
-    <button type="button" class="mtab" id="mTabIstatistik" data-mtab="istatistik">İstatistik</button>
+    <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
+    <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
+    <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
+    <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
     <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
   </div>
 
@@ -448,8 +451,7 @@
 <!-- ==================== 4. İSTATİSTİK (SADECE YÖNETİCİ) ==================== -->
 <div id="viewIstatistik" style="display:none">
   <section class="panel-box">
-    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">İstatistik</h3><span class="note" id="statStats"></span></div>
-    <div class="stat-gruplar" id="statGrupTabs"></div>
+    <div class="d-head"><h3 class="sec" id="statTitle" style="font-size:15px;margin:0">İstatistik</h3><span class="note" id="statStats"></span></div>
     <div class="subtabs" id="statTabs"></div>
     <div id="statBody"></div>
   </section>
@@ -1166,20 +1168,29 @@ function applyCfg() {
 }
 
 /* ==================== SEKME GEÇİŞİ (YEREL MOD) ==================== */
+const STAT_TAB_GRUP = { stat_ekip: "ekip", stat_hastane: "hastane", stat_ildisi: "ildisi", dinamik: "dinamik" };
+const GRUP_TO_TAB = { ekip: "stat_ekip", hastane: "stat_hastane", ildisi: "stat_ildisi", dinamik: "dinamik" };
+const isStatTab = t => Object.prototype.hasOwnProperty.call(STAT_TAB_GRUP, t);
+
 function switchMainTab(tabName) {
-  if (!["kontrol", "aylik", "istatistik", "veri"].includes(tabName)) tabName = "kontrol";
+  if (tabName === "istatistik") tabName = "stat_ekip";
+  if (!["kontrol", "aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"].includes(tabName)) tabName = "kontrol";
   activeMainTab = tabName;
   try { localStorage.setItem("gva_main_tab", tabName); } catch (e) {}
   $("#mTabKontrol").classList.toggle("active", tabName === "kontrol");
   $("#mTabAylik").classList.toggle("active", tabName === "aylik");
-  $("#mTabIstatistik").classList.toggle("active", tabName === "istatistik");
+  $("#mTabStatEkip").classList.toggle("active", tabName === "stat_ekip");
+  $("#mTabStatHastane").classList.toggle("active", tabName === "stat_hastane");
+  $("#mTabStatIldisi").classList.toggle("active", tabName === "stat_ildisi");
+  $("#mTabDinamik").classList.toggle("active", tabName === "dinamik");
   $("#mTabVeri").classList.toggle("active", tabName === "veri");
+  const statMi = isStatTab(tabName);
   $("#viewKontrol").style.display = tabName === "kontrol" ? "block" : "none";
   $("#viewAylik").style.display = tabName === "aylik" ? "block" : "none";
-  $("#viewIstatistik").style.display = tabName === "istatistik" ? "block" : "none";
+  $("#viewIstatistik").style.display = statMi ? "block" : "none";
   $("#viewVeri").style.display = tabName === "veri" ? "block" : "none";
   if (tabName === "aylik") renderAylik();
-  if (tabName === "istatistik") renderIstatistik();
+  if (statMi) { statGrup = STAT_TAB_GRUP[tabName]; renderIstatistik(); }
   if (tabName === "veri") renderVeri();
 }
 
@@ -1208,7 +1219,7 @@ const veriYokNot = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol<
 
 /* ==================== İSTATİSTİK (yalnızca yönetici) ==================== */
 /* Yeni istatistik eklemek için STAT_DEFS'e satır ekleyin: satır alanı (row) x sütun alanı (col) çapraz tablo */
-const STAT_GRUPLAR = [{ id: "ekip", title: "EKİP" }, { id: "hastane", title: "HASTANE" }, { id: "dinamik", title: "DİNAMİK" }];   /* İstatistik üst başlıkları */
+const STAT_GRUPLAR = [{ id: "ekip", title: "İstatistik (Ekip)" }, { id: "hastane", title: "İstatistik (Hastane)" }, { id: "ildisi", title: "İstatistik (İl Dışı)" }, { id: "dinamik", title: "Dinamik" }];   /* İstatistik üst başlıkları */
 const STAT_DEFS = [
   { id: "ekip_sonuc", grup: "ekip", kisa: "Vaka Sonucuna Göre", title: "Ekip - Vaka Sonucuna Göre", row: "E", col: "AT", kind: "ashi" },
   { id: "ekip_cagri", grup: "ekip", kisa: "Çağrı Nedenine Göre", title: "Ekip - Çağrı Nedenine Göre", row: "E", col: "AS", kind: "ashi" },
@@ -1772,7 +1783,8 @@ async function dinKaydet(yeniOlarak) {
   } else {
     statGrup = kayit.grup;
     statSel = STAT_DEFS.findIndex(d => d.rid === id);
-    if (activeMainTab !== "istatistik") switchMainTab("istatistik");
+    const hedefTab = GRUP_TO_TAB[kayit.grup] || "dinamik";
+    if (activeMainTab !== hedefTab) switchMainTab(hedefTab);
     else renderIstatistik();
   }
 }
@@ -1984,7 +1996,7 @@ function dinClickHandler(ev) {
     const r = dinYerel.liste.find(x => x.id === b.dataset.rduzenle); if (!r) return;
     din = dinNorm(dinKopya(r.ayar)); dinKayit = { id: r.id, ad: r.ad, grup: r.grup };
     statGrup = "dinamik"; statSel = STAT_DEFS.findIndex(x => x.kind === "din");
-    if (activeMainTab !== "istatistik") switchMainTab("istatistik"); else renderIstatistik();
+    if (activeMainTab !== "dinamik") switchMainTab("dinamik"); else renderIstatistik();
     return;
   }
   else if (b.dataset.hsil !== undefined) din.hesaplar.splice(+b.dataset.hsil, 1);
@@ -2002,7 +2014,8 @@ $("#aylikBody").addEventListener("change", dinChangeHandler);
 $("#aylikBody").addEventListener("click", dinClickHandler);
 
 function renderIstatistik() {
-  $("#statGrupTabs").innerHTML = STAT_GRUPLAR.map(g => '<button type="button" class="stab sgrp' + (g.id === statGrup ? " active" : "") + '" data-g="' + g.id + '">' + esc(g.title) + '</button>').join("");
+  const gObj = STAT_GRUPLAR.find(g => g.id === statGrup);
+  $("#statTitle").textContent = gObj ? gObj.title : "İstatistik";
   $("#statTabs").innerHTML = STAT_DEFS.map((d, i) => d.grup !== statGrup ? "" : '<button type="button" class="stab' + (i === statSel ? " active" : "") + '" data-i="' + i + '">' + esc(d.kisa || d.title) + '</button>').join("");
   const body = $("#statBody");
   $("#statStats").textContent = "";
@@ -2042,10 +2055,7 @@ const temizleTik = ev => {
 };
 $("#statBody").addEventListener("click", temizleTik);
 $("#aylikBody").addEventListener("click", temizleTik);
-$("#statGrupTabs").addEventListener("click", ev => {
-  const b = ev.target.closest("button[data-g]"); if (!b) return;
-  statGrup = b.dataset.g; renderIstatistik();
-});
+
 $("#statTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
   statSel = +b.dataset.i; renderIstatistik();
@@ -2300,7 +2310,7 @@ async function ekiplerYukle(dbClient) {
       ekipKaynakNot = "gb_istasyonlar (" + liste.length + " ekip yüklendi)";
       veriHata = "";
       saveStatSnap();
-      if (activeMainTab === "istatistik") renderIstatistik();
+      if (isStatTab(activeMainTab)) renderIstatistik();
       if (activeMainTab === "aylik") renderAylik();
       if (activeMainTab === "veri") renderVeri();
     } else {
