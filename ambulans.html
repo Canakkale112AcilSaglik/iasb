@@ -396,7 +396,7 @@ const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
 function rows(){
   const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,s=$("#fSure").value;
   return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
-    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.birim,r.kullanim,r.konum].join(" ")).includes(q)));
+    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum].join(" ")).includes(q)));
 }
 function draw(){
   [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
@@ -406,7 +406,7 @@ function draw(){
   $("#ambChips").innerHTML=`<span class="chip">Toplam ${D.length}</span><span class="chip dt-ar">Süresi geçen ${ar}</span><span class="chip dt-uy">30 gün içinde ${uy}</span>`;
   $("#ambUyari").style.display=D.length&&!("sigorta_bitis" in D[0])?"block":"none";
   $("#ambUyari").textContent="⚠️ Sigorta/kasko/muayene/bakım KM sütunları bulunamadı: arac_ek_sutunlar.sql Supabase'de çalıştırıldı mı?";
-  $("#ambTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Marka / Model</th><th>Model yılı</th><th>Tür</th><th>Görev</th><th>Birim</th><th>Kullanım</th>${EK.map(x=>`<th>${x.t}</th>`).join("")}<th></th></tr></thead><tbody>${l.map(r=>`<tr><td><b>${esc(r.plaka)}</b></td><td>${esc([r.marka,r.model].filter(Boolean).join(" "))}</td><td>${esc(r.model_yili)}</td><td>${esc(r.tur)}</td><td>${esc(r.gorev)}</td><td>${esc(r.birim)}</td><td>${esc(r.kullanim)}</td>${EK.map(x=>`<td>${cell(x,r)}</td>`).join("")}<td><button type="button" data-ed="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||`<tr><td colspan="${EK.length+8}" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>`}</tbody></table>`;
+  $("#ambTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Marka / Model</th><th>Model yılı</th><th>Tür</th><th>Görev</th><th>Kullanım</th>${EK.map(x=>`<th>${x.t}</th>`).join("")}<th></th></tr></thead><tbody>${l.map(r=>`<tr><td><b>${esc(r.plaka)}</b></td><td>${esc([r.marka,r.model].filter(Boolean).join(" "))}</td><td>${esc(r.model_yili)}</td><td>${esc(r.tur)}</td><td>${esc(r.gorev)}</td><td>${esc(r.kullanim)}</td>${EK.map(x=>`<td>${cell(x,r)}</td>`).join("")}<td><button type="button" data-ed="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||`<tr><td colspan="${EK.length+7}" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>`}</tbody></table>`;
 }
 async function yukle(){
   const{data,error}=await db.from("gb_araclar").select("*").order("plaka").limit(5000);
@@ -416,8 +416,8 @@ async function yukle(){
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
 $("#btnCsv").onclick=()=>{
   const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const h=["Plaka","Marka","Model","Model yılı","Tür","Görev","Birim","Kullanım",...EK.map(x=>x.t)];
-  const m="\ufeff"+[h,...rows().map(r=>[r.plaka,r.marka,r.model,r.model_yili,r.tur,r.gorev,r.birim,r.kullanim,...EK.map(x=>val(x,r))])].map(r=>r.map(q).join(";")).join("\r\n");
+  const h=["Plaka","Marka","Model","Model yılı","Tür","Görev","Kullanım",...EK.map(x=>x.t)];
+  const m="\ufeff"+[h,...rows().map(r=>[r.plaka,r.marka,r.model,r.model_yili,r.tur,r.gorev,r.kullanim,...EK.map(x=>val(x,r))])].map(r=>r.map(q).join(";")).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([m],{type:"text/csv;charset=utf-8"}));a.download="ambulanslar.csv";document.body.appendChild(a);a.click();a.remove();
 };
 $("#ambTablo").addEventListener("click",ev=>{
