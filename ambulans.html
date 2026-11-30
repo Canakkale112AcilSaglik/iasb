@@ -333,6 +333,13 @@
   #ekAlan input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
   td button{padding:2px 8px}
+  #arAlan label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase}
+  #arAlan input:not([type=radio]),#arAlan select,#arAlan textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  #arAlan .rd{display:inline-block;text-transform:none;font-size:13px;margin-right:14px}
+  .ar-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .ar-dur{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:11.5px}
+  .ar-f{background:#e6f6ec;color:#146c3a}.ar-g{background:#fdeee6;color:#c9490f}
+  @media print{#ambTabs,#w_ariza .bar,.no-print{display:none!important}}
 </style>
 </head>
 <body>
@@ -363,7 +370,20 @@
       <div class="note" style="margin-top:8px">Araç bilgileri Genel Bilgiler sayfasından yönetilir; konum, sigorta, kasko, muayene ve bakım KM bilgileri burada ✏️ ile girilir. Kırmızı: süresi geçmiş, turuncu: 30 gün içinde bitecek.</div>
     </section>
   </div>
-  <div id="w_ariza" class="hide"></div>
+  <div id="w_ariza" class="hide"><section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🛠️ Arıza Kayıtları</h3><span class="note" id="arStat"></span></div>
+    <div class="bar">
+      <input id="arQ" type="search" placeholder="Ara: plaka, grup, tanım, açıklama…" style="min-width:260px" autocomplete="off">
+      <select id="arAmb"></select>
+      <select id="arDur"><option value="">Durum: tümü</option><option value="a">Devam eden arızalar</option><option value="k">Biten arızalar</option></select>
+      <button type="button" id="arTemiz">🧹 Temizle</button>
+      <button type="button" id="arYaz">🖨️ Yazdır / PDF</button>
+      <button type="button" id="arYeni" class="okbtn" style="margin-left:auto">➕ Yeni arıza</button>
+    </div>
+    <div class="info-sum" id="arBilgi" style="display:none"></div>
+    <div class="chips" id="arChips"></div>
+    <div class="tw" id="arTablo" style="max-height:70vh"></div>
+  </section></div>
   <div id="w_adblue" class="hide"></div>
   <div id="w_oksijen" class="hide"></div>
   <div id="w_km" class="hide"></div>
@@ -374,6 +394,12 @@
   <div class="d-head"><h3 id="ekTitle"></h3><button type="button" id="ekKapat">Kapat</button></div>
   <form id="ekForm"><div id="ekAlan"></div>
     <div class="bar" style="justify-content:flex-end;margin-top:14px"><button type="button" id="ekVazgec">Vazgeç</button><button class="pri" id="ekKaydet">💾 Kaydet</button></div>
+  </form>
+</div></div>
+<div class="modal-bg" id="arModal"><div class="modal">
+  <div class="d-head"><h3 id="arMT"></h3><button type="button" id="arKapat">Kapat</button></div>
+  <form id="arForm"><div id="arAlan"></div>
+    <div class="bar" style="justify-content:space-between;margin-top:14px"><button type="button" class="danger hide" id="arSil">🗑️ Sil</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="arVazgec">Vazgeç</button><button class="pri" id="arKaydet">💾 Kaydet</button></span></div>
   </form>
 </div></div>
 <div id="toast" class="hide"></div>
@@ -440,8 +466,107 @@ $("#ekForm").addEventListener("submit",async ev=>{
   if(r.error||!r.data||!r.data.length){toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
   kapat();toast("Kaydedildi.");yukle();
 });
+/* ===== ARIZA SEKMESİ (amb_ariza) ===== */
+const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
+let AR=[],ME="",arOk=false,arLim=300,arEd=null;
+const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
+const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
+const arDurum=(b,s)=>b&&s?"FAAL":"GAYRİ FAAL";
+const arRozet=d=>`<span class="ar-dur ${d==="FAAL"?"ar-f":"ar-g"}">${d}</span>`;
+const arPlk=()=>D.slice().sort((a,b)=>a.plaka.localeCompare(b.plaka,"tr"));
+async function arYukle(){
+  let all=[],f=0;
+  for(;;){   // Supabase tek seferde en çok 1000 satır verir: sayfa sayfa alınır
+    const{data,error}=await db.from("amb_ariza").select("*").order("ariza_baslama_tarihi",{ascending:false}).order("id",{ascending:false}).range(f,f+999);
+    if(error){$("#arTablo").innerHTML='<div class="note" style="padding:12px">Arıza kayıtları alınamadı.</div>';return}
+    all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
+  }
+  AR=all;arCiz();
+}
+function arSatir(){
+  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value;
+  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
+}
+function arCiz(){
+  const sel=$("#arAmb"),v=sel.value;
+  sel.innerHTML='<option value="">Ambulans: tümü</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc(x.plaka)}</option>`).join("");sel.value=v;
+  const l=arSatir(),g=l.slice(0,arLim),ac=AR.filter(r=>!r.ariza_bitis_tarihi),A=v&&D.find(x=>String(x.id)===v);
+  $("#arStat").textContent=l.length+(l.length!==AR.length?" / "+AR.length:"")+" arıza";
+  $("#arChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip dt-uy">Devam eden ${ac.length}</span><span class="chip dt-ar">Gayri faal araç ${new Set(ac.map(r=>r.arac_id)).size}</span>`;
+  const bi=$("#arBilgi");bi.style.display=A?"block":"none";
+  if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(A.konum||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
+  $("#arTablo").innerHTML=`<table><thead><tr><th>#</th><th>Plaka</th><th>Grup</th><th>Arıza tanımı</th><th>Başlama</th><th>Bitiş</th><th>Gün</th><th>Durum</th><th>Açıklama</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${esc(r.ariza_grubu||"—")}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td>${fmt(r.ariza_bitis_tarihi)}</td><td>${arGun(r)}</td><td>${arRozet(arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi))}</td><td class="wrap-cell">${esc(r.aciklama)}</td><td class="no-print"><button type="button" data-ar="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="arDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+}
+function arAc(r){
+  arEd=r||null;const x=r||{ariza_baslama_tarihi:bugun()},pl=r?r.arac_id:$("#arAmb").value,gl=x.ariza_grubu&&!AG.includes(x.ariza_grubu)?[...AG,x.ariza_grubu]:AG;
+  $("#arMT").textContent=r?"✏️ Arıza kaydı — "+arPl(r.arac_id):"➕ Yeni arıza kaydı";
+  $("#arSil").classList.toggle("hide",!r);
+  $("#arAlan").innerHTML=`<label for="a_ar">Plaka</label><select id="a_ar"${r?" disabled":""}>${r?"":'<option value="">Seçiniz…</option>'}${arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)}</option>`).join("")}</select><div class="note" id="a_kn"></div>
+<div class="ar-g2"><div><label for="a_km">Arıza KM'si</label><input id="a_km" type="number" min="0" step="1" value="${esc(x.ariza_km??"")}"></div><div><label for="a_bs">Başlama tarihi</label><input id="a_bs" type="date" value="${esc(x.ariza_baslama_tarihi)}"></div></div>
+<label for="a_gr">Arıza grubu</label><select id="a_gr"><option value=""></option>${gl.map(g=>`<option${g===x.ariza_grubu?" selected":""}>${esc(g)}</option>`).join("")}</select>
+<label for="a_tn">Arıza tanımı</label><textarea id="a_tn" rows="3">${esc(x.ariza_tanimi??"")}</textarea>
+<label for="a_bt">Bitiş tarihi (boş = devam ediyor)</label><input id="a_bt" type="date" value="${esc(x.ariza_bitis_tarihi??"")}">
+<label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
+<label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
+<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select></div>
+<div style="margin-top:12px">Durum: <span id="a_du"></span></div>${r&&r.log_zaman?`<div class="note" style="margin-top:8px">Son işlem: ${esc(r.log_bilgi||"")} · ${esc(r.log_kullanici||"")} · ${new Date(r.log_zaman).toLocaleString("tr-TR")}</div>`:""}`;
+  if(!r&&pl)$("#a_ar").value=pl;
+  const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(A.konum||"—"):"";
+    $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(a.konum||"—")}</option>`).join("")};
+  const du=()=>{$("#a_du").innerHTML=arRozet(arDurum($("#a_bs").value,$("#a_bt").value))};
+  yd();du();$("#a_ar").onchange=yd;$("#a_bs").onchange=$("#a_bt").onchange=du;
+  document.querySelectorAll("input[name=a_dg]").forEach(e=>e.onchange=()=>$("#a_yd").classList.toggle("hide",$("input[name=a_dg]:checked").value!=="1"));
+  $("#arModal").classList.add("open");
+}
+const arKapat=()=>$("#arModal").classList.remove("open");
+/* Araç değişimi (Access ile aynı): yeni arızada arızalı araç TEKNİK BİRİM'e, yedek araç arızalının konumuna; kapatmada tersi. */
+async function arDegisim(a,y,yeni){
+  const A=D.find(x=>x.id===a),Y=D.find(x=>x.id===y);if(!A||!Y)return "Kaydedildi; araç bulunamadı.";
+  const ka=yeni?TEK:Y.konum,ky=yeni?A.konum:TEK;
+  const u=await Promise.all([db.from("gb_araclar").update({konum:ka}).eq("id",a).select("id"),db.from("gb_araclar").update({konum:ky}).eq("id",y).select("id")]);
+  if(u.some(x=>x.error||!x.data||!x.data.length))return "Arıza kaydedildi ancak araç konumları güncellenemedi (yetki: arizalar_kurulum.sql BÖLÜM 3).";
+  return yeni?`Kaydedildi. ${A.plaka} → ${TEK}; ${Y.plaka} → ${ky||"—"} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${ka||"—"}; ${Y.plaka} → ${TEK}.`;
+}
+const LOGA={arac_id:"Plaka",ariza_grubu:"Grubu",ariza_tanimi:"Tanımı",ariza_baslama_tarihi:"Başlama tarihi",ariza_bitis_tarihi:"Bitiş tarihi",ariza_km:"KM",aciklama:"Açıklama",durumu:"Durumu"};
+$("#arForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const id=arEd?arEd.arac_id:Number($("#a_ar").value),bs=$("#a_bs").value,bt=$("#a_bt").value;
+  if(!id){toast("Plaka seçiniz.");return}
+  if(!bs){toast("Başlama tarihini giriniz.");return}
+  if(bt&&bt<bs){toast("Bitiş tarihi başlama tarihinden önce olamaz.");return}
+  const dg=$("input[name=a_dg]:checked").value==="1",ya=dg?Number($("#a_ya").value):0;
+  if(dg&&!ya){toast("Araç değişimi için ambulans seçiniz.");return}
+  const km=$("#a_km").value,rec={arac_id:id,ariza_grubu:$("#a_gr").value||null,ariza_tanimi:$("#a_tn").value.trim()||null,ariza_baslama_tarihi:bs,ariza_bitis_tarihi:bt||null,durumu:arDurum(bs,bt),aciklama:$("#a_ac").value.trim()||null,ariza_km:km===""?null:Number(km),log_zaman:new Date().toISOString(),log_kullanici:ME};
+  const fark=arEd?Object.keys(LOGA).filter(k=>(rec[k]??"")!==(arEd[k]??"")).map(k=>LOGA[k]):[];if(arEd&&dg)fark.push("Araç değişimi");
+  rec.log_bilgi=arEd?"Arıza "+(fark.join(", ")||"bilgileri")+" güncellendi.":"Yeni arıza kaydı oluşturuldu.";
+  const b=$("#arKaydet");b.disabled=true;
+  const r=await(arEd?db.from("amb_ariza").update(rec).eq("id",arEd.id).select("id"):db.from("amb_ariza").insert(rec).select("id"));
+  if(r.error&&/column/i.test(r.error.message||"")){b.disabled=false;toast("Sütunlar eksik: arizalar_kurulum.sql BÖLÜM 1 çalıştırılmalı.");return}
+  if(r.error||!r.data||!r.data.length){b.disabled=false;toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
+  const m=dg?await arDegisim(id,ya,!arEd):"Kaydedildi.";
+  b.disabled=false;arKapat();toast(m);await Promise.all([arYukle(),yukle()]);arCiz();
+});
+$("#arSil").onclick=async()=>{
+  if(!arEd||!confirm("Bu arıza kaydı silinsin mi?"))return;
+  const r=await db.from("amb_ariza").delete().eq("id",arEd.id).select("id");
+  if(r.error||!r.data||!r.data.length){toast("Silinemedi. Yetkiniz olmayabilir.");return}
+  arKapat();toast("Kayıt silindi.");arYukle();
+};
+$("#arTablo").addEventListener("click",ev=>{
+  if(ev.target.id==="arDaha"){arLim=1e9;arCiz();return}
+  const b=ev.target.closest("button[data-ar]");if(!b)return;
+  const r=AR.find(x=>String(x.id)===b.dataset.ar);if(r)arAc(r);
+});
+$("#arQ").addEventListener("input",()=>{arLim=300;arCiz()});
+["#arAmb","#arDur"].forEach(s=>$(s).addEventListener("change",()=>{arLim=300;arCiz()}));
+$("#arTemiz").onclick=()=>{$("#arQ").value="";$("#arAmb").value="";$("#arDur").value="";arLim=300;arCiz()};
+$("#arYeni").onclick=()=>arAc(null);
+$("#arYaz").onclick=()=>{const o=arLim;arLim=1e9;arCiz();setTimeout(()=>{print();arLim=o;arCiz()},60)};
+$("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
+$("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
 $("#ambTabs").addEventListener("click",ev=>{
   const b=ev.target.closest(".mtab");if(!b)return;
+  if(b.dataset.t==="ariza"&&!arOk){arOk=true;arYukle()}
   document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll("main > div[id^=w_]").forEach(x=>x.classList.toggle("hide",x.id!=="w_"+b.dataset.t));
 });
@@ -452,7 +577,7 @@ $("#ambTabs").addEventListener("click",ev=>{
   if(!user){location.href="index.html";return}
   const{data:p}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if(!p||!p.aktif){location.href="index.html";return}
-  if(!ortakKullanici(p))return;            // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
+  if(!ortakKullanici(p))return;ME=p.adsoyad||"";            // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
   yukle();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
