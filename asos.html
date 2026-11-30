@@ -1235,6 +1235,7 @@ const STAT_DEFS = [
   { id: "ashi_sure", grup: "ekip", kisa: "ASHİ Vaka Süre ve Oranları", title: "ASHİ Vaka Süre ve Oranları", kind: "sure" },
   { id: "hast_vaka", grup: "hastane", kisa: "Vaka ve Sevk Dağılımı", title: "Hastane - Vaka ve Sevk", kind: "hast", cols: ["E", "AT", "AU", "AC", "AW", "AX", "AZ", "BA"] },
   { id: "hast_triaj", grup: "hastane", kisa: "Triaj Dağılımı", title: "Hastane - Triaj", kind: "hast", cols: ["E", "AT", "AW", "AX", "AZ", "BI"] },
+  { id: "hast_ildisi", grup: "hastane", kisa: "Hastane İl Dışı", title: "Hastane - İl Dışı", kind: "hast", cols: ["E", "AT", "AX", "AY"] },
   { id: "ildisi_liste", grup: "ildisi", kisa: "İl Dışı Liste", title: "İl Dışı Liste", kind: "ildisi_liste", cols: ["J", "P", "E", "AT", "AX", "AY", "AZ", "BC", "BG"] },
   { id: "diger_ildisi_liste", grup: "ildisi", kisa: "Diğer İl Dışı Liste", title: "Diğer İl Dışı Liste", kind: "diger_ildisi_liste", cols: ["J", "P", "E", "AT", "AW", "AX", "AZ", "BC", "BG"] },
   { id: "ildisi_iller", grup: "ildisi", kisa: "İl Dışı İller", title: "İl Dışı İller", kind: "ildisi_iller", cols: ["E", "AT", "AX", "AY"] },
@@ -1244,7 +1245,7 @@ const STAT_DEFS = [
    tarayıcıda saklanır, sayfa yenilenince kaybolmaz. Yeni Excel yüklenince güncellenir. */
 const STAT_KEY = "gva_stat_snap";
 const statGerek = def => (def.kind === "hast" || def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste" || def.kind === "ildisi_iller") ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AY", "AZ"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
-const statHesapla = def => def.id === "hast_vaka" ? buildHastanePivot() : def.id === "hast_triaj" ? buildTriajPivot() : def.kind === "sure" ? buildSurePivot() : def.kind === "nakil" ? buildNakilPivot() : def.kind === "ashi" ? buildAshiPivot(def) : buildPivot(def);
+const statHesapla = def => def.id === "hast_vaka" ? buildHastanePivot() : def.id === "hast_triaj" ? buildTriajPivot() : def.id === "hast_ildisi" ? buildHastaneIlDisiPivot() : def.kind === "sure" ? buildSurePivot() : def.kind === "nakil" ? buildNakilPivot() : def.kind === "ashi" ? buildAshiPivot(def) : buildPivot(def);
 function saveStatSnap() {
   /* İstatistikler tarayıcı deposunda saklanmaz; sayfa yenilendiğinde veya çıkışta otomatik temizlenir */
 }
@@ -1679,6 +1680,47 @@ function buildTriajPivot() {
   };
   const blocks = [blok("Olay Yerinden Alınan Vaka", "u", "Nakil - Hastaneye"), blok("Sevk Eden Hastaneye Göre", "v", HS_HAN), blok("Sevk Alan Hastaneye Göre", "x", HS_HAN)];
   return { blocks, ozet: [], toplam: blocks[0].satirlar[blocks[0].satirlar.length - 1].v[5] };
+}
+
+function buildHastaneIlDisiPivot() {
+  const { hast, rec } = hsHazirla();
+  const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+  const ilSay = new Map();
+  const aday = [];
+  let tAshi = 0, tOas = 0, tBolgeIci = 0, tBolgeDisi = 0;
+  statRecords.forEach((r, idx) => {
+    const m = rec[idx];
+    if (m.v.i < 0 || !eq(m.snc, HS_HAN)) return;
+    const il = veriBuyuk(r[X.AY]);
+    if (!digerTrIliMi(il)) return;
+    aday.push({ hi: m.v.i, il, ashi: m.ashi });
+    ilSay.set(il, (ilSay.get(il) || 0) + 1);
+    if (m.ashi) tAshi++; else tOas++;
+    if (bolgeSet.has(il)) tBolgeIci++; else tBolgeDisi++;
+  });
+  const iller = [...ilSay.keys()].sort((a, b) => (ilSay.get(b) - ilSay.get(a)) || a.localeCompare(b, "tr"));
+  const gruplar = iller.map((il, i) => ({ ad: il, alt: [""], renk: STAT_RENKLER[i % STAT_RENKLER.length] }))
+    .concat({ ad: "TOPLAM", alt: [""], renk: STAT_TOPLAM_RENK });
+  const rows = hast.map((_, hi) => {
+    const v = iller.map(il => aday.filter(x => x.hi === hi && x.il === il).length);
+    return v.concat(v.reduce((a, b) => a + b, 0));
+  });
+  const t = hsTopla(rows);
+  const grand = t[t.length - 1] || 0;
+  const blok = {
+    title: "Hastane - İl Dışı Sevk Dağılımı",
+    not: "Sevk Eden Hastane: Çanakkale hastaneleri · Sonuç: “Nakil - Hastaneler Arası” · Sütunlar: Sevk Edilen İl (İl Dışı ise).",
+    gruplar,
+    satirlar: rows.map((v, i) => ({ ad: hast[i].ad, v })).concat({ ad: "TOPLAM", v: t, sum: true })
+  };
+  const ozet = [
+    ["Toplam il dışı sevk", grand],
+    ["ASHİ toplam", tAshi],
+    ["ÖAS toplam", tOas],
+    ["Bölge içi iller", tBolgeIci],
+    ["Bölge dışı iller", tBolgeDisi]
+  ];
+  return { blocks: [blok], ozet, toplam: grand };
 }
 
 function renderHastaneRapor(def, body, hazir, ts) {
