@@ -468,7 +468,7 @@ $("#ekForm").addEventListener("submit",async ev=>{
 });
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
 const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
-let AR=[],ME="",arOk=false,arLim=300,arEd=null;
+let AR=[],arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
 const arDurum=(b,s)=>b&&s?"FAAL":"GAYRİ FAAL";
@@ -509,7 +509,7 @@ function arAc(r){
 <label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
 <label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
 <div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select></div>
-<div style="margin-top:12px">Durum: <span id="a_du"></span></div>${r&&r.log_zaman?`<div class="note" style="margin-top:8px">Son işlem: ${esc(r.log_bilgi||"")} · ${esc(r.log_kullanici||"")} · ${new Date(r.log_zaman).toLocaleString("tr-TR")}</div>`:""}`;
+<div style="margin-top:12px">Durum: <span id="a_du"></span></div>`;
   if(!r&&pl)$("#a_ar").value=pl;
   const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(A.konum||"—"):"";
     $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(a.konum||"—")}</option>`).join("")};
@@ -527,7 +527,6 @@ async function arDegisim(a,y,yeni){
   if(u.some(x=>x.error||!x.data||!x.data.length))return "Arıza kaydedildi ancak araç konumları güncellenemedi (yetki: arizalar_kurulum.sql BÖLÜM 3).";
   return yeni?`Kaydedildi. ${A.plaka} → ${TEK}; ${Y.plaka} → ${ky||"—"} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${ka||"—"}; ${Y.plaka} → ${TEK}.`;
 }
-const LOGA={arac_id:"Plaka",ariza_grubu:"Grubu",ariza_tanimi:"Tanımı",ariza_baslama_tarihi:"Başlama tarihi",ariza_bitis_tarihi:"Bitiş tarihi",ariza_km:"KM",aciklama:"Açıklama",durumu:"Durumu"};
 $("#arForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const id=arEd?arEd.arac_id:Number($("#a_ar").value),bs=$("#a_bs").value,bt=$("#a_bt").value;
@@ -536,9 +535,7 @@ $("#arForm").addEventListener("submit",async ev=>{
   if(bt&&bt<bs){toast("Bitiş tarihi başlama tarihinden önce olamaz.");return}
   const dg=$("input[name=a_dg]:checked").value==="1",ya=dg?Number($("#a_ya").value):0;
   if(dg&&!ya){toast("Araç değişimi için ambulans seçiniz.");return}
-  const km=$("#a_km").value,rec={arac_id:id,ariza_grubu:$("#a_gr").value||null,ariza_tanimi:$("#a_tn").value.trim()||null,ariza_baslama_tarihi:bs,ariza_bitis_tarihi:bt||null,durumu:arDurum(bs,bt),aciklama:$("#a_ac").value.trim()||null,ariza_km:km===""?null:Number(km),log_zaman:new Date().toISOString(),log_kullanici:ME};
-  const fark=arEd?Object.keys(LOGA).filter(k=>(rec[k]??"")!==(arEd[k]??"")).map(k=>LOGA[k]):[];if(arEd&&dg)fark.push("Araç değişimi");
-  rec.log_bilgi=arEd?"Arıza "+(fark.join(", ")||"bilgileri")+" güncellendi.":"Yeni arıza kaydı oluşturuldu.";
+  const km=$("#a_km").value,rec={arac_id:id,ariza_grubu:$("#a_gr").value||null,ariza_tanimi:$("#a_tn").value.trim()||null,ariza_baslama_tarihi:bs,ariza_bitis_tarihi:bt||null,durumu:arDurum(bs,bt),aciklama:$("#a_ac").value.trim()||null,ariza_km:km===""?null:Number(km)};
   const b=$("#arKaydet");b.disabled=true;
   const r=await(arEd?db.from("amb_ariza").update(rec).eq("id",arEd.id).select("id"):db.from("amb_ariza").insert(rec).select("id"));
   if(r.error&&/column/i.test(r.error.message||"")){b.disabled=false;toast("Sütunlar eksik: arizalar_kurulum.sql BÖLÜM 1 çalıştırılmalı.");return}
@@ -577,7 +574,7 @@ $("#ambTabs").addEventListener("click",ev=>{
   if(!user){location.href="index.html";return}
   const{data:p}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if(!p||!p.aktif){location.href="index.html";return}
-  if(!ortakKullanici(p))return;ME=p.adsoyad||"";            // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
+  if(!ortakKullanici(p))return;           // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
   yukle();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
