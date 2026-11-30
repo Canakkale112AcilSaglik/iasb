@@ -2041,7 +2041,12 @@ const AYLIK_DEFS = [
     head: ["İstasyon Adı", "Ekip No", "Ambulans Plaka", "İhbar Tarihi", "KKM Protokol", "Ekip Sorumlusu", "Ekipteki Kişiler", "Meşguliyet Süresi (sn)"],
     test: r => eq(r[X.AP], "havaalanı") && eq(r[X.AT], "Olay Yerinde Bekleme") },
   { id: "ildisi", title: "İl Dışı",
-    not: "İl dışı nakil ve olay yerinden il dışına giden vakalar. ASHİ/ÖAS, Bölge İlleri ve Çanakkale (il içi) hastane ayrımı Veri sekmesindeki listelere göre yapılır.",
+    not: "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.",
+    cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
+    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"],
+    test: () => true },
+  { id: "diger_ildisi", title: "Diğer İl Dışı",
+    not: "Yalnızca ASHİ ekiplerinin yaptığı (ÖAS hariç) il dışından il içine, il dışından il dışına nakiller ve olay yerinden il dışına giden vakalar.",
     cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
     head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"],
     test: () => true }
@@ -2051,7 +2056,10 @@ const IL_DISI_SECENEK = [
   { id: "ashi", ad: "ASHİ" },
   { id: "bolge_ici", ad: "ASHİ Bölge İçi" },
   { id: "bolge_disi", ad: "ASHİ Bölge Dışı" },
-  { id: "oas", ad: "ÖAS" },
+  { id: "oas", ad: "ÖAS" }
+];
+let digerIlDisiMod = "dis_ic";
+const DIGER_IL_DISI_SECENEK = [
   { id: "dis_ic", ad: "İl Dışından İl İçine Nakiller" },
   { id: "dis_dis", ad: "İl Dışından İl Dışına Nakiller" },
   { id: "olay_dis", ad: "Olay Yerinden İl Dışına Giden Vakalar" }
@@ -2078,7 +2086,7 @@ function renderAylik() {
   let aktifCols = def.cols, aktifHead = def.head;
   let list = statRecords.filter(def.test);
   let filtreHtml = "", dosyaEk = "";
-  if (def.id === "ildisi") {
+  if (def.id === "ildisi" || def.id === "diger_ildisi") {
     const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
     const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
     const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
@@ -2087,27 +2095,40 @@ function renderAylik() {
     const icHast = v => ilIciHast.has(veriBuyuk(v));
     const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
     const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
-    const ilDisiBase = han.filter(r => digerTrIliMi(r[X.AY]));
-    const gruplar = {
-      ashi: ilDisiBase.filter(ashiMi),
-      bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
-      bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
-      oas: ilDisiBase.filter(r => !ashiMi(r)),
-      dis_ic: han.filter(r => disHast(r[X.AX]) && icHast(r[X.AZ])),
-      dis_dis: han.filter(r => disHast(r[X.AX]) && disHast(r[X.AZ])),
-      olay_dis: statRecords.filter(r => disHast(r[X.AW]))
-    };
-    if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
-    if (ilDisiMod === "olay_dis") {
-      aktifCols = ["J", "P", "E", "AW", "BC", "BG"];
-      aktifHead = ["Tarih", "KKM Protokol", "Ekip No", "Nakledilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+    if (def.id === "ildisi") {
+      const ilDisiBase = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
+      const gruplar = {
+        ashi: ilDisiBase.filter(ashiMi),
+        bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
+        bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
+        oas: han.filter(r => !ashiMi(r))
+      };
+      if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
+      filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
+        '<button type="button" class="stab' + (s.id === ilDisiMod ? " active" : "") + '" data-ildisi="' + s.id + '">' +
+        esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
+      ).join("") + '</div>';
+      list = gruplar[ilDisiMod] || gruplar.ashi;
+      dosyaEk = "_" + ilDisiMod.toUpperCase();
+    } else {
+      const ashiHan = han.filter(ashiMi);
+      const gruplar = {
+        dis_ic: ashiHan.filter(r => disHast(r[X.AX]) && icHast(r[X.AZ])),
+        dis_dis: ashiHan.filter(r => disHast(r[X.AX]) && disHast(r[X.AZ])),
+        olay_dis: statRecords.filter(r => ashiMi(r) && disHast(r[X.AW]))
+      };
+      if (!gruplar[digerIlDisiMod]) digerIlDisiMod = "dis_ic";
+      if (digerIlDisiMod === "olay_dis") {
+        aktifCols = ["J", "P", "E", "AW", "BC", "BG"];
+        aktifHead = ["Tarih", "KKM Protokol", "Ekip No", "Nakledilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+      }
+      filtreHtml = '<div class="subtabs" id="digerIlDisiFiltre">' + DIGER_IL_DISI_SECENEK.map(s =>
+        '<button type="button" class="stab' + (s.id === digerIlDisiMod ? " active" : "") + '" data-diger-ildisi="' + s.id + '">' +
+        esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
+      ).join("") + '</div>';
+      list = gruplar[digerIlDisiMod] || gruplar.dis_ic;
+      dosyaEk = "_" + digerIlDisiMod.toUpperCase();
     }
-    filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
-      '<button type="button" class="stab' + (s.id === ilDisiMod ? " active" : "") + '" data-ildisi="' + s.id + '">' +
-      esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
-    ).join("") + '</div>';
-    list = gruplar[ilDisiMod] || gruplar.ashi;
-    dosyaEk = "_" + ilDisiMod.toUpperCase();
   }
   const cols = [], heads = [], eksik = [];
   aktifCols.forEach((k, idx) => {
@@ -2135,8 +2156,10 @@ $("#aylikTabs").addEventListener("click", ev => {
   aylikSel = +b.dataset.i; renderAylik();
 });
 $("#aylikBody").addEventListener("click", ev => {
-  const b = ev.target.closest("button[data-ildisi]"); if (!b) return;
-  ilDisiMod = b.dataset.ildisi; renderAylik();
+  const b1 = ev.target.closest("button[data-ildisi]");
+  if (b1) { ilDisiMod = b1.dataset.ildisi; renderAylik(); return; }
+  const b2 = ev.target.closest("button[data-diger-ildisi]");
+  if (b2) { digerIlDisiMod = b2.dataset.digerIldisi; renderAylik(); }
 });
 
 
