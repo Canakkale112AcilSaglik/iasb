@@ -4,10 +4,23 @@
   const SAYFALAR={
     index:['index.html','🏠 Ana Sayfa','Dashboard'],
     ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
-    bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     bildirim:['bildirim.html','🔔 Bildirim','Bildirim'],
+    bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     asos:['asos.html','📊 ASOS','ASOS'],
+    ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
+    kalite:['kalite.html','✅ Kalite','Kalite'],
+    skkm:['skkm.html','🚨 SKKM','SKKM'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
+  };
+  // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
+  // (Bu yalnızca arayüz denetimidir; veri güvenliği Supabase RLS politikalarıyla sağlanır.)
+  const BK=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
+  const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
+  const YETKI={
+    asos:p=>p.rol==='admin',
+    ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
+    kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
+    skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ')
   };
   const ALT='Çanakkale İASB © 2026 • Agonya V2.5';
   const AMB='<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg>';
@@ -37,6 +50,7 @@
 .ort-menu a{padding:12px 16px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none}
 .ort-menu a:hover{color:#1e293b}
 .ort-menu a.on{color:#1e2f4f;border-bottom-color:#1e2f4f}
+.ort-menu a.hide{display:none}
 .ort-alt{text-align:center;padding:14px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;background:#fff}
 .ort-giris{border-top:1px solid #f1f5f9;margin-top:8px;padding-top:12px;text-align:center;font-size:11px;color:#94a3b8}
 @media(max-width:700px){.ort-ust h1{font-size:17px}#clk{width:100%;border:0}.ort-menu .ort-ic{flex-wrap:wrap;gap:0;padding:0 8px}.ort-menu a{padding:10px 8px;font-size:12.5px}}
@@ -88,7 +102,7 @@ dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
-<div class="ort-menu"><div class="ort-ic">${Object.entries(SAYFALAR).map(([k,s])=>`<a href="${s[0]}"${k===aktif?' class="on" aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`).join('')}</div></div>`;
+<div class="ort-menu"><div class="ort-ic">${Object.entries(SAYFALAR).map(([k,s])=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`).join('')}</div></div>`;
 
   document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT);
   document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT));
@@ -119,6 +133,8 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
   window.ortakKullanici=p=>{
     const ortak=!!p.ortak||p.rol==='skkm';
     if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
+    document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
+    if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
     const ek=p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
     try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
     $('who').textContent='👤 '+p.adsoyad+(ek?' ('+ek+')':'');
