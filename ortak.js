@@ -22,7 +22,7 @@
     kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
     skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ')
   };
-  const ALT='Çanakkale İASB © 2026 • Agonya V2.5';
+  const ALT='Çanakkale İASB © 2026 • Agonya V2.6';
   const AMB='<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg>';
   const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
   const $=id=>document.getElementById(id);
