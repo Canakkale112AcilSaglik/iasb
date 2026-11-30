@@ -58,6 +58,18 @@
   .kf-zero{color:#c9490f;font-weight:600}
   .kf-pos{color:#146c3a;font-weight:700}
   .kf-tag{display:inline-block;font-size:10px;font-weight:700;background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle}
+  .sor-slicer{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;padding:8px 10px;background:#f8fafd;border:1px solid var(--line);border-radius:10px}
+  .sor-ek-btn{border:1px solid #c5d1e6;background:#fff;color:#12233f;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .sor-ek-btn:hover{border-color:var(--acc);background:#eef4ff}
+  .sor-ek-btn.active{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border-color:transparent}
+  .sor-ek-btn .c{opacity:.75;font-weight:500;margin-left:3px;font-size:11px}
+  .sor-piv td.piv-grp{font-weight:700;color:#12233f;background:#f8fbff;vertical-align:top}
+  .sor-piv td.piv-form{font-weight:600;color:#1e3a5f;white-space:normal;min-width:220px;max-width:340px;vertical-align:top}
+  .sor-piv td.piv-soru{white-space:normal;min-width:220px;max-width:420px}
+  .sor-piv tr.piv-ek-sep td{border-top:2px solid #cbd5e1}
+  .sor-cevap-bad{display:inline-block;background:#fdecec;color:#b42318;border:1px solid #f5c2c0;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11.5px}
+  .sor-cevap-warn{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px solid #f0d9a0;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11.5px}
+  .sor-cevap-neu{display:inline-block;background:#eef2f8;color:#33415a;border:1px solid #d4dde9;border-radius:6px;padding:1px 7px;font-weight:600;font-size:11.5px}
 
   #status{margin:8px 2px;color:var(--mut);font-size:12.5px}
   #status.err{color:var(--warn)}
@@ -496,20 +508,12 @@
   <!-- ==================== KALİTE ==================== -->
   <div id="wrapKalite" style="display:none">
     <div class="main-tabs" id="kaliteTabs">
-      <button type="button" class="mtab mtab-kontrol active" id="kTabKontrol" data-ktab="kontrol">Kontrol</button>
-      <button type="button" class="mtab" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
+      <button type="button" class="mtab active" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
       <button type="button" class="mtab" id="kTabSorunlu" data-ktab="sorunlu">Sorunlu Formlar</button>
       <button type="button" class="danger" id="btnKalTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Kalite bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
     </div>
 
-    <div id="viewKaliteKontrol">
-      <section class="panel-box">
-        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite — Kontrol</h3></div>
-        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite kontrol ekranı hazırlanıyor.</div>
-      </section>
-    </div>
-
-    <div id="viewKaliteFormGiris" style="display:none">
+    <div id="viewKaliteFormGiris">
       <div class="upl-row">
         <div id="kalDrop" class="kal-drop">
           <strong>Kontrol Formları Excel dosyasını buraya bırak ya da tıkla</strong>
@@ -534,14 +538,21 @@
       <div class="upl-row">
         <div id="sorDrop" class="kal-drop">
           <strong>Sorunlu Formlar Excel dosyasını buraya bırak ya da tıkla</strong>
-          <span>.xlsx dosyası okunur. Sütunlar başlık adına göre taranır. Kişisel veriler internete gönderilmez.</span>
-          <span>Kontrol kuralları daha sonra eklenecektir.</span>
+          <span>.xlsx dosyası – “SORUNLUFORMLAR” sayfası okunur (yoksa ilk sayfa). Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <span><b>Ekip → Form → Soru → Cevap</b> hiyerarşisinde pivot analiz oluşturulur.</span>
           <input id="sorFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
         </div>
         <div id="sorWarn" class="kal-warn"></div>
       </div>
       <div id="sorStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
       <div id="sorSummary" style="display:none"></div>
+      <section id="sorPivotSec" class="panel-box" style="display:none">
+        <div class="d-head">
+          <h3 class="sec" style="font-size:15px;margin:0">⚠️ Sorunlu Formlar — Ekip Bazlı Analiz (Pivot)</h3>
+          <span class="note" id="sorStats"></span>
+        </div>
+        <div id="sorBody"></div>
+      </section>
     </div>
   </div>
 
@@ -3072,8 +3083,8 @@ applyTabVisibility();
   let saved = "kontrol";
   try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
   switchMainTab(saved);
-  let kSaved = "kontrol";
-  try { kSaved = localStorage.getItem("asos_kalite_tab") || "kontrol"; } catch (e) {}
+  let kSaved = "form_giris";
+  try { kSaved = localStorage.getItem("asos_kalite_tab") || "form_giris"; } catch (e) {}
   switchKaliteTab(kSaved);
   let ustMod = "rehber";
   try { ustMod = localStorage.getItem("asos_ust_mod") || "rehber"; } catch (e) {}
@@ -3426,7 +3437,7 @@ const KAL_FIELDS = {
   plaka: "Plaka"
 };
 
-let kalRecords = [], kalFileName = "", kalActiveTab = "kontrol";
+let kalRecords = [], kalFileName = "", kalActiveTab = "form_giris";
 let kfMod = "evet_hayir", kfYon = "form_satir", kfSearch = "", kfOnlyMissing = false, kfShowKuvoz = true;
 
 const normForm = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
@@ -3706,14 +3717,53 @@ function resetKaliteData(silent) {
   renderKalFormGiris();
 }
 
-/* ==================== KALİTE: SORUNLU FORMLAR (EXCEL YÜKLEME — KURALSIZ) ==================== */
-let sorRecords = [], sorHeaders = [], sorFileName = "", sorSheetName = "";
+/* ==================== KALİTE: SORUNLU FORMLAR (VERİ OKUMA & PİVOT ANALİZ) ==================== */
+const SOR_FIELDS = {
+  soru: "Soru",
+  cevap: "Cevap",
+  tarih: "Tarih",
+  form: "Form",
+  birim: "Birim",
+  ekip: "Ekip",
+  il: "Il"
+};
+let sorRecords = [], sorFileName = "", sorSheetName = "";
+let sorSelEkip = "", sorSelForm = "", sorSelTarih = "", sorSearch = "";
 
 const setSorStatus = (t, err) => {
   const s = $("#sorStatus");
   s.textContent = t;
   s.style.color = err ? "var(--warn)" : "var(--mut)";
 };
+const sorGunStr = s => {
+  const m = String(s ?? "").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  return m ? m[1].padStart(2, "0") + "." + m[2].padStart(2, "0") + "." + m[3] : "";
+};
+
+function mapSorHeaders(rows) {
+  const keys = Object.keys(SOR_FIELDS);
+  let best = { hdrRow: 0, hits: -1, pos: {} };
+  for (let R = 0; R < Math.min(rows.length, 10); R++) {
+    const row = rows[R]; if (!row) continue;
+    const pos = {};
+    for (let c = 0; c < row.length; c++) {
+      const t = cellText(row[c]); if (!t) continue;
+      (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
+    }
+    const hits = keys.filter(k => pos[hkey(SOR_FIELDS[k])]).length;
+    if (hits > best.hits) best = { hdrRow: R, hits, pos };
+  }
+  const idx = {}, found = [], missing = [];
+  keys.forEach(k => {
+    let cols = best.pos[hkey(SOR_FIELDS[k])];
+    if (!cols && k === "ekip") cols = best.pos[hkey("Ekip Kodu")] || best.pos[hkey("Ekip No")];
+    if (!cols && k === "form") cols = best.pos[hkey("Form Tipi")] || best.pos[hkey("Form Adı")];
+    if (!cols && k === "il") cols = best.pos[hkey("İl")];
+    if (!cols) { idx[k] = -1; missing.push(SOR_FIELDS[k]); }
+    else { idx[k] = cols[0]; found.push(SOR_FIELDS[k]); }
+  });
+  return { hdrRow: best.hdrRow, idx, found, missing };
+}
 
 async function handleSorFile(file) {
   try {
@@ -3722,39 +3772,76 @@ async function handleSorFile(file) {
     await tick();
     const data = new Uint8Array(await file.arrayBuffer());
     const names = XLSX.read(data, { type: "array", bookSheets: true }).SheetNames;
-    const sheetName = names[0];
+    const sheetName = names.find(n => hkey(n) === hkey("SORUNLUFORMLAR")) || names[0];
     const wb = XLSX.read(data, { type: "array", sheets: sheetName, dense: true, cellNF: true });
     const ws = wb.Sheets[sheetName];
     const rows = ws["!data"] || ws;
     if (!Array.isArray(rows) || rows.length < 2) throw new Error("Sayfada veri bulunamadı.");
 
-    let hdrRow = 0;
-    for (let R = 0; R < Math.min(rows.length, 10); R++) {
-      const row = rows[R];
-      if (row && row.some(c => cellText(c).trim() !== "")) { hdrRow = R; break; }
-    }
-    const hdr = (rows[hdrRow] || []).map((c, i) => ({ ad: cellText(c).replace(/\s+/g, " ").trim(), c: i })).filter(x => x.ad !== "");
-    sorHeaders = hdr;
+    const map = mapSorHeaders(rows);
+    const kritikEksik = map.idx.ekip < 0 || map.idx.form < 0 || map.idx.soru < 0 || map.idx.cevap < 0;
+    const wEl = $("#sorWarn");
+    wEl.style.display = "block";
+    wEl.className = "kal-warn" + (kritikEksik ? "" : " ok");
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun doğrulama:</b> " + map.found.length + "/" + Object.keys(SOR_FIELDS).length + " başlık bulundu." +
+      (map.missing.length ? "<br><b>Bulunamayan başlıklar:</b> " + map.missing.map(esc).join(", ") + "." : " Tüm başlıklar hazır.");
+    if (kritikEksik) throw new Error("“Ekip”, “Form”, “Soru” ve “Cevap” sütunları bulunamadı.");
+
     sorRecords = [];
-    for (let R = hdrRow + 1; R < rows.length; R++) {
+    for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
-      const vals = hdr.map(h => cellText(row[h.c]).trim());
-      if (vals.every(v => v === "")) continue;
-      sorRecords.push({ _row: R + 1, vals });
+      const ekip = cellText(row[map.idx.ekip]).trim();
+      const form = cellText(row[map.idx.form]).replace(/\s+/g, " ").trim();
+      const soru = cellText(row[map.idx.soru]).replace(/\s+/g, " ").trim();
+      const cevap = cellText(row[map.idx.cevap]).replace(/\s+/g, " ").trim();
+      if (!ekip && !form && !soru) continue;
+      const tarih = map.idx.tarih >= 0 ? cellText(row[map.idx.tarih]).trim() : "";
+      const birim = map.idx.birim >= 0 ? cellText(row[map.idx.birim]).replace(/\s+/g, " ").trim() : "";
+      sorRecords.push({
+        _row: R + 1,
+        ekip,
+        ekipK: normEkip(ekip),
+        form,
+        formK: normForm(form),
+        soru,
+        soruK: normForm(soru),
+        cevap,
+        cevapK: normForm(cevap),
+        tarih,
+        gun: sorGunStr(tarih),
+        birim
+      });
     }
     sorFileName = file.name;
     sorSheetName = sheetName;
+    sorSelEkip = ""; sorSelForm = ""; sorSelTarih = ""; sorSearch = "";
     $("#sorDrop").classList.add("compact");
-    const wEl = $("#sorWarn");
-    wEl.style.display = "block";
-    wEl.className = "kal-warn ok";
-    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + hdr.length + " · <b>Satır sayısı:</b> " + sorRecords.length.toLocaleString("tr-TR") +
-      (names.length > 1 ? "<br><span class='note'>Dosyadaki sayfalar: " + names.map(esc).join(", ") + "</span>" : "");
-    setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + " · " + sheetName + ").");
+    setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " sorunlu kayıt okundu (" + file.name + " · " + sheetName + ").");
     renderSorSummary();
+    renderSorPivot();
   } catch (e) {
     setSorStatus("Dosya okunamadı: " + e.message, true);
   }
+}
+
+function buildSorPivotRows(list) {
+  const map = new Map();
+  for (const r of list) {
+    const key = r.ekipK + "" + r.formK + "" + r.soruK + "" + r.cevapK;
+    let item = map.get(key);
+    if (!item) {
+      item = { ekip: r.ekip, form: r.form, soru: r.soru, cevap: r.cevap, birim: r.birim, adet: 0, gunler: new Set() };
+      map.set(key, item);
+    }
+    item.adet++;
+    if (r.gun) item.gunler.add(r.gun);
+  }
+  return [...map.values()].sort((a, b) =>
+    a.ekip.localeCompare(b.ekip, "tr", { numeric: true }) ||
+    a.form.localeCompare(b.form, "tr") ||
+    a.soru.localeCompare(b.soru, "tr", { numeric: true }) ||
+    a.cevap.localeCompare(b.cevap, "tr", { numeric: true })
+  );
 }
 
 function renderSorSummary() {
@@ -3764,26 +3851,156 @@ function renderSorSummary() {
     box.innerHTML = "";
     return;
   }
+  const uniqEkip = new Set(sorRecords.map(r => r.ekipK).filter(Boolean)).size;
+  const uniqForm = new Set(sorRecords.map(r => r.formK).filter(Boolean)).size;
+  const pivAll = buildSorPivotRows(sorRecords);
+  const gunler = [...new Set(sorRecords.map(r => r.gun).filter(Boolean))].sort(cmp);
+  const tarihAralik = gunler.length ? (gunler.length === 1 ? gunler[0] : gunler[0] + " – " + gunler[gunler.length - 1]) : "—";
+
   box.style.display = "block";
   box.innerHTML =
     '<section class="panel-box">' +
-      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Yüklenen Sorunlu Formlar Dosyası</h3>' +
+      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Yüklenen Sorunlu Formlar Özeti</h3>' +
       '<span class="note">' + esc(sorFileName) + ' · ' + esc(sorSheetName) + '</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
         '<div class="card"><div class="t">Toplam Kayıt Satırı</div><div class="n" style="color:var(--acc)">' + sorRecords.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card"><div class="t">Algılanan Sütun Sayısı</div><div class="n" style="color:#12233f">' + sorHeaders.length + '</div></div>' +
+        '<div class="card bad"><div class="t">Sorunlu Formu Olan Ekip</div><div class="n">' + uniqEkip + '</div></div>' +
+        '<div class="card"><div class="t">Benzersiz Sorun Satırı (Pivot)</div><div class="n" style="color:#12233f">' + pivAll.length.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card"><div class="t">Farklı Form Tipi</div><div class="n" style="color:#12233f">' + uniqForm + '</div></div>' +
+        '<div class="card"><div class="t">Tarih Aralığı</div><div class="n" style="font-size:13px;color:#12233f">' + esc(tarihAralik) + '</div></div>' +
       '</div>' +
-      '<div class="note" style="margin-top:10px"><b>Algılanan başlıklar:</b> ' + sorHeaders.map(h => esc(h.ad)).join(", ") + '</div>' +
-      '<div class="dil-note" style="margin-top:10px;background:#eef4ff;border-color:#c5d6f2;color:#12233f">Dosya başarıyla belleğe alındı. Sorunlu formlar kontrol kuralları eklendiğinde sonuçlar burada listelenecektir.</div>' +
     '</section>';
 }
 
+function sorCevapBadge(c) {
+  const u = tr(String(c ?? "").trim());
+  if (u === "YOK" || u === "HAYIR" || u === "ARIZALI" || u === "HASARLI" || u === "BOZUK") {
+    return '<span class="sor-cevap-bad">' + esc(c) + '</span>';
+  }
+  if (u.includes("YETERSİZ") || u.includes("EKSİK") || u.includes("KIRIK")) {
+    return '<span class="sor-cevap-warn">' + esc(c) + '</span>';
+  }
+  return '<span class="sor-cevap-neu">' + esc(c) + '</span>';
+}
+
+function renderSorPivot() {
+  const sec = $("#sorPivotSec");
+  const body = $("#sorBody");
+  $("#sorStats").textContent = "";
+  if (!sorRecords.length) {
+    sec.style.display = "none";
+    body.innerHTML = "";
+    return;
+  }
+  sec.style.display = "block";
+
+  /* Tarih ve Form listeleri tüm veriden */
+  const gunler = [...new Set(sorRecords.map(r => r.gun).filter(Boolean))].sort(cmp);
+  const formlar = [...new Set(sorRecords.map(r => r.form).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+
+  /* Ekip dilimleyici (slicer) sayıları: tarih ve form filtresi uygulandıktan sonra */
+  const baseForSlicer = sorRecords.filter(r =>
+    (!sorSelTarih || r.gun === sorSelTarih) &&
+    (!sorSelForm || r.form === sorSelForm)
+  );
+  const pivForSlicer = buildSorPivotRows(baseForSlicer);
+  const ekipCounts = new Map();
+  pivForSlicer.forEach(p => ekipCounts.set(p.ekip, (ekipCounts.get(p.ekip) || 0) + 1));
+  const ekipler = [...ekipCounts.keys()].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+  if (sorSelEkip && !ekipCounts.has(sorSelEkip)) sorSelEkip = "";
+
+  const q = tr(sorSearch.trim());
+  const filteredRaw = baseForSlicer.filter(r => {
+    if (sorSelEkip && r.ekip !== sorSelEkip) return false;
+    if (q && !tr([r.ekip, r.birim, r.form, r.soru, r.cevap, r.gun].join(" ")).includes(q)) return false;
+    return true;
+  });
+  const pivRows = buildSorPivotRows(filteredRaw);
+
+  $("#sorStats").textContent = pivRows.length.toLocaleString("tr-TR") + " benzersiz sorun (" + filteredRaw.length.toLocaleString("tr-TR") + " ham kayıt" + (sorSelEkip ? " · Ekip " + sorSelEkip : " · " + new Set(pivRows.map(p => p.ekip)).size + " ekip") + ")";
+
+  const slicerHtml = '<div class="sor-slicer" id="sorSlicer">' +
+    '<button type="button" class="sor-ek-btn' + (sorSelEkip === "" ? " active" : "") + '" data-sorek="">Tümü<span class="c">(' + pivForSlicer.length + ')</span></button>' +
+    ekipler.map(ek =>
+      '<button type="button" class="sor-ek-btn' + (sorSelEkip === ek ? " active" : "") + '" data-sorek="' + esc(ek) + '" title="' + esc(ekipIst(ek, ek)) + '">' +
+      esc(ek) + '<span class="c">(' + ekipCounts.get(ek) + ')</span></button>'
+    ).join("") + '</div>';
+
+  const LIM = 1500;
+  let tableHtml = "";
+  const aoa = [["Ekip", "Form", "Soru", "Cevap", "Tekrar"]];
+  pivRows.forEach(p => aoa.push([p.ekip, p.form, p.soru, p.cevap, p.adet]));
+
+  if (!pivRows.length) {
+    tableHtml = '<div class="empty">Seçili filtrelere uyan sorunlu kayıt yok ✓</div>';
+  } else {
+    let prevEkip = null, prevForm = null;
+    const trs = pivRows.slice(0, LIM).map((p, idx) => {
+      const yeniEkip = p.ekip !== prevEkip;
+      const yeniForm = yeniEkip || p.form !== prevForm;
+      prevEkip = p.ekip;
+      prevForm = p.form;
+      const sepCls = (yeniEkip && idx > 0) ? ' class="piv-ek-sep"' : "";
+      return "<tr" + sepCls + ">" +
+        '<td class="piv-grp">' + (yeniEkip ? esc(p.ekip) : "") + "</td>" +
+        '<td class="piv-form">' + (yeniForm ? esc(p.form) : "") + "</td>" +
+        '<td class="piv-soru">' + esc(p.soru) + "</td>" +
+        '<td>' + sorCevapBadge(p.cevap) + "</td>" +
+        '<td style="text-align:right" title="' + esc([...p.gunler].sort(cmp).join(", ")) + '">' + p.adet + "</td>" +
+      "</tr>";
+    }).join("");
+    tableHtml = '<div class="tw"><table class="sor-piv"><thead><tr>' +
+      '<th>Ekip</th><th>Form</th><th>Soru</th><th>Cevap</th><th style="text-align:right">Tekrar</th>' +
+      '</tr></thead><tbody>' + trs + '</tbody></table></div>' +
+      (pivRows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' satır gösteriliyor; Kopyala ve Excel’e aktar tüm ' + pivRows.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
+  }
+
+  body.innerHTML =
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">İstasyon bazlı sorunlu formlara ulaşmak için aşağıdan <b>ekip koduna</b> tıklayın. Yalnızca sorunlu formu olan ekip kodları görüntülenir. Aynı <b>Ekip + Form + Soru + Cevap</b> kayıtları pivot olarak gruplanır ve tekrar sayısı sağda gösterilir.</div>' +
+    slicerHtml +
+    '<div class="bar">' +
+      '<select id="sorSelForm" style="max-width:300px"><option value="">Tüm Formlar (' + formlar.length + ')</option>' +
+        formlar.map(f => '<option value="' + esc(f) + '"' + (f === sorSelForm ? " selected" : "") + '>' + esc(f) + '</option>').join("") + '</select>' +
+      (gunler.length > 1 ? '<select id="sorSelTarih"><option value="">Tüm Tarihler (' + gunler.length + ' gün)</option>' +
+        gunler.map(g => '<option value="' + esc(g) + '"' + (g === sorSelTarih ? " selected" : "") + '>' + esc(g) + '</option>').join("") + '</select>' : '') +
+      '<input id="sorSearchInp" type="search" value="' + esc(sorSearch) + '" placeholder="Ekip, form, soru veya cevap ara…" style="min-width:230px">' +
+      '<button type="button" class="okbtn" id="btnSorCopy" style="margin-left:auto">Kopyala</button>' +
+      '<button type="button" id="btnSorXlsx">Excel’e aktar</button>' +
+      '<span class="note" id="sorMsg"></span>' +
+    '</div>' +
+    tableHtml;
+
+  body.querySelector("#sorSelForm").addEventListener("change", ev => { sorSelForm = ev.target.value; renderSorPivot(); });
+  const tSel = body.querySelector("#sorSelTarih");
+  if (tSel) tSel.addEventListener("change", ev => { sorSelTarih = ev.target.value; renderSorPivot(); });
+  body.querySelector("#sorSearchInp").addEventListener("input", ev => {
+    sorSearch = ev.target.value;
+    const pos = ev.target.selectionStart;
+    renderSorPivot();
+    const inp = $("#sorSearchInp");
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+  });
+  body.querySelector("#btnSorCopy").onclick = () => { if (aoa.length > 1) kopyalaAoa(aoa, $("#sorMsg")); };
+  body.querySelector("#btnSorXlsx").onclick = () => {
+    if (aoa.length > 1) excelAoa(aoa, "SORUNLU_FORMLAR" + (sorSelEkip ? "_" + sorSelEkip : "_TUMU"), "ANALİZ");
+  };
+}
+
+$("#sorBody").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-sorek]");
+  if (!b) return;
+  sorSelEkip = b.dataset.sorek;
+  renderSorPivot();
+});
+
 function resetSorunluData(silent) {
-  sorRecords = []; sorHeaders = []; sorFileName = ""; sorSheetName = "";
+  sorRecords = []; sorFileName = ""; sorSheetName = "";
+  sorSelEkip = ""; sorSelForm = ""; sorSelTarih = ""; sorSearch = "";
   $("#sorDrop").classList.remove("compact");
   $("#sorFile").value = "";
   $("#sorWarn").style.display = "none"; $("#sorWarn").innerHTML = "";
   $("#sorSummary").style.display = "none"; $("#sorSummary").innerHTML = "";
+  $("#sorPivotSec").style.display = "none"; $("#sorBody").innerHTML = "";
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
 }
 
@@ -3824,12 +4041,11 @@ $("#btnKalTemizle").addEventListener("click", () => {
 });
 
 const KALITE_TABS = {
-  kontrol: ["#kTabKontrol", "#viewKaliteKontrol"],
   form_giris: ["#kTabFormGiris", "#viewKaliteFormGiris"],
   sorunlu: ["#kTabSorunlu", "#viewKaliteSorunlu"]
 };
 function switchKaliteTab(tabName) {
-  if (!KALITE_TABS[tabName]) tabName = "kontrol";
+  if (!KALITE_TABS[tabName]) tabName = "form_giris";
   kalActiveTab = tabName;
   Object.entries(KALITE_TABS).forEach(([k, [btn, view]]) => {
     $(btn).classList.toggle("active", k === tabName);
@@ -3837,6 +4053,7 @@ function switchKaliteTab(tabName) {
   });
   try { localStorage.setItem("asos_kalite_tab", tabName); } catch (e) {}
   if (tabName === "form_giris") renderKalFormGiris();
+  if (tabName === "sorunlu") renderSorPivot();
 }
 
 $("#kaliteTabs").addEventListener("click", ev => {
