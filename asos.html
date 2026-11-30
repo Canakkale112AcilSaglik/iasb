@@ -38,6 +38,26 @@
   #drop.over{border-color:var(--acc);background:#eef4ff}
   #drop strong{font-size:15px}
   #drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  .kal-drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s;flex:1 1 380px;min-width:0}
+  .kal-drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  .kal-drop.compact strong{font-size:13.5px}
+  .kal-drop.compact span{margin-top:0;font-size:12px}
+  .kal-drop.over{border-color:var(--acc);background:#eef4ff}
+  .kal-drop strong{font-size:15px}
+  .kal-drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  .kal-warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto;background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;display:none;font-size:12px}
+  .kal-warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+  .kf-tbl th.sticky-col,.kf-tbl td.sticky-col{position:sticky;left:0;z-index:2;background:#fff;border-right:2px solid #cbd5e1}
+  .kf-tbl thead th.sticky-col{z-index:4;background:#e6edf9}
+  .kf-tbl tr.kf-sum td{background:#eef4ff;font-weight:700}
+  .kf-tbl tr.kf-sum td.sticky-col{background:#eef4ff}
+  .kf-tbl tr.kf-kuvoz td{background:#faf8ff}
+  .kf-tbl tr.kf-kuvoz td.sticky-col{background:#faf8ff}
+  .kf-evet{display:inline-block;background:#e6f6ec;color:#146c3a;border:1px solid #b5e2c6;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11.5px}
+  .kf-hayir{display:inline-block;background:#fdecec;color:#b42318;border:1px solid #f5c2c0;border-radius:6px;padding:1px 7px;font-weight:600;font-size:11.5px}
+  .kf-zero{color:#c9490f;font-weight:600}
+  .kf-pos{color:#146c3a;font-weight:700}
+  .kf-tag{display:inline-block;font-size:10px;font-weight:700;background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle}
 
   #status{margin:8px 2px;color:var(--mut);font-size:12.5px}
   #status.err{color:var(--warn)}
@@ -479,23 +499,37 @@
       <button type="button" class="mtab mtab-kontrol active" id="kTabKontrol" data-ktab="kontrol">Kontrol</button>
       <button type="button" class="mtab" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
       <button type="button" class="mtab" id="kTabSorunlu" data-ktab="sorunlu">Sorunlu Formlar</button>
+      <button type="button" class="danger" id="btnKalTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Kalite bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
     </div>
+
     <div id="viewKaliteKontrol">
-      <section class="panel-box">
-        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite — Kontrol</h3></div>
-        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite kontrol ekranı hazırlanıyor.</div>
-      </section>
+      <div class="upl-row">
+        <div id="kalDrop" class="kal-drop">
+          <strong>Kontrol Formları Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xlsx dosyası – “FORMLAR” sayfası okunur (yoksa ilk sayfa). Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <span><b>Ekip Kodu</b> ve <b>Form Tipi</b> sütunları kullanılarak ekip bazlı form giriş takibi yapılır.</span>
+          <input id="kalFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+        </div>
+        <div id="kalWarn" class="kal-warn"></div>
+      </div>
+      <div id="kalStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+      <div id="kalKontrolSummary" style="display:none"></div>
     </div>
+
     <div id="viewKaliteFormGiris" style="display:none">
       <section class="panel-box">
-        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📝 Kontrol Form Giriş</h3></div>
-        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kontrol form giriş ekranı hazırlanıyor.</div>
+        <div class="d-head">
+          <h3 class="sec" style="font-size:15px;margin:0">📝 Kontrol Form Giriş — Ekip Bazlı Takip Raporu</h3>
+          <span class="note" id="kfStats"></span>
+        </div>
+        <div id="kfBody"></div>
       </section>
     </div>
+
     <div id="viewKaliteSorunlu" style="display:none">
       <section class="panel-box">
         <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Sorunlu Formlar</h3></div>
-        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Sorunlu formlar listesi hazırlanıyor.</div>
+        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Sorunlu formlar bölümü hazırlanıyor.</div>
       </section>
     </div>
   </div>
@@ -3343,6 +3377,340 @@ $("#topModes").addEventListener("click", ev => {
   switchTopMode(b.dataset.mod);
 });
 
+/* ==================== KALİTE: KONTROL FORMLARI YÜKLEME & RAPOR ==================== */
+const KAL_TEMEL_FORMLAR = [
+  "AMBULANS BAKIM FORMU",
+  "AMBULANS BAKIM FORMU B BÖLÜMÜ SARF MALZEMELER",
+  "AMBULANSLARDA BULUNDURULACAK ASGARİ İLAÇ VE SERUMLAR TAKİP FORMU",
+  "AMBULANSTA BULUNDURULACAK ASGARİ TIBBİ CİHAZ, ARAÇ- GEREÇ VE MALZEME TAKİP FORMU",
+  "GÜNLÜK ÇEVRİM FORMU",
+  "NARKOTİK İLAÇ TAKİP FORMU",
+  "İSTASYON ISI-NEM KONTROL ÇİZELGESİ",
+  "OKSİJEN SİSTEMİ NÖBET TESLİM KONTROL FORMU PORTATİF OKSİJEN TÜPÜ /TÜPLERİ",
+  "OKSİJEN SİSTEMİ NÖBET TESLİM KONTROL FORMU SAĞ TARAF SABİT OKSİJEN TÜPÜ",
+  "OKSİJEN SİSTEMİ NÖBET TESLİM KONTROL FORMU SOL TARAF OKSİJEN TÜPÜ",
+  "OKSİJEN SİSTEMİ NÖBET TESLİM KONTROL FORMU VENTİLATÖR OKSİJEN TÜPÜ",
+  "VAKA SONRASI AMBULANS VE MALZEME - TEMİZLİK KONTROL FORMU"
+];
+const KAL_KUVOZ_FORMLAR = [
+  "TRANSPORT KÜVÖZ GÜNLÜK BAKIM FORMU",
+  "TRANSPORT KÜVÖZ ISI TAKİP ÇİZELGESİ FORMU"
+];
+const KAL_DEF_EKIPLER = [
+  "1701","1702","1703","1704","1705","1707","1708","1709",
+  "1720","1721","1722","1723","1730","1731",
+  "1740","1741","1742","1743","1744","1751",
+  "1760","1761","1762","1770","1771",
+  "1780","1781","1782","1790","1791","1792",
+  "17111","17120","17121","17130","17131","17132","1710"
+];
+const KAL_FIELDS = {
+  tarih: "Tarih",
+  ekip: "Ekip Kodu",
+  form: "Form Tipi",
+  birim: "ÇKYS Birim Adı",
+  plaka: "Plaka"
+};
+
+let kalRecords = [], kalFileName = "", kalActiveTab = "kontrol";
+let kfMod = "evet_hayir", kfYon = "form_satir", kfSearch = "", kfOnlyMissing = false, kfShowKuvoz = true;
+
+const normForm = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
+const normEkip = s => tr(String(s ?? "").trim());
+const setKalStatus = (t, err) => {
+  const s = $("#kalStatus");
+  s.textContent = t;
+  s.style.color = err ? "var(--warn)" : "var(--mut)";
+};
+
+function mapKalHeaders(rows) {
+  const keys = Object.keys(KAL_FIELDS);
+  let best = { hdrRow: 0, hits: -1, pos: {} };
+  for (let R = 0; R < Math.min(rows.length, 10); R++) {
+    const row = rows[R]; if (!row) continue;
+    const pos = {};
+    for (let c = 0; c < row.length; c++) {
+      const t = cellText(row[c]); if (!t) continue;
+      (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
+    }
+    const hits = keys.filter(k => pos[hkey(KAL_FIELDS[k])]).length;
+    if (hits > best.hits) best = { hdrRow: R, hits, pos };
+  }
+  const idx = {}, found = [], missing = [];
+  keys.forEach(k => {
+    const cols = best.pos[hkey(KAL_FIELDS[k])];
+    if (!cols) { idx[k] = -1; missing.push(KAL_FIELDS[k]); }
+    else { idx[k] = cols[0]; found.push(KAL_FIELDS[k]); }
+  });
+  return { hdrRow: best.hdrRow, idx, found, missing };
+}
+
+async function handleKalFile(file) {
+  try {
+    $("#kalWarn").style.display = "none";
+    setKalStatus("Dosya okunuyor…");
+    await tick();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const names = XLSX.read(data, { type: "array", bookSheets: true }).SheetNames;
+    const sheetName = names.find(n => tr(n.trim()) === "FORMLAR") || names[0];
+    const wb = XLSX.read(data, { type: "array", sheets: sheetName, dense: true, cellNF: true });
+    const ws = wb.Sheets[sheetName];
+    const rows = ws["!data"] || ws;
+    if (!Array.isArray(rows) || rows.length < 2) throw new Error("Sayfada veri bulunamadı.");
+
+    const map = mapKalHeaders(rows);
+    const wEl = $("#kalWarn");
+    wEl.style.display = "block";
+    const kritikEksik = map.idx.ekip < 0 || map.idx.form < 0;
+    wEl.className = "kal-warn" + (kritikEksik ? "" : " ok");
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun doğrulama:</b> " + map.found.length + "/" + Object.keys(KAL_FIELDS).length + " başlık bulundu." +
+      (map.missing.length ? "<br><b>Bulunamayan başlıklar:</b> " + map.missing.map(esc).join(", ") + "." : " Tüm başlıklar hazır.");
+    if (kritikEksik) throw new Error("“Ekip Kodu” ve “Form Tipi” sütunları bulunamadı.");
+
+    kalRecords = [];
+    for (let R = map.hdrRow + 1; R < rows.length; R++) {
+      const row = rows[R]; if (!row) continue;
+      const ekip = cellText(row[map.idx.ekip]).trim();
+      const form = cellText(row[map.idx.form]).replace(/\s+/g, " ").trim();
+      if (!ekip && !form) continue;
+      kalRecords.push({
+        _row: R + 1,
+        tarih: map.idx.tarih >= 0 ? cellText(row[map.idx.tarih]).trim() : "",
+        ekip,
+        ekipK: normEkip(ekip),
+        form,
+        formK: normForm(form),
+        birim: map.idx.birim >= 0 ? cellText(row[map.idx.birim]).trim() : "",
+        plaka: map.idx.plaka >= 0 ? cellText(row[map.idx.plaka]).trim() : ""
+      });
+    }
+    kalFileName = file.name;
+    $("#kalDrop").classList.add("compact");
+    setKalStatus(kalRecords.length.toLocaleString("tr-TR") + " form kaydı okundu (" + file.name + " · " + sheetName + ").");
+    renderKalKontrolSummary();
+    renderKalFormGiris();
+  } catch (e) {
+    setKalStatus("Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function buildKalMatrix() {
+  const counts = new Map();
+  const ekstraFormMap = new Map();
+  const ekstraEkipSet = new Set();
+  const temelSet = new Set(KAL_TEMEL_FORMLAR.map(normForm));
+  const kuvozSet = new Set(KAL_KUVOZ_FORMLAR.map(normForm));
+  const defEkipSet = new Set(KAL_DEF_EKIPLER.map(normEkip));
+
+  for (const r of kalRecords) {
+    if (!r.ekipK || !r.formK) continue;
+    const key = r.ekipK + "" + r.formK;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (!temelSet.has(r.formK) && !kuvozSet.has(r.formK) && !ekstraFormMap.has(r.formK)) {
+      ekstraFormMap.set(r.formK, r.form);
+    }
+    if (!defEkipSet.has(r.ekipK)) ekstraEkipSet.add(r.ekip);
+  }
+
+  const forms = KAL_TEMEL_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "temel" }))
+    .concat(KAL_KUVOZ_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "kuvoz" })))
+    .concat([...ekstraFormMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "tr")).map(([key, ad]) => ({ ad, key, tip: "ekstra" })));
+
+  const ekstraEkipler = [...ekstraEkipSet].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+  const ekipler = KAL_DEF_EKIPLER.concat(ekstraEkipler);
+  const getCount = (ekip, formKey) => counts.get(normEkip(ekip) + "" + formKey) || 0;
+  return { forms, ekipler, getCount, nEkstraEkip: ekstraEkipler.length, nEkstraForm: ekstraFormMap.size };
+}
+
+function renderKalKontrolSummary() {
+  const box = $("#kalKontrolSummary");
+  if (!kalRecords.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  const mx = buildKalMatrix();
+  const temelForms = mx.forms.filter(f => f.tip === "temel");
+  let tamEkip = 0, eksikEkip = 0, hicGirmeyen = 0;
+  for (const ek of KAL_DEF_EKIPLER) {
+    const girilen = temelForms.filter(f => mx.getCount(ek, f.key) > 0).length;
+    if (girilen === temelForms.length) tamEkip++;
+    else { eksikEkip++; if (girilen === 0) hicGirmeyen++; }
+  }
+  const uniqForm = new Set(kalRecords.map(r => r.formK).filter(Boolean)).size;
+  const uniqEkip = new Set(kalRecords.map(r => r.ekipK).filter(Boolean)).size;
+
+  box.style.display = "block";
+  box.innerHTML =
+    '<section class="panel-box">' +
+      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Yüklenen Form Özeti</h3>' +
+      '<button type="button" class="pri" id="btnGoKfRapor">📝 Kontrol Form Giriş Raporuna Git →</button></div>' +
+      '<div class="cards-grid" style="margin-top:8px">' +
+        '<div class="card"><div class="t">Toplam Form Kaydı</div><div class="n" style="color:var(--acc)">' + kalRecords.length.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ok"><div class="t">12 Temel Formu Tam Olan Ekip</div><div class="n">' + tamEkip + ' / ' + KAL_DEF_EKIPLER.length + '</div></div>' +
+        '<div class="card ' + (eksikEkip ? "bad" : "ok") + '"><div class="t">Eksiği Olan Ekip (12 temel form)</div><div class="n">' + eksikEkip + '</div></div>' +
+        '<div class="card ' + (hicGirmeyen ? "bad" : "ok") + '"><div class="t">Hiç Form Girmeyen Ekip</div><div class="n">' + hicGirmeyen + '</div></div>' +
+        '<div class="card"><div class="t">Kayıt Bulunan Ekip / Form Tipi</div><div class="n" style="font-size:14px;color:#12233f">' + uniqEkip + ' / ' + uniqForm + '</div></div>' +
+      '</div>' +
+      '<div class="note" style="margin-top:10px">Detaylı <b>Evet / Hayır</b> ve <b>Sayı</b> tablosu için yukarıdaki <b>Kontrol Form Giriş</b> sekmesine geçebilirsiniz.</div>' +
+    '</section>';
+  $("#btnGoKfRapor").onclick = () => switchKaliteTab("form_giris");
+}
+
+function renderKalFormGiris() {
+  const body = $("#kfBody");
+  $("#kfStats").textContent = "";
+  if (!kalRecords.length) {
+    body.innerHTML = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol</b> sekmesinden <b>FORMLAR</b> sayfasını içeren Excel dosyasını yükleyin; ekip bazlı Evet / Hayır raporu burada otomatik oluşturulur.</div>';
+    return;
+  }
+
+  const mx = buildKalMatrix();
+  const q = tr(kfSearch.trim());
+  const temelForms = mx.forms.filter(f => f.tip === "temel");
+  let visForms = mx.forms.filter(f => (kfShowKuvoz || f.tip !== "kuvoz"));
+  let visEkipler = mx.ekipler.slice();
+
+  if (q) {
+    const formMatch = visForms.filter(f => tr(f.ad).includes(q));
+    const ekipMatch = visEkipler.filter(ek => tr(ek).includes(q) || tr(ekipIst(ek, "")).includes(q));
+    if (formMatch.length && !ekipMatch.length) visForms = formMatch;
+    else if (ekipMatch.length && !formMatch.length) visEkipler = ekipMatch;
+    else if (formMatch.length && ekipMatch.length) { visForms = formMatch; visEkipler = ekipMatch; }
+    else { visForms = []; visEkipler = []; }
+  }
+  if (kfOnlyMissing) {
+    if (kfYon === "form_satir") {
+      visEkipler = visEkipler.filter(ek => temelForms.some(f => mx.getCount(ek, f.key) === 0));
+    } else {
+      visEkipler = visEkipler.filter(ek => temelForms.some(f => mx.getCount(ek, f.key) === 0));
+    }
+  }
+
+  const totalTemelDolu = visEkipler.reduce((acc, ek) => acc + temelForms.filter(f => mx.getCount(ek, f.key) > 0).length, 0);
+  const totalTemelHedef = visEkipler.length * temelForms.length;
+  $("#kfStats").textContent = visEkipler.length + " ekip · " + visForms.length + " form · 12 temel form doluluk: " + totalTemelDolu + " / " + totalTemelHedef;
+
+  const cellHtml = n => kfMod === "evet_hayir"
+    ? (n > 0 ? '<span class="kf-evet">Evet</span>' : '<span class="kf-hayir">Hayır</span>')
+    : (n > 0 ? '<span class="kf-pos">' + n.toLocaleString("tr-TR") + '</span>' : '<span class="kf-zero">0</span>');
+  const cellVal = n => kfMod === "evet_hayir" ? (n > 0 ? "Evet" : "Hayır") : n;
+  const formTag = f => f.tip === "kuvoz" ? '<span class="kf-tag">Küvöz</span>' : f.tip === "ekstra" ? '<span class="kf-tag" style="background:#fef3c7;color:#92400e">Ek</span>' : "";
+
+  let aoa = [], tableHtml = "";
+  if (!visForms.length || !visEkipler.length) {
+    tableHtml = '<div class="empty">Seçili filtreye uyan kayıt yok ✓</div>';
+  } else if (kfYon === "form_satir") {
+    /* RAPOR sayfası düzeni: Formlar satırda, Ekipler sütunda */
+    const sumRowVals = visEkipler.map(ek => {
+      if (kfMod === "evet_hayir") return temelForms.filter(f => mx.getCount(ek, f.key) > 0).length + "/" + temelForms.length;
+      return temelForms.reduce((s, f) => s + mx.getCount(ek, f.key), 0);
+    });
+    const headRow = ["FORM ADI"].concat(visEkipler, ["GİREN EKİP"]);
+    const sumAoa = [kfMod === "evet_hayir" ? "12 TEMEL FORM (GİRİLEN/12)" : "12 TEMEL FORM TOPLAMI"].concat(sumRowVals, [""]);
+    aoa = [headRow, sumAoa];
+
+    const bodyRows = visForms.map(f => {
+      const vals = visEkipler.map(ek => mx.getCount(ek, f.key));
+      const girenEkip = vals.filter(v => v > 0).length;
+      aoa.push([f.ad].concat(vals.map(cellVal), [girenEkip + "/" + visEkipler.length]));
+      const cls = f.tip === "kuvoz" ? ' class="kf-kuvoz"' : "";
+      return "<tr" + cls + '><td class="sticky-col" style="max-width:360px;white-space:normal">' + esc(f.ad) + formTag(f) + "</td>" +
+        vals.map(n => '<td style="text-align:center">' + cellHtml(n) + "</td>").join("") +
+        '<td style="text-align:right;font-weight:700">' + girenEkip + "/" + visEkipler.length + "</td></tr>";
+    }).join("");
+
+    tableHtml = '<div class="tw"><table class="kf-tbl"><thead><tr>' +
+      '<th class="sticky-col">FORM ADI</th>' +
+      visEkipler.map(ek => '<th style="text-align:center" title="' + esc(ekipIst(ek, ek)) + '">' + esc(ek) + "</th>").join("") +
+      '<th style="text-align:right;background:#e7e6e6">GİREN EKİP</th></tr></thead><tbody>' +
+      '<tr class="kf-sum"><td class="sticky-col">' + esc(sumAoa[0]) + "</td>" +
+      sumRowVals.map(v => '<td style="text-align:center">' + esc(v) + "</td>").join("") +
+      '<td></td></tr>' + bodyRows + "</tbody></table></div>";
+  } else {
+    /* Transpoze düzen: Ekipler satırda, Formlar sütunda */
+    const headRow = ["Ekip", "İstasyon", "12 Temel Form"].concat(visForms.map(f => f.ad));
+    aoa = [headRow];
+    const bodyRows = visEkipler.map(ek => {
+      const ist = ekipIst(ek, "");
+      const girilen12 = temelForms.filter(f => mx.getCount(ek, f.key) > 0).length;
+      const vals = visForms.map(f => mx.getCount(ek, f.key));
+      aoa.push([ek, ist, girilen12 + "/" + temelForms.length].concat(vals.map(cellVal)));
+      return '<tr><td class="sticky-col"><b>' + esc(ek) + '</b></td><td>' + esc(ist) + '</td><td style="text-align:center;font-weight:700;color:' + (girilen12 === temelForms.length ? "var(--ok)" : "var(--warn)") + '">' + girilen12 + "/" + temelForms.length + "</td>" +
+        vals.map(n => '<td style="text-align:center">' + cellHtml(n) + "</td>").join("") + "</tr>";
+    }).join("");
+
+    tableHtml = '<div class="tw"><table class="kf-tbl"><thead><tr>' +
+      '<th class="sticky-col">Ekip</th><th>İstasyon</th><th style="text-align:center;background:#e7e6e6">12 Temel</th>' +
+      visForms.map(f => '<th style="text-align:center;white-space:normal;min-width:110px;max-width:170px;vertical-align:bottom">' + esc(f.ad) + formTag(f) + "</th>").join("") +
+      "</tr></thead><tbody>" + bodyRows + "</tbody></table></div>";
+  }
+
+  body.innerHTML =
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Mantık:</b> Yüklenen <b>FORMLAR</b> sayfasında ilgili ekibin ilgili formu en az 1 kez girip girmediğine bakar (<b>Evet</b> = girilmiş, <b>Hayır</b> = girilmemiş). İsterseniz <b>Sayı (Adet)</b> görünümüne geçerek kaç adet girildiğini de görebilirsiniz.</div>' +
+    '<div class="bar" style="margin:6px 0">' +
+      '<div class="subtabs" id="kfModTabs" style="margin:0">' +
+        '<button type="button" class="stab' + (kfMod === "evet_hayir" ? " active" : "") + '" data-kfmod="evet_hayir">Evet / Hayır</button>' +
+        '<button type="button" class="stab' + (kfMod === "sayi" ? " active" : "") + '" data-kfmod="sayi">Sayı (Adet)</button>' +
+      '</div>' +
+      '<div class="subtabs" id="kfYonTabs" style="margin:0 0 0 12px">' +
+        '<button type="button" class="stab' + (kfYon === "form_satir" ? " active" : "") + '" data-kfyon="form_satir">Formlar Satırda</button>' +
+        '<button type="button" class="stab' + (kfYon === "ekip_satir" ? " active" : "") + '" data-kfyon="ekip_satir">Ekipler Satırda</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bar">' +
+      '<input id="kfSearchInp" type="search" value="' + esc(kfSearch) + '" placeholder="Ekip kodu veya form adı ara…" style="min-width:230px">' +
+      '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkMissing"' + (kfOnlyMissing ? " checked" : "") + '> Sadece eksiği olan ekipler</label>' +
+      '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkKuvoz"' + (kfShowKuvoz ? " checked" : "") + '> Küvöz formlarını göster</label>' +
+      '<button type="button" class="okbtn" id="btnKfCopy" style="margin-left:auto">Kopyala</button>' +
+      '<button type="button" id="btnKfXlsx">Excel’e aktar</button>' +
+      '<span class="note" id="kfMsg"></span>' +
+    '</div>' +
+    tableHtml;
+
+  body.querySelector("#kfSearchInp").addEventListener("input", ev => {
+    kfSearch = ev.target.value;
+    const pos = ev.target.selectionStart;
+    renderKalFormGiris();
+    const inp = $("#kfSearchInp");
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
+  });
+  body.querySelector("#kfChkMissing").addEventListener("change", ev => { kfOnlyMissing = ev.target.checked; renderKalFormGiris(); });
+  body.querySelector("#kfChkKuvoz").addEventListener("change", ev => { kfShowKuvoz = ev.target.checked; renderKalFormGiris(); });
+  body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaAoa(aoa, $("#kfMsg")); };
+  body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
+}
+
+function resetKaliteData() {
+  kalRecords = []; kalFileName = ""; kfSearch = ""; kfOnlyMissing = false;
+  $("#kalDrop").classList.remove("compact");
+  $("#kalFile").value = "";
+  $("#kalWarn").style.display = "none"; $("#kalWarn").innerHTML = "";
+  $("#kalKontrolSummary").style.display = "none"; $("#kalKontrolSummary").innerHTML = "";
+  setKalStatus("Kalite verileri temizlendi.");
+  renderKalFormGiris();
+}
+
+const kalDrop = $("#kalDrop"), kalFi = $("#kalFile");
+kalDrop.addEventListener("click", () => kalFi.click());
+kalFi.addEventListener("change", () => { if (kalFi.files[0]) handleKalFile(kalFi.files[0]); kalFi.value = ""; });
+["dragenter", "dragover"].forEach(e => kalDrop.addEventListener(e, ev => { ev.preventDefault(); kalDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => kalDrop.addEventListener(e, ev => { ev.preventDefault(); kalDrop.classList.remove("over"); }));
+kalDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleKalFile(f); });
+
+$("#kfBody").addEventListener("click", ev => {
+  const m = ev.target.closest("button[data-kfmod]");
+  if (m) { kfMod = m.dataset.kfmod; renderKalFormGiris(); return; }
+  const y = ev.target.closest("button[data-kfyon]");
+  if (y) { kfYon = y.dataset.kfyon; renderKalFormGiris(); }
+});
+
+$("#btnKalTemizle").addEventListener("click", () => {
+  if (!kalRecords.length) { setKalStatus("Temizlenecek yüklü veri yok."); return; }
+  if (!confirm("Kalite bölümüne yüklenen Excel verisi temizlensin mi?")) return;
+  resetKaliteData();
+});
+
 const KALITE_TABS = {
   kontrol: ["#kTabKontrol", "#viewKaliteKontrol"],
   form_giris: ["#kTabFormGiris", "#viewKaliteFormGiris"],
@@ -3350,17 +3718,22 @@ const KALITE_TABS = {
 };
 function switchKaliteTab(tabName) {
   if (!KALITE_TABS[tabName]) tabName = "kontrol";
+  kalActiveTab = tabName;
   Object.entries(KALITE_TABS).forEach(([k, [btn, view]]) => {
     $(btn).classList.toggle("active", k === tabName);
     $(view).style.display = k === tabName ? "block" : "none";
   });
   try { localStorage.setItem("asos_kalite_tab", tabName); } catch (e) {}
+  if (tabName === "form_giris") renderKalFormGiris();
 }
 
 $("#kaliteTabs").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
   switchKaliteTab(b.dataset.ktab);
 });
+
+/* Çıkış veya sayfa yenilemede Kalite verileri de bellekten temizlenir */
+window.addEventListener("pagehide", () => { try { resetKaliteData(); } catch (e) {} });
 
 </script>
 </body>
