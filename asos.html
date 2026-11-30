@@ -334,6 +334,7 @@
     <div id="drop">
       <strong>Excel dosyasını buraya bırak ya da tıkla</strong>
       <span>.xlsx dosyası – “vaka” sayfası okunur. Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+      <span><b>Sadece ASOS/Raporlar/Vaka/Genel Vaka Araştırma Raporu ile çalışır.</b></span>
       <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
     </div>
     <div id="warn"></div>
@@ -2040,17 +2041,20 @@ const AYLIK_DEFS = [
     head: ["İstasyon Adı", "Ekip No", "Ambulans Plaka", "İhbar Tarihi", "KKM Protokol", "Ekip Sorumlusu", "Ekipteki Kişiler", "Meşguliyet Süresi (sn)"],
     test: r => eq(r[X.AP], "havaalanı") && eq(r[X.AT], "Olay Yerinde Bekleme") },
   { id: "ildisi", title: "İl Dışı",
-    not: "Sonucu “Nakil - hastaneler arası” olup Sevk Edilen İl (İl Dışı ise) alanında “-”, boşluk ve Çanakkale harici diğer Türkiye illeri bulunan kayıtlar. ASHİ/ÖAS ve Bölge İlleri ayrımı Veri sekmesindeki listelere göre yapılır.",
+    not: "İl dışı nakil ve olay yerinden il dışına giden vakalar. ASHİ/ÖAS, Bölge İlleri ve Çanakkale (il içi) hastane ayrımı Veri sekmesindeki listelere göre yapılır.",
     cols: ["J", "P", "E", "AX", "AZ", "BC", "BG"],
-    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Nakil Sebebi", "ICD10 Tanı Adı"],
-    test: r => eq(r[X.AT], "Nakil - hastaneler arası") && digerTrIliMi(r[X.AY]) }
+    head: ["Tarih", "KKM Protokol", "Ekip No", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"],
+    test: () => true }
 ];
 let ilDisiMod = "ashi";
 const IL_DISI_SECENEK = [
   { id: "ashi", ad: "ASHİ" },
   { id: "bolge_ici", ad: "ASHİ Bölge İçi" },
   { id: "bolge_disi", ad: "ASHİ Bölge Dışı" },
-  { id: "oas", ad: "ÖAS" }
+  { id: "oas", ad: "ÖAS" },
+  { id: "dis_ic", ad: "İl Dışından İl İçine Nakiller" },
+  { id: "dis_dis", ad: "İl Dışından İl Dışına Nakiller" },
+  { id: "olay_dis", ad: "Olay Yerinden İl Dışına Giden Vakalar" }
 ];
 let AYLIK_TABS = [], aylikSel = 0;
 function aylikDefYenile() {
@@ -2071,25 +2075,33 @@ function renderAylik() {
   if (!statRecords.length) { body.innerHTML = veriYokNot; return; }
   if (!def.test) { body.innerHTML = '<div class="note" style="padding:14px;border:1px dashed var(--line);border-radius:8px">“' + esc(def.title) + '” listesinin filtre mantığı henüz tanımlanmadı; mantık bildirildiğinde burada listelenecek.</div><div class="bar"><button type="button" class="btn-temizle">Kayıtlı veriyi temizle</button></div>'; return; }
   const ozel = def.ozel || {};
-  const cols = [], heads = [], eksik = [];
-  def.cols.forEach((k, idx) => {
-    if (ozel[k] || X[k]) { cols.push(k); heads.push((def.head && def.head[idx]) || FIELDS[k] || k); }
-    else eksik.push(FIELDS[k] || k);
-  });
+  let aktifCols = def.cols, aktifHead = def.head;
   let list = statRecords.filter(def.test);
   let filtreHtml = "", dosyaEk = "";
   if (def.id === "ildisi") {
     const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
     const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
+    const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
     const ashiMi = r => ashiSet.has(veriBuyuk(r[X.E]));
     const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
+    const icHast = v => ilIciHast.has(veriBuyuk(v));
+    const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
+    const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
+    const ilDisiBase = han.filter(r => digerTrIliMi(r[X.AY]));
     const gruplar = {
-      ashi: list.filter(ashiMi),
-      bolge_ici: list.filter(r => ashiMi(r) && bolgeMi(r)),
-      bolge_disi: list.filter(r => ashiMi(r) && !bolgeMi(r)),
-      oas: list.filter(r => !ashiMi(r))
+      ashi: ilDisiBase.filter(ashiMi),
+      bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
+      bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
+      oas: ilDisiBase.filter(r => !ashiMi(r)),
+      dis_ic: han.filter(r => disHast(r[X.AX]) && icHast(r[X.AZ])),
+      dis_dis: han.filter(r => disHast(r[X.AX]) && disHast(r[X.AZ])),
+      olay_dis: statRecords.filter(r => disHast(r[X.AW]))
     };
     if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
+    if (ilDisiMod === "olay_dis") {
+      aktifCols = ["J", "P", "E", "AW", "BC", "BG"];
+      aktifHead = ["Tarih", "KKM Protokol", "Ekip No", "Nakledilen Hastane", "Sevk Nedeni", "ICD10 Tanı Adı"];
+    }
     filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
       '<button type="button" class="stab' + (s.id === ilDisiMod ? " active" : "") + '" data-ildisi="' + s.id + '">' +
       esc(s.ad) + '<span class="c">(' + gruplar[s.id].length.toLocaleString("tr-TR") + ')</span></button>'
@@ -2097,6 +2109,11 @@ function renderAylik() {
     list = gruplar[ilDisiMod] || gruplar.ashi;
     dosyaEk = "_" + ilDisiMod.toUpperCase();
   }
+  const cols = [], heads = [], eksik = [];
+  aktifCols.forEach((k, idx) => {
+    if (ozel[k] || X[k]) { cols.push(k); heads.push((aktifHead && aktifHead[idx]) || FIELDS[k] || k); }
+    else eksik.push(FIELDS[k] || k);
+  });
   const HK = ["AV", "AW", "AX", "AZ"];
   const kisa = (k, r) => ozel[k] ? ozel[k](r) : HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
   const aoa = [heads].concat(list.map(r => cols.map(k => kisa(k, r))));
