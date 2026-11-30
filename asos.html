@@ -412,6 +412,7 @@
         <button type="button" class="stab active" data-rtip="all">Tüm Kayıtlar</button>
         <button type="button" class="stab" data-rtip="edit">Düzenlenebilir (HBYS yok)</button>
         <button type="button" class="stab" data-rtip="dilekce">Dilekçe Gerekenler (HBYS var)</button>
+        <button type="button" class="stab" data-rtip="protokol">Protokol Listesi</button>
       </div>
       <div class="bar">
         <select id="rapFilterEkip"><option value="">Tüm Ekipler</option></select>
@@ -2501,18 +2502,56 @@ function renderRaporla() {
 
   const q = tr($("#rapSearch").value.trim());
   const ekF = ekSel.value;
-  const rows = allRows.filter(r => {
-    if (rapTip === "edit" && r.hbys_var) return false;
-    if (rapTip === "dilekce" && !r.hbys_var) return false;
+  const baseRows = allRows.filter(r => {
     if (ekF && r.ekip_no !== ekF) return false;
     if (q && !tr([r.ekip_no, r.protokol_no, r.vaka_tarihi, r.kontrol_basligi, r.yapilmasi_gereken].join(" ")).includes(q)) return false;
     return true;
   });
+  const nAll = baseRows.length;
+  const nEdit = baseRows.filter(r => !r.hbys_var).length;
+  const nDil = baseRows.filter(r => r.hbys_var).length;
+  const lbl = { all: "Tüm Kayıtlar", edit: "Düzenlenebilir (HBYS yok)", dilekce: "Dilekçe Gerekenler (HBYS var)", protokol: "Protokol Listesi" };
+  const cnt = { all: nAll, edit: nEdit, dilekce: nDil, protokol: nEdit };
+  document.querySelectorAll("#rapTip .stab").forEach(b => {
+    const t = b.dataset.rtip;
+    b.classList.toggle("active", t === rapTip);
+    b.innerHTML = lbl[t] + '<span class="c">(' + (cnt[t] || 0).toLocaleString("tr-TR") + ')</span>';
+  });
+
+  const rows = baseRows.filter(r => {
+    if ((rapTip === "edit" || rapTip === "protokol") && r.hbys_var) return false;
+    if (rapTip === "dilekce" && !r.hbys_var) return false;
+    return true;
+  });
   rapRows = rows;
 
-  const nEdit = allRows.filter(r => !r.hbys_var).length, nDil = allRows.filter(r => r.hbys_var).length;
   $("#rapStats").textContent = rows.length.toLocaleString("tr-TR") + " kayıt gösteriliyor (toplam " + allRows.length.toLocaleString("tr-TR") + " · düzenlenebilir: " + nEdit + ", dilekçe: " + nDil + ")";
-  document.querySelectorAll("#rapTip .stab").forEach(b => b.classList.toggle("active", b.dataset.rtip === rapTip));
+
+  if (rapTip === "protokol") {
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="empty">HBYS tarihi olmayan kayıt yok ✓</div>';
+      return;
+    }
+    const uniq = [...new Set(rows.map(r => String(r.protokol_no).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+    const groups = {};
+    rows.forEach(r => {
+      const k = r.ekip_no + " – " + r.kontrol_basligi;
+      (groups[k] = groups[k] || { todo: r.yapilmasi_gereken, list: [] }).list.push(r.protokol_no);
+    });
+    wrap.innerHTML =
+      '<div class="pgrp"><div class="d-head"><h4>Protokol listesi <span class="note">(' + uniq.length + ' benzersiz protokol · HBYS tarihi olmayan kayıtlar' + (ekF ? ' · ' + esc(ekF) : '') + ')</span></h4>' +
+      '<button type="button" class="okbtn btn-copy" data-copy="' + esc(uniq.join("\n")) + '">Tümünü kopyala (' + uniq.length + ')</button></div>' +
+      '<textarea class="plist" readonly rows="8" onfocus="this.select()">' + esc(uniq.join("\n")) + '</textarea></div>' +
+      '<details class="pdet"><summary>Ekip ve hata başlığına göre dağılım</summary>' +
+      Object.keys(groups).sort((a, b) => a.localeCompare(b, "tr", { numeric: true })).map(k => {
+        const g = groups[k];
+        return '<div class="pgrp"><div class="d-head"><h4>' + esc(k) + ' <span class="note">(' + g.list.length + ' kayıt)</span></h4>' +
+          '<button type="button" class="btn-copy" data-copy="' + esc(g.list.join("\n")) + '">Kopyala</button></div>' +
+          '<div class="todo">' + esc(g.todo) + '</div>' +
+          '<div class="chips">' + g.list.map(p => '<span class="chip">' + esc(p) + '</span>').join("") + '</div></div>';
+      }).join("") + '</details>';
+    return;
+  }
 
   if (!rows.length) {
     wrap.innerHTML = '<div class="empty">Seçili kriterlere uyan hatalı kayıt yok ✓</div>';
@@ -2583,7 +2622,13 @@ $("#btnRapXlsx").addEventListener("click", () => {
   if (!rapRows.length) { alert("Aktarılacak kayıt yok."); return; }
   excelAoa(raporlaAoa(), "VAKA_KONTROL_SONUC", "SONUÇ");
 });
-$("#rapTableWrap").addEventListener("click", ev => {
+$("#rapTableWrap").addEventListener("click", async ev => {
+  const cp = ev.target.closest(".btn-copy");
+  if (cp) {
+    try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "Kopyalandı ✓"; }
+    catch (e) { alert("Kopyalanamadı; numaraları elle seçip kopyalayın."); }
+    return;
+  }
   const a = ev.target.closest(".info-lnk[data-rap]"); if (!a) return;
   ev.preventDefault();
   const r = rapRows[+a.dataset.rap];
