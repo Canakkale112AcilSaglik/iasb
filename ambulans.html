@@ -478,7 +478,7 @@ async function arYukle(){
   let all=[],f=0;
   for(;;){   // Supabase tek seferde en çok 1000 satır verir: sayfa sayfa alınır
     const{data,error}=await db.from("amb_ariza").select("*").order("ariza_baslama_tarihi",{ascending:false}).order("id",{ascending:false}).range(f,f+999);
-    if(error){$("#arTablo").innerHTML='<div class="note" style="padding:12px">Arıza kayıtları alınamadı.</div>';return}
+    if(error){$("#arTablo").innerHTML='<div class="note" style="padding:12px">Arıza kayıtları alınamadı: '+esc(error.message||"")+'</div>';return}
     all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
   }
   AR=all;arCiz();
@@ -495,7 +495,7 @@ function arCiz(){
   $("#arChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip dt-uy">Devam eden ${ac.length}</span><span class="chip dt-ar">Gayri faal araç ${new Set(ac.map(r=>r.arac_id)).size}</span>`;
   const bi=$("#arBilgi");bi.style.display=A?"block":"none";
   if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(A.konum||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
-  $("#arTablo").innerHTML=`<table><thead><tr><th>#</th><th>Plaka</th><th>Grup</th><th>Arıza tanımı</th><th>Başlama</th><th>Bitiş</th><th>Gün</th><th>Durum</th><th>Açıklama</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${esc(r.ariza_grubu||"—")}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td>${fmt(r.ariza_bitis_tarihi)}</td><td>${arGun(r)}</td><td>${arRozet(arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi))}</td><td class="wrap-cell">${esc(r.aciklama)}</td><td class="no-print"><button type="button" data-ar="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="arDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+  $("#arTablo").innerHTML=`<table><thead><tr><th>#</th><th>Plaka</th><th>Grup</th><th>Arıza tanımı</th><th>Başlama</th><th>Bitiş</th><th>Gün</th><th>Durum</th><th>Açıklama</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${esc(r.ariza_grubu||"—")}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td>${fmt(r.ariza_bitis_tarihi)}</td><td>${arGun(r)}</td><td>${arRozet(arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi))}</td><td class="wrap-cell">${esc(r.aciklama)}</td><td class="no-print"><button type="button" data-ar="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok'+(AR.length?"":" (veritabanından hiç arıza kaydı gelmedi: kayıtlar aktarılmamış ya da yetki yok)")+'</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="arDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function arAc(r){
   arEd=r||null;const x=r||{ariza_baslama_tarihi:bugun()},pl=r?r.arac_id:$("#arAmb").value,gl=x.ariza_grubu&&!AG.includes(x.ariza_grubu)?[...AG,x.ariza_grubu]:AG;
