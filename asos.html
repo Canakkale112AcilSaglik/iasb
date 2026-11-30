@@ -349,12 +349,14 @@
     </div>
 
     <div class="tabs" id="tabs">
+      <button type="button" class="okbtn" id="btnTopluGoster" style="border-radius:12px;padding:5px 13px;font-size:12.5px">Kayıtları Toplu Göster</button>
       <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
       <button type="button" class="tab active" data-tab="hatali">Hatalı Kayıt Kontrolleri</button>
       <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
       <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
       <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
       <button type="button" class="tab" data-tab="all">Tümü</button>
+      <button type="button" class="tab" data-tab="raporla">Raporla</button>
     </div>
 
     <div id="listsArea" style="display:none">
@@ -393,6 +395,33 @@
       </div>
       <div id="dBody"></div>
     </div>
+
+    <section id="secRaporla" class="panel-box" style="display:none">
+      <div class="d-head">
+        <h3 class="sec" style="font-size:15px;margin:0">Hatalı Kayıtlar — Toplu Liste &amp; Rapor</h3>
+        <span class="note" id="rapStats"></span>
+      </div>
+      <div class="kvkk-box">
+        <b>KVKK Uyumlu Özet Liste:</b> T.C. Kimlik No, Hasta Adı-Soyadı ve Personel İsimleri yer almaz; yalnızca <b>Ekip No, Protokol No, Tarih, Hata Başlığı, Yapılması Gereken</b> ve <b>HBYS Tarihi</b> bilgileri listelenir.
+      </div>
+      <details open style="margin:6px 0 8px">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;color:#12233f">Dahil edilecek hata başlıklarını seçin</summary>
+        <div class="chk-list" id="rapCheckList"></div>
+      </details>
+      <div class="subtabs" id="rapTip">
+        <button type="button" class="stab active" data-rtip="all">Tüm Kayıtlar</button>
+        <button type="button" class="stab" data-rtip="edit">Düzenlenebilir (HBYS yok)</button>
+        <button type="button" class="stab" data-rtip="dilekce">Dilekçe Gerekenler (HBYS var)</button>
+      </div>
+      <div class="bar">
+        <select id="rapFilterEkip"><option value="">Tüm Ekipler</option></select>
+        <input id="rapSearch" type="search" placeholder="Ekip, Protokol No, Tarih veya Açıklama ara…" style="min-width:250px">
+        <button type="button" class="okbtn" id="btnRapCopy">Kopyala</button>
+        <button type="button" id="btnRapXlsx">Excel’e aktar</button>
+        <span class="note" id="rapMsg"></span>
+      </div>
+      <div id="rapTableWrap"></div>
+    </section>
 
     <section id="secKriterler">
       <h3 class="sec" style="font-size:15px;margin-bottom:4px">Kontrol Kriterleri ve Hariç Tutulanlar</h3>
@@ -1021,7 +1050,7 @@ function runChecks() {
 }
 
 function getVisibleIndices() {
-  if (activeTab === "kriterler") return [];
+  if (activeTab === "kriterler" || activeTab === "raporla") return [];
   return checks.map((ch, i) => ({ ch, i }))
     .filter(({ ch }) => activeTab === "all" || ch.group === activeTab)
     .map(({ i }) => i);
@@ -1029,12 +1058,14 @@ function getVisibleIndices() {
 
 function applyTabVisibility() {
   const isKrit = activeTab === "kriterler";
+  const isRap = activeTab === "raporla";
   const hasData = records.length > 0;
   $("#secKriterler").style.display = isKrit ? "block" : "none";
-  $("#listsArea").style.display = (!isKrit && hasData) ? "block" : "none";
-  $("#detail").style.display = (!isKrit && hasData) ? "block" : "none";
+  $("#secRaporla").style.display = isRap ? "block" : "none";
+  $("#listsArea").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
+  $("#detail").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
 
-  if (!isKrit) {
+  if (!isKrit && !isRap) {
     $("#secHatali").style.display = (activeTab === "all" || activeTab === "hatali") ? "block" : "none";
     $("#secYenidogan").style.display = (activeTab === "all" || activeTab === "yenidogan") ? "block" : "none";
     $("#secKontrol").style.display = (activeTab === "all" || activeTab === "kontrol") ? "block" : "none";
@@ -1045,6 +1076,7 @@ function applyTabVisibility() {
   document.querySelectorAll("#tabs .tab").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
   });
+  if (isRap) renderRaporla();
 }
 
 function render() {
@@ -1063,7 +1095,10 @@ function render() {
   $("#cardsKontrol").innerHTML = checks.map((ch, i) => ch.group === "kontrol" ? card(ch, i) : "").join("");
   $("#cardsAdalar").innerHTML = checks.map((ch, i) => ch.group === "adalar" ? card(ch, i) : "").join("");
 
-  if (activeTab !== "kriterler") {
+  if (activeTab === "raporla") {
+    rapSelected = null;
+    renderRaporla();
+  } else if (activeTab !== "kriterler") {
     const vis = getVisibleIndices();
     if (!vis.includes(sel) && vis.length) sel = vis[0];
     showDetail();
@@ -2398,6 +2433,106 @@ $("#detail").addEventListener("click", ev => {
   ev.preventDefault(); openInfo(checks[+a.dataset.chk], null);
 });
 
+/* ==================== HATALI KAYITLAR: TOPLU GÖSTER & RAPORLA (YEREL) ==================== */
+const NO_SEND = new Set(["N Diğer", "H ve D", "GÖKÇEADA", "BOZCAADA", "TUTAR 0", "TURİST"]);
+let rapSelected = null, rapTip = "all", rapRows = [];
+
+function hbysVarMi(r) {
+  if (!X.DQ) return false;
+  const v = String(r[X.DQ] ?? "").trim();
+  return v !== "" && v !== "-" && v !== "0";
+}
+
+function buildRaporlaRows() {
+  if (!records.length) return [];
+  if (!rapSelected) {
+    rapSelected = new Set(checks.map((ch, i) => (!NO_SEND.has(ch.sheet) && ch.sendDefault && (results[i] || []).length > 0) ? i : -1).filter(i => i >= 0));
+  }
+  const out = [];
+  for (const i of rapSelected) {
+    const ch = checks[i];
+    if (!ch || ch.blocked.length) continue;
+    for (const r of (results[i] || [])) {
+      const ekipNo = (r[X.E] || "").trim();
+      const protokolNo = (r[X.P] || "").trim();
+      const vakaTarihi = (r[X.J] || "").trim();
+      const hbys = hbysVarMi(r);
+      out.push({
+        chkIdx: i,
+        ekip_no: ekipNo,
+        protokol_no: protokolNo,
+        vaka_tarihi: vakaTarihi,
+        kontrol_basligi: ch.title,
+        yapilmasi_gereken: hbys ? DIL_METNI : ch.todo,
+        hbys_var: hbys
+      });
+    }
+  }
+  out.sort((a, b) =>
+    String(a.ekip_no).localeCompare(String(b.ekip_no), "tr", { numeric: true }) ||
+    String(a.kontrol_basligi).localeCompare(String(b.kontrol_basligi), "tr") ||
+    String(a.protokol_no).localeCompare(String(b.protokol_no), "tr", { numeric: true })
+  );
+  return out;
+}
+
+function renderRaporla() {
+  const wrap = $("#rapTableWrap");
+  if (!records.length) {
+    $("#rapStats").textContent = "";
+    $("#rapCheckList").innerHTML = "";
+    wrap.innerHTML = '<div class="note" style="padding:14px 4px">Önce yukarıdan Excel dosyasını yükleyin; tüm hatalı kayıtlar burada tek liste halinde toplanır.</div>';
+    return;
+  }
+  if (!rapSelected) {
+    rapSelected = new Set(checks.map((ch, i) => (!NO_SEND.has(ch.sheet) && ch.sendDefault && (results[i] || []).length > 0) ? i : -1).filter(i => i >= 0));
+  }
+  $("#rapCheckList").innerHTML = checks.map((ch, i) => {
+    const cnt = (results[i] || []).length;
+    const checked = rapSelected.has(i) ? "checked" : "";
+    return '<label class="chk-item"><input type="checkbox" class="rap-chk" data-i="' + i + '" ' + checked + '><span><b>' + esc(ch.title) + '</b> (' + cnt + ')</span></label>';
+  }).join("");
+
+  const allRows = buildRaporlaRows();
+  const ekSel = $("#rapFilterEkip"), prevEk = ekSel.value;
+  const ekipler = [...new Set(allRows.map(r => r.ekip_no).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+  ekSel.innerHTML = '<option value="">Tüm Ekipler (' + ekipler.length + ')</option>' + ekipler.map(e => '<option value="' + esc(e) + '">' + esc(e) + '</option>').join("");
+  if (ekipler.includes(prevEk)) ekSel.value = prevEk;
+
+  const q = tr($("#rapSearch").value.trim());
+  const ekF = ekSel.value;
+  const rows = allRows.filter(r => {
+    if (rapTip === "edit" && r.hbys_var) return false;
+    if (rapTip === "dilekce" && !r.hbys_var) return false;
+    if (ekF && r.ekip_no !== ekF) return false;
+    if (q && !tr([r.ekip_no, r.protokol_no, r.vaka_tarihi, r.kontrol_basligi, r.yapilmasi_gereken].join(" ")).includes(q)) return false;
+    return true;
+  });
+  rapRows = rows;
+
+  const nEdit = allRows.filter(r => !r.hbys_var).length, nDil = allRows.filter(r => r.hbys_var).length;
+  $("#rapStats").textContent = rows.length.toLocaleString("tr-TR") + " kayıt gösteriliyor (toplam " + allRows.length.toLocaleString("tr-TR") + " · düzenlenebilir: " + nEdit + ", dilekçe: " + nDil + ")";
+  document.querySelectorAll("#rapTip .stab").forEach(b => b.classList.toggle("active", b.dataset.rtip === rapTip));
+
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty">Seçili kriterlere uyan hatalı kayıt yok ✓</div>';
+    return;
+  }
+  const LIM = 1000;
+  wrap.innerHTML = '<div class="tw"><table><thead><tr><th>Ekip No</th><th>Protokol No</th><th>Tarih</th><th>Hata Başlığı</th><th>Yapılması Gereken</th><th>HBYS Tarihi</th></tr></thead><tbody>' +
+    rows.slice(0, LIM).map((r, idx) =>
+      '<tr><td><b>' + esc(r.ekip_no) + '</b></td><td>' + esc(r.protokol_no) + '</td><td>' + esc(r.vaka_tarihi) + '</td><td>' + esc(r.kontrol_basligi) +
+      '</td><td class="wrap-cell">' + esc(r.yapilmasi_gereken) + (checks[r.chkIdx] && checks[r.chkIdx].info ? ' <a href="#" class="info-lnk" data-rap="' + idx + '">(bilgi için tıklayın)</a>' : '') +
+      '</td><td><span class="' + (r.hbys_var ? "pill-wait" : "pill-ok") + '">' + (r.hbys_var ? "Var" : "Yok") + '</span></td></tr>'
+    ).join("") + '</tbody></table></div>' +
+    (rows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel’e aktar tüm ' + rows.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+}
+
+function raporlaAoa() {
+  return [["Ekip No", "Protokol No", "Tarih", "Hata Başlığı", "Yapılması Gereken", "HBYS Tarihi"]]
+    .concat(rapRows.map(r => [r.ekip_no, r.protokol_no, r.vaka_tarihi, r.kontrol_basligi, r.yapilmasi_gereken, r.hbys_var ? "Var" : "Yok"]));
+}
+
 /* ==================== OLAY DİNLEYİCİLER ==================== */
 const drop = $("#drop"), fi = $("#file");
 drop.addEventListener("click", () => fi.click());
@@ -2411,16 +2546,48 @@ $("#mainTabs").addEventListener("click", ev => {
   switchMainTab(b.dataset.mtab);
 });
 
+$("#btnTopluGoster").addEventListener("click", () => {
+  activeTab = "raporla";
+  applyTabVisibility();
+});
+
 $("#tabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab"); if (!b || b.id === "btnKrit") return;
   activeTab = b.dataset.tab;
-  if (activeTab !== "kriterler") {
+  if (activeTab !== "kriterler" && activeTab !== "raporla") {
     const vis = getVisibleIndices();
     if (!vis.includes(sel) && vis.length) sel = vis[0];
     $("#q").value = "";
   }
   applyTabVisibility();
-  if (records.length && activeTab !== "kriterler") render();
+  if (records.length && activeTab !== "kriterler" && activeTab !== "raporla") render();
+});
+
+$("#rapCheckList").addEventListener("change", ev => {
+  const cb = ev.target.closest(".rap-chk"); if (!cb) return;
+  const i = +cb.dataset.i;
+  if (cb.checked) rapSelected.add(i); else rapSelected.delete(i);
+  renderRaporla();
+});
+$("#rapTip").addEventListener("click", ev => {
+  const b = ev.target.closest(".stab"); if (!b) return;
+  rapTip = b.dataset.rtip; renderRaporla();
+});
+$("#rapFilterEkip").addEventListener("change", renderRaporla);
+$("#rapSearch").addEventListener("input", renderRaporla);
+$("#btnRapCopy").addEventListener("click", () => {
+  if (!rapRows.length) { $("#rapMsg").textContent = "Kopyalanacak kayıt yok."; return; }
+  kopyalaAoa(raporlaAoa(), $("#rapMsg"));
+});
+$("#btnRapXlsx").addEventListener("click", () => {
+  if (!rapRows.length) { alert("Aktarılacak kayıt yok."); return; }
+  excelAoa(raporlaAoa(), "VAKA_KONTROL_SONUC", "SONUÇ");
+});
+$("#rapTableWrap").addEventListener("click", ev => {
+  const a = ev.target.closest(".info-lnk[data-rap]"); if (!a) return;
+  ev.preventDefault();
+  const r = rapRows[+a.dataset.rap];
+  if (r) openInfo(checks[r.chkIdx], r);
 });
 
 ["#cardsHatali", "#cardsYenidogan", "#cardsAdalar", "#cardsKontrol"].forEach(id => {
