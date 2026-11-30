@@ -499,10 +499,17 @@
       <button type="button" class="mtab mtab-kontrol active" id="kTabKontrol" data-ktab="kontrol">Kontrol</button>
       <button type="button" class="mtab" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
       <button type="button" class="mtab" id="kTabSorunlu" data-ktab="sorunlu">Sorunlu Formlar</button>
-      <button type="button" class="danger" id="btnKalTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Kalite bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
+      <button type="button" class="danger" id="btnKalTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Kalite bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
     </div>
 
     <div id="viewKaliteKontrol">
+      <section class="panel-box">
+        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">✅ Kalite — Kontrol</h3></div>
+        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Kalite kontrol ekranı hazırlanıyor.</div>
+      </section>
+    </div>
+
+    <div id="viewKaliteFormGiris" style="display:none">
       <div class="upl-row">
         <div id="kalDrop" class="kal-drop">
           <strong>Kontrol Formları Excel dosyasını buraya bırak ya da tıkla</strong>
@@ -514,10 +521,7 @@
       </div>
       <div id="kalStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
       <div id="kalKontrolSummary" style="display:none"></div>
-    </div>
-
-    <div id="viewKaliteFormGiris" style="display:none">
-      <section class="panel-box">
+      <section id="kfSection" class="panel-box" style="display:none">
         <div class="d-head">
           <h3 class="sec" style="font-size:15px;margin:0">📝 Kontrol Form Giriş — Ekip Bazlı Takip Raporu</h3>
           <span class="note" id="kfStats"></span>
@@ -527,10 +531,17 @@
     </div>
 
     <div id="viewKaliteSorunlu" style="display:none">
-      <section class="panel-box">
-        <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Sorunlu Formlar</h3></div>
-        <div class="note" style="padding:18px;background:#f8fafd;border:1px dashed var(--line);border-radius:10px;margin-top:10px">🛠️ Sorunlu formlar bölümü hazırlanıyor.</div>
-      </section>
+      <div class="upl-row">
+        <div id="sorDrop" class="kal-drop">
+          <strong>Sorunlu Formlar Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xlsx dosyası okunur. Sütunlar başlık adına göre taranır. Kişisel veriler internete gönderilmez.</span>
+          <span>Kontrol kuralları daha sonra eklenecektir.</span>
+          <input id="sorFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+        </div>
+        <div id="sorWarn" class="kal-warn"></div>
+      </div>
+      <div id="sorStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+      <div id="sorSummary" style="display:none"></div>
     </div>
   </div>
 
@@ -3033,7 +3044,10 @@ $("#btnTumTemizle").addEventListener("click", () => {
 /* Çıkış yapıldığında, sayfa yenilendiğinde veya kapandığında tüm veriler otomatik temizlenir */
 clearStatSnap();
 document.addEventListener("click", ev => {
-  if (ev.target.closest("#out")) { try { clearStatSnap(); resetLocalData(); } catch (e) {} }
+  if (ev.target.closest("#out")) {
+    try { clearStatSnap(); resetLocalData(); } catch (e) {}
+    try { if (typeof resetKaliteAll === "function") resetKaliteAll(true); } catch (e) {}
+  }
 }, true);
 window.addEventListener("pagehide", () => { try { clearStatSnap(); resetLocalData(); } catch (e) {} });
 window.addEventListener("beforeunload", () => { try { clearStatSnap(); } catch (e) {} });
@@ -3544,7 +3558,7 @@ function renderKalKontrolSummary() {
   box.innerHTML =
     '<section class="panel-box">' +
       '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Yüklenen Form Özeti</h3>' +
-      '<button type="button" class="pri" id="btnGoKfRapor">📝 Kontrol Form Giriş Raporuna Git →</button></div>' +
+      '<span class="note">' + esc(kalFileName) + '</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
         '<div class="card"><div class="t">Toplam Form Kaydı</div><div class="n" style="color:var(--acc)">' + kalRecords.length.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ok"><div class="t">12 Temel Formu Tam Olan Ekip</div><div class="n">' + tamEkip + ' / ' + KAL_DEF_EKIPLER.length + '</div></div>' +
@@ -3552,18 +3566,19 @@ function renderKalKontrolSummary() {
         '<div class="card ' + (hicGirmeyen ? "bad" : "ok") + '"><div class="t">Hiç Form Girmeyen Ekip</div><div class="n">' + hicGirmeyen + '</div></div>' +
         '<div class="card"><div class="t">Kayıt Bulunan Ekip / Form Tipi</div><div class="n" style="font-size:14px;color:#12233f">' + uniqEkip + ' / ' + uniqForm + '</div></div>' +
       '</div>' +
-      '<div class="note" style="margin-top:10px">Detaylı <b>Evet / Hayır</b> ve <b>Sayı</b> tablosu için yukarıdaki <b>Kontrol Form Giriş</b> sekmesine geçebilirsiniz.</div>' +
     '</section>';
-  $("#btnGoKfRapor").onclick = () => switchKaliteTab("form_giris");
 }
 
 function renderKalFormGiris() {
+  const sec = $("#kfSection");
   const body = $("#kfBody");
   $("#kfStats").textContent = "";
   if (!kalRecords.length) {
-    body.innerHTML = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol</b> sekmesinden <b>FORMLAR</b> sayfasını içeren Excel dosyasını yükleyin; ekip bazlı Evet / Hayır raporu burada otomatik oluşturulur.</div>';
+    sec.style.display = "none";
+    body.innerHTML = "";
     return;
   }
+  sec.style.display = "block";
 
   const mx = buildKalMatrix();
   const q = tr(kfSearch.trim());
@@ -3681,14 +3696,100 @@ function renderKalFormGiris() {
   body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
 }
 
-function resetKaliteData() {
+function resetKaliteData(silent) {
   kalRecords = []; kalFileName = ""; kfSearch = ""; kfOnlyMissing = false;
   $("#kalDrop").classList.remove("compact");
   $("#kalFile").value = "";
   $("#kalWarn").style.display = "none"; $("#kalWarn").innerHTML = "";
   $("#kalKontrolSummary").style.display = "none"; $("#kalKontrolSummary").innerHTML = "";
-  setKalStatus("Kalite verileri temizlendi.");
+  setKalStatus(silent ? "" : "Kontrol Form Giriş verileri temizlendi.");
   renderKalFormGiris();
+}
+
+/* ==================== KALİTE: SORUNLU FORMLAR (EXCEL YÜKLEME — KURALSIZ) ==================== */
+let sorRecords = [], sorHeaders = [], sorFileName = "", sorSheetName = "";
+
+const setSorStatus = (t, err) => {
+  const s = $("#sorStatus");
+  s.textContent = t;
+  s.style.color = err ? "var(--warn)" : "var(--mut)";
+};
+
+async function handleSorFile(file) {
+  try {
+    $("#sorWarn").style.display = "none";
+    setSorStatus("Dosya okunuyor…");
+    await tick();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const names = XLSX.read(data, { type: "array", bookSheets: true }).SheetNames;
+    const sheetName = names[0];
+    const wb = XLSX.read(data, { type: "array", sheets: sheetName, dense: true, cellNF: true });
+    const ws = wb.Sheets[sheetName];
+    const rows = ws["!data"] || ws;
+    if (!Array.isArray(rows) || rows.length < 2) throw new Error("Sayfada veri bulunamadı.");
+
+    let hdrRow = 0;
+    for (let R = 0; R < Math.min(rows.length, 10); R++) {
+      const row = rows[R];
+      if (row && row.some(c => cellText(c).trim() !== "")) { hdrRow = R; break; }
+    }
+    const hdr = (rows[hdrRow] || []).map((c, i) => ({ ad: cellText(c).replace(/\s+/g, " ").trim(), c: i })).filter(x => x.ad !== "");
+    sorHeaders = hdr;
+    sorRecords = [];
+    for (let R = hdrRow + 1; R < rows.length; R++) {
+      const row = rows[R]; if (!row) continue;
+      const vals = hdr.map(h => cellText(row[h.c]).trim());
+      if (vals.every(v => v === "")) continue;
+      sorRecords.push({ _row: R + 1, vals });
+    }
+    sorFileName = file.name;
+    sorSheetName = sheetName;
+    $("#sorDrop").classList.add("compact");
+    const wEl = $("#sorWarn");
+    wEl.style.display = "block";
+    wEl.className = "kal-warn ok";
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + hdr.length + " · <b>Satır sayısı:</b> " + sorRecords.length.toLocaleString("tr-TR") +
+      (names.length > 1 ? "<br><span class='note'>Dosyadaki sayfalar: " + names.map(esc).join(", ") + "</span>" : "");
+    setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + " · " + sheetName + ").");
+    renderSorSummary();
+  } catch (e) {
+    setSorStatus("Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function renderSorSummary() {
+  const box = $("#sorSummary");
+  if (!sorRecords.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  box.style.display = "block";
+  box.innerHTML =
+    '<section class="panel-box">' +
+      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⚠️ Yüklenen Sorunlu Formlar Dosyası</h3>' +
+      '<span class="note">' + esc(sorFileName) + ' · ' + esc(sorSheetName) + '</span></div>' +
+      '<div class="cards-grid" style="margin-top:8px">' +
+        '<div class="card"><div class="t">Toplam Kayıt Satırı</div><div class="n" style="color:var(--acc)">' + sorRecords.length.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card"><div class="t">Algılanan Sütun Sayısı</div><div class="n" style="color:#12233f">' + sorHeaders.length + '</div></div>' +
+      '</div>' +
+      '<div class="note" style="margin-top:10px"><b>Algılanan başlıklar:</b> ' + sorHeaders.map(h => esc(h.ad)).join(", ") + '</div>' +
+      '<div class="dil-note" style="margin-top:10px;background:#eef4ff;border-color:#c5d6f2;color:#12233f">Dosya başarıyla belleğe alındı. Sorunlu formlar kontrol kuralları eklendiğinde sonuçlar burada listelenecektir.</div>' +
+    '</section>';
+}
+
+function resetSorunluData(silent) {
+  sorRecords = []; sorHeaders = []; sorFileName = ""; sorSheetName = "";
+  $("#sorDrop").classList.remove("compact");
+  $("#sorFile").value = "";
+  $("#sorWarn").style.display = "none"; $("#sorWarn").innerHTML = "";
+  $("#sorSummary").style.display = "none"; $("#sorSummary").innerHTML = "";
+  setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
+}
+
+function resetKaliteAll(silent) {
+  resetKaliteData(silent);
+  resetSorunluData(silent);
 }
 
 const kalDrop = $("#kalDrop"), kalFi = $("#kalFile");
@@ -3698,6 +3799,13 @@ kalFi.addEventListener("change", () => { if (kalFi.files[0]) handleKalFile(kalFi
 ["dragleave", "drop"].forEach(e => kalDrop.addEventListener(e, ev => { ev.preventDefault(); kalDrop.classList.remove("over"); }));
 kalDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleKalFile(f); });
 
+const sorDrop = $("#sorDrop"), sorFi = $("#sorFile");
+sorDrop.addEventListener("click", () => sorFi.click());
+sorFi.addEventListener("change", () => { if (sorFi.files[0]) handleSorFile(sorFi.files[0]); sorFi.value = ""; });
+["dragenter", "dragover"].forEach(e => sorDrop.addEventListener(e, ev => { ev.preventDefault(); sorDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => sorDrop.addEventListener(e, ev => { ev.preventDefault(); sorDrop.classList.remove("over"); }));
+sorDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleSorFile(f); });
+
 $("#kfBody").addEventListener("click", ev => {
   const m = ev.target.closest("button[data-kfmod]");
   if (m) { kfMod = m.dataset.kfmod; renderKalFormGiris(); return; }
@@ -3706,9 +3814,13 @@ $("#kfBody").addEventListener("click", ev => {
 });
 
 $("#btnKalTemizle").addEventListener("click", () => {
-  if (!kalRecords.length) { setKalStatus("Temizlenecek yüklü veri yok."); return; }
-  if (!confirm("Kalite bölümüne yüklenen Excel verisi temizlensin mi?")) return;
-  resetKaliteData();
+  if (!kalRecords.length && !sorRecords.length) {
+    if (kalActiveTab === "sorunlu") setSorStatus("Temizlenecek yüklü veri yok.");
+    else setKalStatus("Temizlenecek yüklü veri yok.");
+    return;
+  }
+  if (!confirm("Kalite bölümüne yüklenen tüm Excel verileri (Kontrol Form Giriş ve Sorunlu Formlar) temizlensin mi?")) return;
+  resetKaliteAll(false);
 });
 
 const KALITE_TABS = {
@@ -3733,7 +3845,7 @@ $("#kaliteTabs").addEventListener("click", ev => {
 });
 
 /* Çıkış veya sayfa yenilemede Kalite verileri de bellekten temizlenir */
-window.addEventListener("pagehide", () => { try { resetKaliteData(); } catch (e) {} });
+window.addEventListener("pagehide", () => { try { resetKaliteAll(true); } catch (e) {} });
 
 </script>
 </body>
