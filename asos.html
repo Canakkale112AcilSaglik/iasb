@@ -832,65 +832,56 @@ function tcTekrar(rows) {
   return rows.filter(r => c[key(r)] > 1);
 }
 
-/* Gökçeada / Bozcaada nakil zinciri kontrolü (TC + tarih/saat kümelemesi, 12 saat penceresi) */
+/* Gökçeada / Bozcaada nakil zinciri kontrolü (aynı TC + aynı gün + kronolojik saat sırası) */
 function adaNakilKontrol(adaHas) {
   const isDevir = r => eq(r[X.AT], "Nakil - Diğer") && eq(r[X.AU], "Başka Ekibe Devir");
   const isHD = r => inList(cfg.hdDetay, r[X.AU]);
   const isHastaneye = r => eq(r[X.AT], "Nakil - Hastaneye");
   const isHAN = r => eq(r[X.AT], "Nakil - hastaneler arası");
-  const recTime = r => {
-    const dk = dkey(r[X.J]);
-    if (dk !== null) return dk;
-    const g = X.BU ? sureGun(r[X.BU]) : null;
-    const s = X.BV ? sureSaniye(r[X.BV]) : null;
-    if (g !== null) return g * 86400000 + (s || 0) * 1000;
-    return 0;
+  const recGun = r => {
+    const g = sureGun(r[X.J]);
+    if (g !== null) return g;
+    return X.BU ? sureGun(r[X.BU]) : null;
   };
-  /* 1. Adadan hastaneye ilk vaka (Nakledilen Hastane = ada hastanesi) hariç, geçerli TC'li kayıtları grupla */
-  const byTc = new Map();
+  const recSec = r => {
+    const s1 = sureSaniye(r[X.J]);
+    if (s1 !== null) return s1;
+    const s2 = X.BV ? sureSaniye(r[X.BV]) : null;
+    return s2 !== null ? s2 : 0;
+  };
+  /* Aynı TC + Aynı Gün gruplama (adaya ilk vaka kaydı olan Nakledilen Hastane = adaHas hariç) */
+  const byTcGun = new Map();
   for (const r of records) {
     const tc = String(r[X.V] ?? "").trim();
     if (!tc || tc === "-" || tc === "0") continue;
     if (eq(r[X.AW], adaHas)) continue; /* adaya ilk vaka kaydı, sevk zinciri değil */
-    if (!byTc.has(tc)) byTc.set(tc, []);
-    byTc.get(tc).push(r);
+    const gun = recGun(r);
+    if (gun === null) continue;
+    const key = tc + "\u0001" + gun;
+    if (!byTcGun.has(key)) byTcGun.set(key, []);
+    byTcGun.get(key).push(r);
   }
   const hatali = [];
-  const PENCERE = 12 * 3600 * 1000; /* 12 saat içindeki kayıtlar aynı nakil zinciri sayılır */
-  for (const [tc, list] of byTc.entries()) {
-    list.sort((a, b) => recTime(a) - recTime(b) || a._row - b._row);
-    /* Kronolojik kümelere ayır */
-    const kumeler = [];
-    for (const r of list) {
-      const t = recTime(r);
-      const son = kumeler[kumeler.length - 1];
-      if (!son || Math.abs(t - son.sonT) > PENCERE) {
-        kumeler.push({ sonT: t, rows: [r] });
-      } else {
-        son.rows.push(r);
-        son.sonT = t;
-      }
+  for (const list of byTcGun.values()) {
+    /* İlgili ada hastanesinden sevk içeriyor mu? */
+    if (!list.some(r => eq(r[X.AX], adaHas))) continue;
+    /* Kronolojik saat sırasına diz (hiyerarşik zaman) */
+    list.sort((a, b) => recSec(a) - recSec(b) || a._row - b._row);
+    let hata = "";
+    if (list.length === 1) {
+      if (!isHAN(list[0])) hata = "1 kayıt: “Nakil - hastaneler arası” olmalı";
+    } else if (list.length === 2) {
+      if (!(isHAN(list[0]) && isHastaneye(list[1]))) hata = "2 kayıt: 1. Hastaneler arası, 2. Hastaneye olmalı";
+    } else if (list.length === 3) {
+      if (!(isDevir(list[0]) && isHD(list[1]) && isHastaneye(list[2]))) hata = "3 kayıt: 1. Başka ekibe devir, 2. Hava/Deniz, 3. Hastaneye olmalı";
+    } else {
+      hata = list.length + " kayıt var (beklenen en fazla 3 kayıt)";
     }
-    for (const k of kumeler) {
-      const c = k.rows;
-      /* Bu küme ilgili ada hastanesinden sevk içeriyor mu? */
-      if (!c.some(r => eq(r[X.AX], adaHas))) continue;
-      let hata = "";
-      if (c.length === 1) {
-        if (!isHAN(c[0])) hata = "1 kayıt: “Nakil - hastaneler arası” olmalı";
-      } else if (c.length === 2) {
-        if (!(isHAN(c[0]) && isHastaneye(c[1]))) hata = "2 kayıt: 1. Hastaneler arası, 2. Hastaneye olmalı";
-      } else if (c.length === 3) {
-        if (!(isDevir(c[0]) && isHD(c[1]) && isHastaneye(c[2]))) hata = "3 kayıt: 1. Başka ekibe devir, 2. Hava/Deniz, 3. Hastaneye olmalı";
-      } else {
-        hata = c.length + " kayıt var (beklenen en fazla 3 kayıt)";
-      }
-      if (hata) {
-        c.forEach((r, idx) => {
-          r._adaNot = "(" + (idx + 1) + "/" + c.length + ") " + hata;
-          hatali.push(r);
-        });
-      }
+    if (hata) {
+      list.forEach((r, idx) => {
+        r._adaNot = "(" + (idx + 1) + "/" + list.length + ") " + hata;
+        hatali.push(r);
+      });
     }
   }
   return hatali;
@@ -993,14 +984,14 @@ function buildChecks() {
 
     { sheet: "GÖKÇEADA", group: "adalar", sendDefault: false, title: "Gökçeada Devlet Hastanesi",
       todo: INFO["GÖKÇEADA"].todo, info: INFO["GÖKÇEADA"],
-      desc: "Gökçeada DH sevk zinciri (TC + tarih/saat, 12 saat penceresi): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
+      desc: "Gökçeada DH sevk zinciri (aynı TC + aynı gün + saat sırası): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
       cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
       need: ["V","J","AT","AU","AW","AX"],
       test: () => false, custom: () => adaNakilKontrol(cfg.gokceHas) },
     { sheet: "BOZCAADA", group: "adalar", sendDefault: false, title: "Bozcaada Entegre Sağlık Merkezi",
       todo: INFO["BOZCAADA"].todo, info: INFO["BOZCAADA"],
-      desc: "Bozcaada ESM sevk zinciri (TC + tarih/saat, 12 saat penceresi): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
+      desc: "Bozcaada ESM sevk zinciri (aynı TC + aynı gün + saat sırası): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
       cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
       need: ["V","J","AT","AU","AW","AX"],
