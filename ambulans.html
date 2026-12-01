@@ -415,7 +415,71 @@
     <div class="chips" id="okChips"></div>
     <div class="tw" id="okTablo" style="max-height:70vh"></div>
   </section></div>
-  <div id="w_km" class="hide"></div>
+  <div id="w_km" class="hide">
+    <div class="bar" style="justify-content:flex-end;margin:0 0 8px">
+      <button type="button" class="danger" id="btnKmTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="KM Hesaplama bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
+    </div>
+    <div class="upl-row">
+      <div id="kmDrop" class="kal-drop">
+        <strong>Km raporu Excel dosyasını buraya bırak ya da tıkla</strong>
+        <span>.xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+        <span><b>Sadece ASOS/Raporlar/Ambulans/Ambulans Km Raporu ile çalışır.</b></span>
+        <input id="kmFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+      </div>
+      <div id="kmWarn" class="kal-warn"></div>
+    </div>
+    <div id="kmStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+
+    <div id="kmWork" style="display:none">
+      <div class="dash2" style="grid-template-columns:minmax(320px,1fr) minmax(420px,1.5fr);margin-top:10px">
+        <!-- SOL RAPOR: KM ARALIK DAĞILIMI -->
+        <section class="panel-box" style="margin-top:0">
+          <div class="d-head">
+            <h3 class="sec" style="font-size:15px;margin:0">📊 112 Araçları KM Dağılımı</h3>
+            <span class="note" id="kmOzetStat"></span>
+          </div>
+          <div class="bar">
+            <button type="button" class="okbtn" id="btnKmOzetCopy">Kopyala</button>
+            <button type="button" id="btnKmOzetXlsx">📗 Excel'e aktar</button>
+            <span class="note" id="kmOzetMsg"></span>
+          </div>
+          <div class="tw" id="kmOzetTablo" style="max-height:66vh"></div>
+          <div class="note" id="kmEksikNot" style="margin-top:8px"></div>
+        </section>
+
+        <!-- SAĞ RAPOR: PLAKA & SON KM LİSTESİ -->
+        <section class="panel-box" style="margin-top:0">
+          <div class="d-head">
+            <h3 class="sec" style="font-size:15px;margin:0">🚑 112 Araçları Plaka &amp; Son KM Listesi</h3>
+            <span class="note" id="kmListeStat"></span>
+          </div>
+          <div class="bar">
+            <input id="kmQ" type="search" placeholder="Plaka, marka/model veya konum ara…" style="min-width:210px" autocomplete="off">
+            <select id="kmAralikFiltre">
+              <option value="">Tüm KM aralıkları</option>
+              <option value="0">0 – 100.000</option>
+              <option value="1">100.000 – 200.000</option>
+              <option value="2">200.000 – 300.000</option>
+              <option value="3">300.000 – 400.000</option>
+              <option value="4">400.000 – 500.000</option>
+              <option value="5">500.000 – 600.000</option>
+              <option value="6">600.000 – 700.000</option>
+              <option value="7">700.000 &gt;</option>
+            </select>
+            <select id="kmSirala">
+              <option value="km_desc">Son KM (Yüksek → Düşük)</option>
+              <option value="km_asc">Son KM (Düşük → Yüksek)</option>
+              <option value="plaka">Plaka (A → Z)</option>
+            </select>
+            <button type="button" class="okbtn" id="btnKmListeCopy" style="margin-left:auto">Kopyala</button>
+            <button type="button" id="btnKmListeXlsx">📗 Excel'e aktar</button>
+            <span class="note" id="kmListeMsg"></span>
+          </div>
+          <div class="tw" id="kmListeTablo" style="max-height:66vh"></div>
+        </section>
+      </div>
+    </div>
+  </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
@@ -480,7 +544,7 @@ function draw(){
 async function yukle(){
   const{data,error}=await db.from("gb_araclar").select("*").order("plaka").limit(5000);
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
-  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();
+  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();if(kmRawRows.length)renderKmReports();
 }
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
 const excelAoa=(aoa,ad,sayfa)=>{
@@ -812,6 +876,256 @@ $("#okXlsx").onclick=()=>{
 };
 $("#okKapat").onclick=okKapat;$("#okVazgec").onclick=okKapat;
 $("#okModal").addEventListener("click",ev=>{if(ev.target.id==="okModal")okKapat()});
+
+
+/* ===== KM HESAPLAMA SEKMESİ (ASOS Ambulans Km Raporu - Yerel Excel) ===== */
+const KM_BUCKETS=[
+  {ad:"0 – 100.000",min:0,max:100000},
+  {ad:"100.000 – 200.000",min:100000,max:200000},
+  {ad:"200.000 – 300.000",min:200000,max:300000},
+  {ad:"300.000 – 400.000",min:300000,max:400000},
+  {ad:"400.000 – 500.000",min:400000,max:500000},
+  {ad:"500.000 – 600.000",min:500000,max:600000},
+  {ad:"600.000 – 700.000",min:600000,max:700000},
+  {ad:"700.000 >",min:700000,max:Infinity}
+];
+const kmTr=s=>String(s??"").toLocaleUpperCase("tr-TR");
+const kmHkey=s=>kmTr(s).replace(/[^\p{L}\p{N}]/gu,"");
+const kmNormPlaka=s=>kmTr(s).replace(/\s+/g,"").trim();
+const kmBucketIdx=km=>{
+  for(let i=0;i<KM_BUCKETS.length;i++){
+    if(km>=KM_BUCKETS[i].min&&km<KM_BUCKETS[i].max)return i;
+  }
+  return KM_BUCKETS.length-1;
+};
+function kmCellText(c){
+  if(!c)return "";
+  if(c.w!==undefined&&c.w!==null&&String(c.w).trim()!=="")return String(c.w);
+  return c.v===undefined||c.v===null?"":String(c.v);
+}
+function kmParseNum(c){
+  if(!c)return null;
+  if(c.t==="n"&&typeof c.v==="number"&&isFinite(c.v))return Math.round(c.v);
+  let t=kmCellText(c).trim().replace(/\s+/g,"");
+  if(!t||t==="-")return null;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,"");
+  else t=t.replace(",",".");
+  const n=Number(t);
+  return isFinite(n)&&n>=0?Math.round(n):null;
+}
+async function kmKopyalaAoa(aoa,msgEl){
+  const text=aoa.map(r=>r.map(v=>String(v??"").replace(/[\t\r\n]+/g," ")).join("\t")).join("\n");
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true;}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand("copy");}catch(e2){}
+    ta.remove();
+  }
+  if(msgEl)msgEl.textContent=ok?"Kopyalandı ✓":"Kopyalanamadı.";
+}
+const setKmStatus=(t,err)=>{const el=$("#kmStatus");el.textContent=t;el.style.color=err?"var(--warn)":"var(--mut)";};
+
+let kmRawRows=[],kmFileName="",kmSheetName="";
+let kmOzetAoa=[],kmListeAoa=[];
+
+function mapKmHeaders(rows){
+  let best={hdrRow:0,hits:-1,pos:{}};
+  for(let R=0;R<Math.min(rows.length,10);R++){
+    const row=rows[R];if(!row)continue;
+    const pos={};
+    for(let c=0;c<row.length;c++){
+      const t=kmCellText(row[c]).trim();if(!t)continue;
+      (pos[kmHkey(t)]=pos[kmHkey(t)]||[]).push(c);
+    }
+    const hits=(pos[kmHkey("Plaka")]?1:0)+(pos[kmHkey("Son Km")]?1:0);
+    if(hits>best.hits)best={hdrRow:R,hits,pos};
+  }
+  const pCols=best.pos[kmHkey("Plaka")]||null;
+  const kCols=best.pos[kmHkey("Son Km")]||null;
+  const dCols=best.pos[kmHkey("Durum")]||null;
+  const mCols=best.pos[kmHkey("Marka")]||null;
+  const mdCols=best.pos[kmHkey("Model")]||null;
+  const myCols=best.pos[kmHkey("Model Yılı")]||null;
+  return{
+    hdrRow:best.hdrRow,
+    plaka:pCols?pCols[0]:-1,
+    sonKm:kCols?kCols[0]:-1,
+    durum:dCols?dCols[0]:-1,
+    marka:mCols?mCols[0]:-1,
+    model:mdCols?mdCols[0]:-1,
+    modelYili:myCols?myCols[0]:-1
+  };
+}
+
+async function handleKmFile(file){
+  try{
+    if(!window.XLSX)throw new Error("Excel kütüphanesi yüklenemedi.");
+    $("#kmWarn").style.display="none";
+    setKmStatus("Dosya okunuyor…");
+    await new Promise(r=>setTimeout(r,25));
+    const buf=new Uint8Array(await file.arrayBuffer());
+    const wbInfo=XLSX.read(buf,{type:"array",bookSheets:true});
+    const sheetName=wbInfo.SheetNames[0];
+    const wb=XLSX.read(buf,{type:"array",sheets:sheetName,dense:true,cellNF:true});
+    const ws=wb.Sheets[sheetName];
+    const rows=ws["!data"]||ws;
+    if(!Array.isArray(rows)||rows.length<1)throw new Error("Sayfada veri bulunamadı.");
+
+    const map=mapKmHeaders(rows);
+    const eksik=[];
+    if(map.plaka<0)eksik.push("Plaka");
+    if(map.sonKm<0)eksik.push("Son Km");
+    const wEl=$("#kmWarn");
+    wEl.style.display="block";
+    wEl.className="kal-warn"+(eksik.length?"":" ok");
+    wEl.innerHTML="<b>Sayfa:</b> “"+esc(sheetName)+"” · <b>Sütun doğrulama:</b> "+(eksik.length?"Bulunamayan başlıklar: <b>"+eksik.map(esc).join(", ")+"</b>":"Plaka ve Son Km sütunları bulundu.");
+    if(eksik.length)throw new Error("Gerekli sütunlar bulunamadı: "+eksik.join(", "));
+
+    /* Aynı plaka birden fazla satırda varsa en yüksek Son Km alınır */
+    const byPlaka=new Map();
+    let okunanSatir=0;
+    for(let R=map.hdrRow+1;R<rows.length;R++){
+      const row=rows[R];if(!row)continue;
+      const plakaHam=kmCellText(row[map.plaka]).trim();
+      const pk=kmNormPlaka(plakaHam);
+      if(!pk)continue;
+      const kmVal=kmParseNum(row[map.sonKm]);
+      okunanSatir++;
+      const prev=byPlaka.get(pk);
+      if(!prev||(kmVal!==null&&(prev.sonKm===null||kmVal>prev.sonKm))){
+        byPlaka.set(pk,{
+          plaka:plakaHam,
+          pk,
+          sonKm:kmVal,
+          durum:map.durum>=0?kmCellText(row[map.durum]).trim():"",
+          marka:map.marka>=0?kmCellText(row[map.marka]).trim():"",
+          model:map.model>=0?kmCellText(row[map.model]).trim():"",
+          modelYili:map.modelYili>=0?kmCellText(row[map.modelYili]).trim():""
+        });
+      }
+    }
+    kmRawRows=[...byPlaka.values()];
+    kmFileName=file.name;
+    kmSheetName=sheetName;
+    $("#kmDrop").classList.add("compact");
+    if(!kmRawRows.length){
+      $("#kmWork").style.display="none";
+      setKmStatus("Dosya okundu ("+file.name+") fakat veri satırı bulunamadı.",true);
+      return;
+    }
+    setKmStatus(okunanSatir.toLocaleString("tr-TR")+" satır ("+kmRawRows.length+" benzersiz plaka) okundu ("+file.name+").");
+    renderKmReports();
+  }catch(e){
+    setKmStatus("Dosya okunamadı: "+e.message,true);
+  }
+}
+
+function buildKm112Data(){
+  /* Sadece gb_araclar tablosundaki kullanim = '112' araçları hesaba girer */
+  const arac112Map=new Map();
+  D.filter(a=>kmTr(a.kullanim)==="112").forEach(a=>arac112Map.set(kmNormPlaka(a.plaka),a));
+
+  const dahil=[],haric=[],kmBos=[];
+  for(const r of kmRawRows){
+    const a=arac112Map.get(r.pk);
+    if(!a){haric.push(r);continue;}
+    if(r.sonKm===null){kmBos.push({...r,arac:a});continue;}
+    dahil.push({
+      plaka:a.plaka,
+      sonKm:r.sonKm,
+      bucket:kmBucketIdx(r.sonKm),
+      markaModel:[a.marka||r.marka,a.model||r.model].filter(Boolean).join(" "),
+      modelYili:a.model_yili||r.modelYili||"",
+      tur:a.tur||"",
+      konum:a.konum||""
+    });
+  }
+  const dahilSet=new Set(dahil.map(x=>kmNormPlaka(x.plaka)));
+  const rapordaOlmayan112=[...arac112Map.values()].filter(a=>!dahilSet.has(kmNormPlaka(a.plaka)));
+  return{dahil,haric,kmBos,rapordaOlmayan112,toplam112:arac112Map.size};
+}
+
+function renderKmReports(){
+  if(!kmRawRows.length){$("#kmWork").style.display="none";return}
+  $("#kmWork").style.display="block";
+  const{dahil,haric,kmBos,rapordaOlmayan112,toplam112}=buildKm112Data();
+
+  /* 1. Sol Rapor: KM Aralığı Dağılımı */
+  const counts=KM_BUCKETS.map(()=>0);
+  dahil.forEach(x=>counts[x.bucket]++);
+  const toplam=dahil.length;
+
+  kmOzetAoa=[["KM","Sayı"],...KM_BUCKETS.map((b,i)=>[b.ad,counts[i]]),["TOPLAM",toplam]];
+  $("#kmOzetStat").textContent=`${toplam} / ${toplam112} 112 aracı`;
+  $("#kmOzetMsg").textContent="";
+  $("#kmOzetTablo").innerHTML=`<table><thead><tr><th>KM</th><th style="text-align:right">Sayı</th></tr></thead><tbody>`+
+    KM_BUCKETS.map((b,i)=>`<tr data-kmb="${i}" style="cursor:pointer" title="Bu aralıktaki araçları sağda filtrele"><td><b>${esc(b.ad)}</b></td><td style="text-align:right;font-weight:700">${counts[i]}</td></tr>`).join("")+
+    `<tr style="background:#eef4ff;font-weight:800"><td>TOPLAM</td><td style="text-align:right">${toplam}</td></tr></tbody></table>`;
+
+  let notlar=[];
+  if(haric.length)notlar.push(`112 dışı (UMKE / diğer) <b>${haric.length}</b> plaka hesaba dahil edilmedi.`);
+  if(kmBos.length)notlar.push(`Son Km bilgisi boş olan <b>${kmBos.length}</b> 112 aracı atlandı.`);
+  if(rapordaOlmayan112.length)notlar.push(`Excel'de yer almayan <b>${rapordaOlmayan112.length}</b> adet 112 aracı var: ${rapordaOlmayan112.slice(0,10).map(a=>esc(a.plaka)).join(", ")}${rapordaOlmayan112.length>10?" …":""}`);
+  $("#kmEksikNot").innerHTML=notlar.join("<br>");
+
+  /* 2. Sağ Rapor: Plaka & Son KM Listesi */
+  const q=sade($("#kmQ").value.trim());
+  const fAralik=$("#kmAralikFiltre").value;
+  const sirala=$("#kmSirala").value;
+  let liste=dahil.filter(x=>(fAralik===""||String(x.bucket)===fAralik)&&(!q||sade([x.plaka,x.markaModel,x.konum,x.tur,x.sonKm].join(" ")).includes(q)));
+  if(sirala==="km_desc")liste.sort((a,b)=>b.sonKm-a.sonKm||a.plaka.localeCompare(b.plaka,"tr"));
+  else if(sirala==="km_asc")liste.sort((a,b)=>a.sonKm-b.sonKm||a.plaka.localeCompare(b.plaka,"tr"));
+  else liste.sort((a,b)=>a.plaka.localeCompare(b.plaka,"tr"));
+
+  kmListeAoa=[["Plaka","Son Km","KM Aralığı","Marka / Model","Model Yılı","Konum"],...liste.map(x=>[x.plaka,x.sonKm,KM_BUCKETS[x.bucket].ad,x.markaModel,x.modelYili,x.konum])];
+  $("#kmListeStat").textContent=`${liste.length} / ${dahil.length} araç`;
+  $("#kmListeMsg").textContent="";
+  $("#kmListeTablo").innerHTML=liste.length
+    ? `<table><thead><tr><th>#</th><th>Plaka</th><th style="text-align:right">Son Km</th><th>Marka / Model</th><th>Konum</th></tr></thead><tbody>`+
+      liste.map((x,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(x.plaka)}</b></td><td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${x.sonKm.toLocaleString("tr-TR")}</td><td>${esc(x.markaModel)}${x.modelYili?" ("+esc(x.modelYili)+")":""}</td><td>${esc(x.konum||"—")}</td></tr>`).join("")+
+      `</tbody></table>`
+    : `<div class="empty">Bu filtrede araç yok ✓</div>`;
+}
+
+function resetKmData(silent){
+  kmRawRows=[];kmFileName="";kmSheetName="";kmOzetAoa=[];kmListeAoa=[];
+  $("#kmDrop").classList.remove("compact");
+  $("#kmFile").value="";
+  $("#kmWarn").style.display="none";$("#kmWarn").innerHTML="";
+  $("#kmWork").style.display="none";
+  $("#kmQ").value="";$("#kmAralikFiltre").value="";$("#kmSirala").value="km_desc";
+  setKmStatus(silent?"":"KM Hesaplama verileri temizlendi.");
+}
+
+const kmDrop=$("#kmDrop"),kmFi=$("#kmFile");
+kmDrop.addEventListener("click",()=>kmFi.click());
+kmFi.addEventListener("change",()=>{if(kmFi.files[0])handleKmFile(kmFi.files[0]);kmFi.value="";});
+["dragenter","dragover"].forEach(e=>kmDrop.addEventListener(e,ev=>{ev.preventDefault();kmDrop.classList.add("over");}));
+["dragleave","drop"].forEach(e=>kmDrop.addEventListener(e,ev=>{ev.preventDefault();kmDrop.classList.remove("over");}));
+kmDrop.addEventListener("drop",ev=>{const f=ev.dataTransfer.files[0];if(f)handleKmFile(f);});
+
+$("#kmOzetTablo").addEventListener("click",ev=>{
+  const trEl=ev.target.closest("tr[data-kmb]");if(!trEl)return;
+  const val=trEl.dataset.kmb;
+  $("#kmAralikFiltre").value=$("#kmAralikFiltre").value===val?"":val;
+  renderKmReports();
+});
+$("#kmQ").addEventListener("input",renderKmReports);
+$("#kmAralikFiltre").addEventListener("change",renderKmReports);
+$("#kmSirala").addEventListener("change",renderKmReports);
+$("#btnKmOzetCopy").onclick=()=>{if(kmOzetAoa.length>1)kmKopyalaAoa(kmOzetAoa,$("#kmOzetMsg"));};
+$("#btnKmOzetXlsx").onclick=()=>{if(kmOzetAoa.length>1)excelAoa(kmOzetAoa,"AMBULANS_KM_DAGILIM","KM Dağılımı");};
+$("#btnKmListeCopy").onclick=()=>{if(kmListeAoa.length>1)kmKopyalaAoa(kmListeAoa,$("#kmListeMsg"));};
+$("#btnKmListeXlsx").onclick=()=>{if(kmListeAoa.length>1)excelAoa(kmListeAoa,"AMBULANS_SON_KM_LISTE","Plaka Son KM");};
+$("#btnKmTemizle").onclick=()=>{
+  if(!kmRawRows.length){setKmStatus("Temizlenecek yüklü veri yok.");return}
+  if(!confirm("Yüklenen KM raporu Excel verisi temizlensin mi?"))return;
+  resetKmData(false);
+};
+document.addEventListener("click",ev=>{if(ev.target.closest("#out")){try{resetKmData(true)}catch(e){}}},true);
+window.addEventListener("pagehide",()=>{try{resetKmData(true)}catch(e){}});
 
 $("#ambTabs").addEventListener("click",ev=>{
   const b=ev.target.closest(".mtab");if(!b)return;
