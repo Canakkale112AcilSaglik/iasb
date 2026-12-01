@@ -355,6 +355,7 @@
     <button type="button" class="mtab" data-t="adblue">💧 Adblue</button>
     <button type="button" class="mtab" data-t="oksijen">🫁 Oksijen</button>
     <button type="button" class="mtab" data-t="km">🧮 KM Hesaplama</button>
+    <button type="button" class="danger hide" id="btnKmTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="KM Hesaplama bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
   </div>
   <div id="w_arac">
     <div class="dash2">
@@ -416,9 +417,6 @@
     <div class="tw" id="okTablo" style="max-height:70vh"></div>
   </section></div>
   <div id="w_km" class="hide">
-    <div class="bar" style="justify-content:flex-end;margin:0 0 8px">
-      <button type="button" class="danger" id="btnKmTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="KM Hesaplama bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
-    </div>
     <div class="upl-row">
       <div id="kmDrop" class="kal-drop">
         <strong>Km raporu Excel dosyasını buraya bırak ya da tıkla</strong>
@@ -1218,8 +1216,9 @@ $("#kdForm").addEventListener("submit",async ev=>{
 
 $("#ambTabs").addEventListener("click",ev=>{
   const b=ev.target.closest(".mtab");if(!b)return;
-    document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll("main > div[id^=w_]").forEach(x=>x.classList.toggle("hide",x.id!=="w_"+b.dataset.t));
+  $("#btnKmTemizle").classList.toggle("hide",b.dataset.t!=="km");
 });
 (async()=>{
   if(!window.supabase){alert("Supabase kütüphanesi yüklenemedi.");return}
