@@ -358,6 +358,7 @@
       <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
       <button type="button" class="tab active" data-tab="hatali">Hatalı Kayıt Kontrolleri</button>
       <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
+      <button type="button" class="tab" data-tab="havadeniz">Hava/Deniz</button>
       <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
       <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
       <button type="button" class="tab" data-tab="all">Tümü</button>
@@ -373,6 +374,11 @@
       <section class="grp yd-grp" id="secYenidogan">
         <h3 class="sec">Yenidoğan İşaret Hataları</h3>
         <div class="cards-grid" id="cardsYenidogan"></div>
+      </section>
+
+      <section class="grp" id="secHavaDeniz">
+        <h3 class="sec">Hava/Deniz</h3>
+        <div class="cards-grid" id="cardsHavaDeniz"></div>
       </section>
 
       <section class="grp ada-grp" id="secAdalar">
@@ -600,9 +606,9 @@ const cfgSakla = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)
 
 const CFG_GROUPS = [
   {
-    title: "1. Hava/Deniz Kayıtları & Hatalı Hava/Deniz Kayıtları",
+    title: "1. Hava/Deniz Kayıtları & Hatalı Hava/Deniz Girenler",
     rule: "Sonuç detayı aşağıdaki hava/deniz nakli listesinde geçen tüm vakaları bulur.",
-    exclude: "Seçilen hariç ekipler her iki kartta da çıkarılır. Ayrıca 'Hatalı Hava/Deniz Kayıtları' kartında Gökçeada 2 Nolu ve Merkez 6 Nolu istasyonlar hariç tutulur.",
+    exclude: "Seçilen hariç ekipler her iki kartta da çıkarılır. Ayrıca 'Hatalı Hava/Deniz Girenler' kartında Gökçeada 2 Nolu ve Merkez 6 Nolu istasyonlar hariç tutulur.",
     fields: [
       { k: "hdDetay", label: "Kontrol edilecek hava/deniz sonuç detayları", help: "Sonuç detayı bu satırlardan biri olan kayıtlar yakalanır." },
       { k: "hdHaricEkip", label: "Hariç tutulacak ekip numaraları", help: "Bu ekiplere ait kayıtlar kontrol dışı bırakılır (isteğe bağlı)." },
@@ -824,12 +830,34 @@ const INFO = {
   }
 };
 
-/* Aynı TC kimlik numarası listede birden fazla geçiyorsa yalnızca o kayıtlar kalır */
+/* Aynı TC kimlik numarası aynı gün veya ardışık günde (±1 gün) birden fazla geçiyorsa yalnızca o kayıtlar kalır */
 function tcTekrar(rows) {
   const key = r => String(r[X.V] ?? "").trim();
-  const c = {};
-  rows.forEach(r => { const k = key(r); if (k && k !== "-" && k !== "0") c[k] = (c[k] || 0) + 1; });
-  return rows.filter(r => c[key(r)] > 1);
+  const gun = r => {
+    const g = sureGun(r[X.J]);
+    return g !== null ? g : (X.BU ? sureGun(r[X.BU]) : null);
+  };
+  const byTc = new Map();
+  rows.forEach((r, idx) => {
+    const k = key(r);
+    if (!k || k === "-" || k === "0") return;
+    if (!byTc.has(k)) byTc.set(k, []);
+    byTc.get(k).push({ idx, g: gun(r) });
+  });
+  const keep = new Set();
+  for (const list of byTc.values()) {
+    if (list.length < 2) continue;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].g === null) continue;
+      for (let j = i + 1; j < list.length; j++) {
+        if (list[j].g !== null && Math.abs(list[i].g - list[j].g) <= 1) {
+          keep.add(list[i].idx);
+          keep.add(list[j].idx);
+        }
+      }
+    }
+  }
+  return rows.filter((_, idx) => keep.has(idx));
 }
 
 const tutarSifir = v => { const t = String(v ?? "").replace(/[^\d.,]/g, ""); return /^0+([.,]0*)?$/.test(t); };
@@ -848,14 +876,14 @@ function buildChecks() {
       cols: ["E","P","J","AU","AW","AX","AZ"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: null,
       test: r => !["Helikopter Ambulansla Nakil","Askeri Helikopterle Nakil","Deniz Ambulansla Nakil","Uçak Ambulansla Nakil","Başka Ekibe Devir","-","Diğer Ulaşılanlar",""].some(x => x === "" ? r[X.AU] === "" : eq(r[X.AU], x)) },
-    { sheet: "H ve D", group: "hatali", sendDefault: false, title: "Hava/Deniz Kayıtları",
+    { sheet: "H ve D", group: "havadeniz", sendDefault: false, title: "Hava/Deniz Kayıtları",
       todo: INFO["H ve D"].todo, info: INFO["H ve D"],
       desc: "Yalnızca Merkez 6 ve Gökçeada 2 Nolu istasyonlarının girdiği hava/deniz nakil kayıtlarından, Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş olanlar. Nakledilen hastane doluysa diğerleri boş olabilir, listelenmez.",
       cols: ["E","P","J","AU","AW","AX","AZ"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
       test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && containsAny(cfg.hdHaricIst, r[X.D]) &&
                  !notBlankZero(r[X.AW]) && (!notBlankZero(r[X.AX]) || !notBlankZero(r[X.AZ])) },
-    { sheet: "H ve D (hatalı)", group: "hatali", sendDefault: true, title: "Hatalı Hava/Deniz Kayıtları",
+    { sheet: "H ve D (hatalı)", group: "havadeniz", sendDefault: true, title: "Hatalı Hava/Deniz Girenler",
       todo: INFO["H ve D (hatalı)"].todo, info: INFO["H ve D (hatalı)"],
       desc: "Sonuç detayı helikopter, askeri helikopter, deniz veya uçak ambulansla nakil olan vakalar (Gökçeada 2 Nolu ve Merkez 6 Nolu ASHİ istasyonları ile hariç tutulan ekipler dışında).",
       cols: ["E","P","J","AU","AW","AX","AZ"],
@@ -928,13 +956,13 @@ function buildChecks() {
 
     { sheet: "GÖKÇEADA", group: "adalar", sendDefault: false, title: "Gökçeada Devlet Hastanesi",
       todo: INFO["GÖKÇEADA"].todo, info: INFO["GÖKÇEADA"],
-      desc: "Sevk eden hastanesi Gökçeada Devlet Hastanesi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      desc: "Sevk eden hastanesi Gökçeada Devlet Hastanesi olan vakalardan, TC kimlik numarası aynı gün veya ardışık günde (±1 gün) birden fazla kayıtta geçenler (kontrol amaçlı).",
       cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
       test: r => eq(r[X.AX], cfg.gokceHas), post: tcTekrar },
     { sheet: "BOZCAADA", group: "adalar", sendDefault: false, title: "Bozcaada Entegre Sağlık Merkezi",
       todo: INFO["BOZCAADA"].todo, info: INFO["BOZCAADA"],
-      desc: "Sevk eden hastanesi Bozcaada Entegre Sağlık Merkezi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      desc: "Sevk eden hastanesi Bozcaada Entegre Sağlık Merkezi olan vakalardan, TC kimlik numarası aynı gün veya ardışık günde (±1 gün) birden fazla kayıtta geçenler (kontrol amaçlı).",
       cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
       test: r => eq(r[X.AX], cfg.bozHas), post: tcTekrar }
@@ -1049,6 +1077,7 @@ function applyTabVisibility() {
   if (!isKrit && !isRap) {
     $("#secHatali").style.display = (activeTab === "all" || activeTab === "hatali") ? "block" : "none";
     $("#secYenidogan").style.display = (activeTab === "all" || activeTab === "yenidogan") ? "block" : "none";
+    $("#secHavaDeniz").style.display = (activeTab === "all" || activeTab === "havadeniz") ? "block" : "none";
     $("#secKontrol").style.display = (activeTab === "all" || activeTab === "kontrol") ? "block" : "none";
     $("#secAdalar").style.display = (activeTab === "all" || activeTab === "adalar") ? "block" : "none";
   }
@@ -1065,7 +1094,7 @@ function render() {
   applyTabVisibility();
   if (!records.length) return;
 
-  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan") ? r.length : 0), 0);
+  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan" || checks[i].group === "havadeniz") ? r.length : 0), 0);
   $("#sumTxt").textContent = "Toplam " + tot.toLocaleString("tr-TR") + " hatalı kayıt listelendi (ada listeleri hariç).";
 
   const card = (ch, i) => '<button class="card ' + (ch.blocked.length ? "blk" : results[i].length ? "bad" : "ok") + (i === sel ? " sel" : "") + '" data-i="' + i + '">' +
@@ -1073,6 +1102,7 @@ function render() {
 
   $("#cardsHatali").innerHTML = checks.map((ch, i) => ch.group === "hatali" ? card(ch, i) : "").join("");
   $("#cardsYenidogan").innerHTML = checks.map((ch, i) => ch.group === "yenidogan" ? card(ch, i) : "").join("");
+  $("#cardsHavaDeniz").innerHTML = checks.map((ch, i) => ch.group === "havadeniz" ? card(ch, i) : "").join("");
   $("#cardsKontrol").innerHTML = checks.map((ch, i) => ch.group === "kontrol" ? card(ch, i) : "").join("");
   $("#cardsAdalar").innerHTML = checks.map((ch, i) => ch.group === "adalar" ? card(ch, i) : "").join("");
 
@@ -3080,7 +3110,7 @@ $("#rapTableWrap").addEventListener("click", async ev => {
   if (r) openInfo(checks[r.chkIdx], r);
 });
 
-["#cardsHatali", "#cardsYenidogan", "#cardsAdalar", "#cardsKontrol"].forEach(id => {
+["#cardsHatali", "#cardsYenidogan", "#cardsHavaDeniz", "#cardsAdalar", "#cardsKontrol"].forEach(id => {
   $(id).addEventListener("click", ev => {
     const b = ev.target.closest(".card"); if (!b) return;
     sel = +b.dataset.i; $("#q").value = ""; render();
