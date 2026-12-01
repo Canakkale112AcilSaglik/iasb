@@ -1380,7 +1380,7 @@ function exportTumIstatistikXlsx() {
           ["İl Dışı - ASHİ", ilDisiBase.filter(ashiMi)],
           ["İl Dışı - Bölge İçi", ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r))],
           ["İl Dışı - Bölge Dışı", ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r))],
-          ["İl Dışı - ÖAS", han.filter(r => !ashiMi(r))]
+          ["İl Dışı - ÖAS", ilDisiBase.filter(r => !ashiMi(r))]
         ];
         altlar.forEach(([ad, lst]) => {
           sayfaEkle(wb, ad, [headStd].concat(lst.map(r => colsStd.map(k => kisa(k, r)))), null, usedNames);
@@ -2311,13 +2311,13 @@ function renderIlDisiStat(def, body) {
   let filtreHtml = "", dosyaEk = "", notTxt = "", list = [];
 
   if (def.kind === "ildisi_liste") {
-    notTxt = "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası” veya “Nakil - Diğer / Helikopter Ambulansla Nakil”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.";
+    notTxt = "Sonucu “Nakil - hastaneler arası” veya “Nakil - Diğer / Helikopter Ambulansla Nakil”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir.";
     const ilDisiBase = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
     const gruplar = {
       ashi: ilDisiBase.filter(ashiMi),
       bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
       bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
-      oas: han.filter(r => !ashiMi(r))
+      oas: ilDisiBase.filter(r => !ashiMi(r))
     };
     if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
     filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
@@ -2514,7 +2514,7 @@ function renderAylik() {
         ashi: ilDisiBase.filter(ashiMi),
         bolge_ici: ilDisiBase.filter(r => ashiMi(r) && bolgeMi(r)),
         bolge_disi: ilDisiBase.filter(r => ashiMi(r) && !bolgeMi(r)),
-        oas: han.filter(r => !ashiMi(r))
+        oas: ilDisiBase.filter(r => !ashiMi(r))
       };
       if (!gruplar[ilDisiMod]) ilDisiMod = "ashi";
       filtreHtml = '<div class="subtabs" id="ilDisiFiltre">' + IL_DISI_SECENEK.map(s =>
