@@ -333,8 +333,9 @@
   #ekAlan input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
   td button{padding:2px 8px}
-  #arAlan label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase}
-  #arAlan input:not([type=radio]),#arAlan select,#arAlan textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  #arAlan label,#adAlan label,#okAlan label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase}
+  #arAlan input:not([type=radio]),#arAlan select,#arAlan textarea,#adAlan input,#adAlan select,#adAlan textarea,#okAlan input,#okAlan select,#okAlan textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  .ar-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
   #arAlan .rd{display:inline-block;text-transform:none;font-size:13px;margin-right:14px}
   .ar-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
   .ar-dur{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:11.5px}
@@ -390,8 +391,30 @@
     <div class="chips" id="arChips"></div>
     <div class="tw" id="arTablo" style="max-height:70vh"></div>
   </section></div>
-  <div id="w_adblue" class="hide"></div>
-  <div id="w_oksijen" class="hide"></div>
+  <div id="w_adblue" class="hide"><section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">💧 AdBlue Teslim Kayıtları</h3><span class="note" id="adStat"></span></div>
+    <div class="bar">
+      <input id="adQ" type="search" placeholder="Ara: plaka, istasyon, teslim eden/alan…" style="min-width:250px" autocomplete="off">
+      <select id="adAmb"></select>
+      <button type="button" id="adTemiz">🧹 Temizle</button>
+      <button type="button" id="adXlsx">📗 Excel'e aktar</button>
+      <button type="button" id="adYeni" class="okbtn" style="margin-left:auto">➕ Yeni AdBlue</button>
+    </div>
+    <div class="chips" id="adChips"></div>
+    <div class="tw" id="adTablo" style="max-height:70vh"></div>
+  </section></div>
+  <div id="w_oksijen" class="hide"><section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🫁 Oksijen Tüpü Teslim Kayıtları</h3><span class="note" id="okStat"></span></div>
+    <div class="bar">
+      <input id="okQ" type="search" placeholder="Ara: ekip, istasyon, teslim eden/alan…" style="min-width:250px" autocomplete="off">
+      <select id="okEkip"></select>
+      <button type="button" id="okTemiz">🧹 Temizle</button>
+      <button type="button" id="okXlsx">📗 Excel'e aktar</button>
+      <button type="button" id="okYeni" class="okbtn" style="margin-left:auto">➕ Yeni Oksijen</button>
+    </div>
+    <div class="chips" id="okChips"></div>
+    <div class="tw" id="okTablo" style="max-height:70vh"></div>
+  </section></div>
   <div id="w_km" class="hide"></div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -406,6 +429,18 @@
   <div class="d-head"><h3 id="arMT"></h3><button type="button" id="arKapat">Kapat</button></div>
   <form id="arForm"><div id="arAlan"></div>
     <div class="bar" style="justify-content:space-between;margin-top:14px"><button type="button" class="danger hide" id="arSil">🗑️ Sil</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="arVazgec">Vazgeç</button><button class="pri" id="arKaydet">💾 Kaydet</button></span></div>
+  </form>
+</div></div>
+<div class="modal-bg" id="adModal"><div class="modal" style="max-width:520px">
+  <div class="d-head"><h3 id="adMT"></h3><button type="button" id="adKapat">Kapat</button></div>
+  <form id="adForm"><div id="adAlan"></div>
+    <div class="bar" style="justify-content:space-between;margin-top:14px"><button type="button" class="danger hide" id="adSil">🗑️ Sil</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="adVazgec">Vazgeç</button><button class="pri" id="adKaydet">💾 Kaydet</button></span></div>
+  </form>
+</div></div>
+<div class="modal-bg" id="okModal"><div class="modal" style="max-width:560px">
+  <div class="d-head"><h3 id="okMT"></h3><button type="button" id="okKapat">Kapat</button></div>
+  <form id="okForm"><div id="okAlan"></div>
+    <div class="bar" style="justify-content:space-between;margin-top:14px"><button type="button" class="danger hide" id="okSil">🗑️ Sil</button><span style="margin-left:auto;display:flex;gap:8px"><button type="button" id="okVazgec">Vazgeç</button><button class="pri" id="okKaydet">💾 Kaydet</button></span></div>
   </form>
 </div></div>
 <div id="toast" class="hide"></div>
@@ -445,7 +480,7 @@ function draw(){
 async function yukle(){
   const{data,error}=await db.from("gb_araclar").select("*").order("plaka").limit(5000);
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
-  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();
+  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();
 }
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
 const excelAoa=(aoa,ad,sayfa)=>{
@@ -598,6 +633,186 @@ $("#arXlsx").onclick=()=>{
 };
 $("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
 $("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
+
+/* ===== ADBLUE SEKMESİ (amb_adblue) ===== */
+let AD=[],adHazir=false,adLim=300,adEd=null;
+const AD_MIKTAR=[10,20,30,40,50,60,80,100];
+async function adYukle(){
+  let all=[],f=0;
+  for(;;){
+    const{data,error}=await db.from("amb_adblue").select("*").order("tarih",{ascending:false}).order("id",{ascending:false}).range(f,f+999);
+    if(error){$("#adTablo").innerHTML='<div class="note" style="padding:12px">AdBlue kayıtları alınamadı: '+esc(error.message||"")+'</div>';return}
+    all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
+  }
+  AD=all;adHazir=true;adCiz();
+}
+function adSatir(){
+  const q=sade($("#adQ").value.trim()),a=$("#adAmb").value;
+  return AD.filter(r=>(!a||String(r.arac_id)===a)&&(!q||sade([arPl(r.arac_id),r.istasyon,r.teslim_eden,r.teslim_alan,r.km,r.miktar].join(" ")).includes(q)));
+}
+function adCiz(){
+  const sel=$("#adAmb"),v=sel.value;
+  sel.innerHTML='<option value="">Ambulans: tümü</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc(x.plaka)}</option>`).join("");sel.value=v;
+  const l=adSatir(),g=l.slice(0,adLim),topLt=l.reduce((s,r)=>s+(Number(r.miktar)||0),0);
+  $("#adStat").textContent=l.length+(l.length!==AD.length?" / "+AD.length:"")+" kayıt";
+  $("#adChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">Toplam ${topLt.toLocaleString("tr-TR")} L</span>`;
+  $("#adTablo").innerHTML=`<table><thead><tr><th>#</th><th>İstasyon</th><th>Plaka</th><th>KM</th><th>Miktar (L)</th><th>Tarih</th><th>Teslim Eden</th><th>Teslim Alan</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td>${esc(r.istasyon||"—")}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${r.km!=null?Number(r.km).toLocaleString("tr-TR"):"—"}</td><td><b>${r.miktar!=null?Number(r.miktar).toLocaleString("tr-TR"):"—"}</b></td><td>${fmt(r.tarih)}</td><td>${esc(r.teslim_eden||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td class="no-print"><button type="button" data-ad="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="9" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="adDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+}
+function adAc(r){
+  adEd=r||null;const x=r||{tarih:bugun()},pl=r?r.arac_id:$("#adAmb").value;
+  $("#adMT").textContent=r?"✏️ AdBlue kaydı — "+arPl(r.arac_id):"➕ Yeni AdBlue kaydı";
+  $("#adSil").classList.toggle("hide",!r);
+  $("#adAlan").innerHTML=`<label for="ad_ar">Plaka</label><select id="ad_ar" required><option value="">Seçiniz…</option>${arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)}${a.konum?" — "+esc(a.konum):""}</option>`).join("")}</select>
+<label for="ad_is">İstasyon (Konum)</label><input id="ad_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Plaka seçilince otomatik dolar">
+<div class="ar-g2"><div><label for="ad_km">Kilometre (KM)</label><input id="ad_km" type="number" min="1" step="1" value="${esc(x.km??"")}" required></div><div><label for="ad_mk">Miktar (Litre)</label><input id="ad_mk" type="number" min="1" step="0.5" list="dl_admk" value="${esc(x.miktar??"")}" required><datalist id="dl_admk">${AD_MIKTAR.map(m=>`<option value="${m}">`).join("")}</datalist></div></div>
+<label for="ad_tr">Tarih</label><input id="ad_tr" type="date" value="${esc(x.tarih||bugun())}" required>
+<div class="ar-g2"><div><label for="ad_te">Teslim Eden</label><input id="ad_te" type="text" value="${esc(x.teslim_eden??"")}"></div><div><label for="ad_ta">Teslim Alan</label><input id="ad_ta" type="text" value="${esc(x.teslim_alan??"")}"></div></div>`;
+  if(pl)$("#ad_ar").value=pl;
+  const syncIst=()=>{const a=D.find(k=>k.id===Number($("#ad_ar").value));if(a&&(!adEd||!$("#ad_is").value.trim()))$("#ad_is").value=a.konum||""};
+  if(!r)syncIst();
+  $("#ad_ar").onchange=()=>{const a=D.find(k=>k.id===Number($("#ad_ar").value));if(a)$("#ad_is").value=a.konum||""};
+  $("#adModal").classList.add("open");
+}
+const adKapat=()=>$("#adModal").classList.remove("open");
+$("#adForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const arac_id=Number($("#ad_ar").value),km=Number($("#ad_km").value),miktar=Number($("#ad_mk").value),tarih=$("#ad_tr").value;
+  if(!arac_id||!(km>0)||!(miktar>0)||!tarih){toast("Plaka, kilometre, miktar ve tarih kutuları boş bırakılamaz!");return}
+  /* 1500 KM kontrolü (Access VBA ile birebir) */
+  const onceki=AD.filter(r=>r.arac_id===arac_id&&(!adEd||r.id!==adEd.id)).sort((a,b)=>b.id-a.id)[0];
+  if(onceki&&onceki.km!=null){
+    const sonKm=Number(onceki.km);
+    if(km<sonKm){toast(`Girilen kilometre (${km}), bu plakanın son kayıtlı kilometresinden (${sonKm}) küçük olamaz!`);return}
+    if(km-sonKm<1500){
+      if(!confirm(`Dikkat! Bu araç en son ${sonKm} km'de AdBlue almış.\nSon kayıttan bu yana sadece ${km-sonKm} km geçilmiş (1500 km'nin altında).\nYine de kaydetmek istiyor musunuz?`))return;
+    }
+  }
+  const rec={arac_id,istasyon:$("#ad_is").value.trim()||null,km,miktar,tarih,teslim_eden:$("#ad_te").value.trim()||null,teslim_alan:$("#ad_ta").value.trim()||null};
+  const b=$("#adKaydet");b.disabled=true;
+  const r=await(adEd?db.from("amb_adblue").update(rec).eq("id",adEd.id).select("id"):db.from("amb_adblue").insert(rec).select("id"));
+  b.disabled=false;
+  if(r.error||!r.data||!r.data.length){toast("Kaydedilemedi: "+(r.error?.message||"Yetkiniz olmayabilir."));return}
+  adKapat();toast(adEd?"AdBlue kaydı güncellendi.":"AdBlue kaydı eklendi.");adYukle();
+});
+$("#adSil").onclick=async()=>{
+  if(!adEd||!confirm("Bu AdBlue kaydı silinsin mi?"))return;
+  const r=await db.from("amb_adblue").delete().eq("id",adEd.id).select("id");
+  if(r.error||!r.data||!r.data.length){toast("Silinemedi.");return}
+  adKapat();toast("Kayıt silindi.");adYukle();
+};
+$("#adTablo").addEventListener("click",ev=>{
+  if(ev.target.id==="adDaha"){adLim=1e9;adCiz();return}
+  const b=ev.target.closest("button[data-ad]");if(!b)return;
+  const r=AD.find(x=>String(x.id)===b.dataset.ad);if(r)adAc(r);
+});
+$("#adQ").addEventListener("input",()=>{adLim=300;adCiz()});
+$("#adAmb").addEventListener("change",()=>{adLim=300;adCiz()});
+$("#adTemiz").onclick=()=>{$("#adQ").value="";$("#adAmb").value="";adLim=300;adCiz()};
+$("#adYeni").onclick=()=>adAc(null);
+$("#adXlsx").onclick=()=>{
+  if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
+  excelAoa([["İstasyon","Plaka","KM","Miktar (L)","Tarih","Teslim Eden","Teslim Alan"],...adSatir().map(r=>[r.istasyon||"",arPl(r.arac_id),r.km??"",r.miktar??"",fmt(r.tarih),r.teslim_eden||"",r.teslim_alan||""])],"ADBLUE","AdBlue");
+};
+$("#adKapat").onclick=adKapat;$("#adVazgec").onclick=adKapat;
+$("#adModal").addEventListener("click",ev=>{if(ev.target.id==="adModal")adKapat()});
+
+/* ===== OKSİJEN SEKMESİ (amb_oksijen + gb_istasyonlar) ===== */
+let IST=[],OK=[],okHazir=false,okLim=300,okEd=null;
+const simdiSaat=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const istBul=id=>IST.find(x=>x.id===id)||null;
+async function istYukle(){
+  const{data,error}=await db.from("gb_istasyonlar").select("id,kod,istasyon,aktif").order("kod").limit(2000);
+  if(!error)IST=(data||[]).filter(x=>x.kod);
+  if(okHazir)okCiz();
+}
+async function okYukle(){
+  let all=[],f=0;
+  for(;;){
+    const{data,error}=await db.from("amb_oksijen").select("*").order("tarih",{ascending:false}).order("id",{ascending:false}).range(f,f+999);
+    if(error){$("#okTablo").innerHTML='<div class="note" style="padding:12px">Oksijen kayıtları alınamadı: '+esc(error.message||"")+'</div>';return}
+    all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
+  }
+  OK=all;okHazir=true;okCiz();
+}
+function okSatir(){
+  const q=sade($("#okQ").value.trim()),e=$("#okEkip").value;
+  return OK.filter(r=>(!e||String(r.istasyon_id)===e||r.ekip===e)&&(!q||sade([r.ekip,r.istasyon,r.teslim_alan,r.teslim_eden,r.tarih].join(" ")).includes(q)));
+}
+function okCiz(){
+  const sel=$("#okEkip"),v=sel.value;
+  sel.innerHTML='<option value="">Ekip: tümü</option>'+IST.map(x=>`<option value="${esc(x.id)}">${esc(x.kod)}${x.istasyon?" — "+esc(x.istasyon):""}</option>`).join("");sel.value=v;
+  const l=okSatir(),g=l.slice(0,okLim);
+  const sum=k=>l.reduce((s,r)=>s+(Number(r[k])||0),0);
+  $("#okStat").textContent=l.length+(l.length!==OK.length?" / "+OK.length:"")+" kayıt";
+  $("#okChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">1L: ${sum("bos_1")} boş / ${sum("dolu_1")} dolu</span><span class="chip">2L: ${sum("bos_2")} boş / ${sum("dolu_2")} dolu</span><span class="chip">10L: ${sum("bos_10")} boş / ${sum("dolu_10")} dolu</span>`;
+  $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>Ekip</th><th>İstasyon</th><th>Tarih</th><th>Saat</th><th>Teslim Alan</th><th>Teslim Eden</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${esc(r.istasyon||istBul(r.istasyon_id)?.istasyon||"—")}</td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+}
+function okAc(r){
+  okEd=r||null;const x=r||{tarih:bugun(),saat:simdiSaat(),bos_1:0,dolu_1:0,bos_2:0,dolu_2:0,bos_10:0,dolu_10:0};
+  const secIst=r?r.istasyon_id:$("#okEkip").value;
+  $("#okMT").textContent=r?"✏️ Oksijen kaydı — "+esc(r.ekip||istBul(r.istasyon_id)?.kod||""):"➕ Yeni Oksijen kaydı";
+  $("#okSil").classList.toggle("hide",!r);
+  $("#okAlan").innerHTML=`<label for="ok_ek">Ekip</label><select id="ok_ek" required><option value="">Seçiniz…</option>${IST.map(i=>`<option value="${esc(i.id)}">${esc(i.kod)}${i.istasyon?" — "+esc(i.istasyon):""}</option>`).join("")}</select>
+<label for="ok_is">İstasyon</label><input id="ok_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Ekip seçilince otomatik dolar">
+<div class="ar-g2"><div><label for="ok_tr">Tarih</label><input id="ok_tr" type="date" value="${esc(x.tarih||bugun())}" required></div><div><label for="ok_sa">Saat</label><input id="ok_sa" type="time" value="${esc(String(x.saat||simdiSaat()).slice(0,5))}" required></div></div>
+<div class="ar-g2"><div><label for="ok_ta">Teslim Alan</label><input id="ok_ta" type="text" value="${esc(x.teslim_alan??"")}"></div><div><label for="ok_te">Teslim Eden</label><input id="ok_te" type="text" value="${esc(x.teslim_eden??"")}"></div></div>
+<div class="ar-g2"><div><label for="ok_1b">BOŞ 1 Litre</label><input id="ok_1b" type="number" min="0" step="1" value="${x.bos_1??0}"></div><div><label for="ok_1d">DOLU 1 Litre</label><input id="ok_1d" type="number" min="0" step="1" value="${x.dolu_1??0}"></div></div>
+<div class="ar-g2"><div><label for="ok_2b">BOŞ 2 Litre</label><input id="ok_2b" type="number" min="0" step="1" value="${x.bos_2??0}"></div><div><label for="ok_2d">DOLU 2 Litre</label><input id="ok_2d" type="number" min="0" step="1" value="${x.dolu_2??0}"></div></div>
+<div class="ar-g2"><div><label for="ok_10b">BOŞ 10 Litre</label><input id="ok_10b" type="number" min="0" step="1" value="${x.bos_10??0}"></div><div><label for="ok_10d">DOLU 10 Litre</label><input id="ok_10d" type="number" min="0" step="1" value="${x.dolu_10??0}"></div></div>`;
+  if(secIst)$("#ok_ek").value=secIst;
+  const syncEk=()=>{const i=istBul(Number($("#ok_ek").value));if(i)$("#ok_is").value=i.istasyon||""};
+  if(!r&&secIst)syncEk();
+  $("#ok_ek").onchange=syncEk;
+  $("#okModal").classList.add("open");
+}
+const okKapat=()=>$("#okModal").classList.remove("open");
+$("#okForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const istasyon_id=Number($("#ok_ek").value),tarih=$("#ok_tr").value,saat=$("#ok_sa").value;
+  if(!istasyon_id||!tarih||!saat){toast("Ekip, tarih ve saat kutuları boş bırakılamaz!");return}
+  const istObj=istBul(istasyon_id);
+  const rec={
+    istasyon_id,
+    ekip:istObj?istObj.kod:null,
+    istasyon:$("#ok_is").value.trim()||(istObj?istObj.istasyon:null),
+    tarih,saat,
+    teslim_alan:$("#ok_ta").value.trim()||null,
+    teslim_eden:$("#ok_te").value.trim()||null,
+    bos_1:Number($("#ok_1b").value)||0,
+    dolu_1:Number($("#ok_1d").value)||0,
+    bos_2:Number($("#ok_2b").value)||0,
+    dolu_2:Number($("#ok_2d").value)||0,
+    bos_10:Number($("#ok_10b").value)||0,
+    dolu_10:Number($("#ok_10d").value)||0
+  };
+  const b=$("#okKaydet");b.disabled=true;
+  const r=await(okEd?db.from("amb_oksijen").update(rec).eq("id",okEd.id).select("id"):db.from("amb_oksijen").insert(rec).select("id"));
+  b.disabled=false;
+  if(r.error||!r.data||!r.data.length){toast("Kaydedilemedi: "+(r.error?.message||"Yetkiniz olmayabilir."));return}
+  okKapat();toast(okEd?"Oksijen kaydı güncellendi.":"Oksijen teslim kaydı eklendi.");okYukle();
+});
+$("#okSil").onclick=async()=>{
+  if(!okEd||!confirm("Bu oksijen kaydı silinsin mi?"))return;
+  const r=await db.from("amb_oksijen").delete().eq("id",okEd.id).select("id");
+  if(r.error||!r.data||!r.data.length){toast("Silinemedi.");return}
+  okKapat();toast("Kayıt silindi.");okYukle();
+};
+$("#okTablo").addEventListener("click",ev=>{
+  if(ev.target.id==="okDaha"){okLim=1e9;okCiz();return}
+  const b=ev.target.closest("button[data-ok]");if(!b)return;
+  const r=OK.find(x=>String(x.id)===b.dataset.ok);if(r)okAc(r);
+});
+$("#okQ").addEventListener("input",()=>{okLim=300;okCiz()});
+$("#okEkip").addEventListener("change",()=>{okLim=300;okCiz()});
+$("#okTemiz").onclick=()=>{$("#okQ").value="";$("#okEkip").value="";okLim=300;okCiz()};
+$("#okYeni").onclick=()=>okAc(null);
+$("#okXlsx").onclick=()=>{
+  if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
+  excelAoa([["Ekip","İstasyon","Tarih","Saat","Teslim Alan","Teslim Eden","1L Boş","1L Dolu","2L Boş","2L Dolu","10L Boş","10L Dolu"],...okSatir().map(r=>[r.ekip||istBul(r.istasyon_id)?.kod||"",r.istasyon||istBul(r.istasyon_id)?.istasyon||"",fmt(r.tarih),String(r.saat||"").slice(0,5),r.teslim_alan||"",r.teslim_eden||"",r.bos_1??0,r.dolu_1??0,r.bos_2??0,r.dolu_2??0,r.bos_10??0,r.dolu_10??0])],"OKSIJEN","Oksijen");
+};
+$("#okKapat").onclick=okKapat;$("#okVazgec").onclick=okKapat;
+$("#okModal").addEventListener("click",ev=>{if(ev.target.id==="okModal")okKapat()});
+
 $("#ambTabs").addEventListener("click",ev=>{
   const b=ev.target.closest(".mtab");if(!b)return;
     document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
@@ -612,7 +827,7 @@ $("#ambTabs").addEventListener("click",ev=>{
   if(!p||!p.aktif){location.href="index.html";return}
   if(!ortakKullanici(p))return;           // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
-  await yukle();arYukle();
+  await Promise.all([yukle(),istYukle()]);arYukle();adYukle();okYukle();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
