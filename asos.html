@@ -2565,7 +2565,7 @@ async function ekiplerYukle(dbClient) {
     const { data, error } = await db.from("gb_istasyonlar").select("kod,tur,kurum,istasyon,aktif").order("id").limit(5000);
     if (error) throw error;
     const liste = (data || [])
-      .filter(r => r && r.kod && veriBuyuk(r.kod) !== "" && !veriBuyuk(r.kurum).includes("KURUM DIŞI") && !veriBuyuk(r.kurum).includes("KURUM DISI"))
+      .filter(r => { if (!r || !r.kod || veriBuyuk(r.kod) === "") return false; const kr = veriBuyuk(r.kurum), kd = veriBuyuk(r.kod), is_ = veriBuyuk(r.istasyon); const haric = s => s.includes("KURUM DIŞI") || s.includes("KURUM DISI") || s.includes("DIŞ KURUM") || s.includes("DIS KURUM") || s === "UMKE"; return !haric(kr) && !haric(kd) && !haric(is_); })
       .map(r => [veriBuyuk(r.kod), veriBuyuk(r.tur), veriBuyuk(r.kurum), veriBuyuk(r.istasyon)]);
     if (liste.length) {
       VERI.ekipler = liste;

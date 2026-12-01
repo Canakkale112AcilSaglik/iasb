@@ -456,7 +456,7 @@ async function ekiplerYukle(db) {
     const { data, error } = await db.from("gb_istasyonlar").select("kod,istasyon,kurum").order("id").limit(5000);
     if (error) throw error;
     EKIP_IST = {};
-    (data || []).forEach(r => { const kr = tr(String(r.kurum ?? "").trim()); if (kr.includes("KURUM DIŞI") || kr.includes("KURUM DISI")) return; const k = String(r.kod ?? "").trim(), i = String(r.istasyon ?? "").trim(); if (k && i) EKIP_IST[tr(k)] = tr(i); });
+    (data || []).forEach(r => { const kr = tr(String(r.kurum ?? "").trim()), k = String(r.kod ?? "").trim(), i = String(r.istasyon ?? "").trim(); const haric = s => s.includes("KURUM DIŞI") || s.includes("KURUM DISI") || s.includes("DIŞ KURUM") || s.includes("DIS KURUM") || s === "UMKE"; if (haric(kr) || haric(tr(k)) || haric(tr(i))) return; if (k && i) EKIP_IST[tr(k)] = tr(i); });
     if (Object.keys(EKIP_IST).length && typeof switchKaliteTab === "function") switchKaliteTab(kalActiveTab);
   } catch (e) { /* liste alınamazsa ekip numaraları olduğu gibi gösterilir */ }
 }
