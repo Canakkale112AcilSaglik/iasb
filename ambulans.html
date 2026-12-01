@@ -369,6 +369,7 @@
         <input id="q" type="search" placeholder="Ara…" autocomplete="off">
         <select id="fKul"></select>
         <select id="fTur"></select>
+        <select id="fKon"></select>
         <select id="fSure"><option value="">Süre: tümü</option><option value="ar">Süresi geçmiş</option><option value="uy">30 gün içinde bitecek</option></select>
         <button type="button" id="btnKonumDegis" class="pri" style="margin-left:auto">🔄 Araç Konum Değişimi</button><button type="button" id="btnAracEkle" class="okbtn">➕ Ambulans ekle</button><button type="button" id="btnXlsx">📗 Excel'e aktar</button>
       </div>
@@ -534,13 +535,20 @@ let db,D=[],ed=null,yeniArac=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),4500)}
 const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(r[x.k]);
 const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
+const kulSira=v=>{
+  const u=String(v??"").trim().toLocaleUpperCase("tr-TR");
+  if(u==="ASHİ"||u==="ASHI"||u.includes("ASHİ")||u==="112")return 0;
+  if(u==="UMKE"||u.includes("UMKE"))return 1;
+  return 2;
+};
 function rows(){
-  const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,s=$("#fSure").value;
-  return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
-    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum].join(" ")).includes(q)));
+  const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,kn=$("#fKon").value,s=$("#fSure").value;
+  return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!kn||r.konum===kn)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
+    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum].join(" ")).includes(q)))
+    .sort((a,b)=>kulSira(a.kullanim)-kulSira(b.kullanim)||String(a.kullanim??"").localeCompare(String(b.kullanim??""),"tr")||String(a.plaka??"").localeCompare(String(b.plaka??""),"tr"));
 }
 function draw(){
-  [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
+  [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"],["#fKon","konum","Konum"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
     e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option>${esc(o)}</option>`).join("");e.value=v});
   const l=rows(),ar=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="ar")).length,uy=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="uy")).length;
   $("#ambStat").textContent=l.length+(l.length!==D.length?" / "+D.length:"")+" araç";
@@ -555,7 +563,7 @@ async function yukle(){
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
   D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();if(kmRawRows.length)renderKmReports();
 }
-["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
+["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fKon","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
 
 function xlsxStilUygula(ws, aoa, merges) {
   if (!ws || !aoa || !aoa.length) return;
