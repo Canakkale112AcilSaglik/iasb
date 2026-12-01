@@ -1133,9 +1133,7 @@ window.addEventListener("pagehide", () => { try { resetKaliteAll(true); } catch 
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;           // yetki (admin / Kalite Birimi) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
-  let kSaved = "form_giris";
-  try { kSaved = localStorage.getItem("asos_kalite_tab") || "form_giris"; } catch (e) {}
-  switchKaliteTab(kSaved);
+  switchKaliteTab("form_giris");   // sayfa her açıldığında / yenilendiğinde ilk sekmeden başlar
   ekiplerYukle(db);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

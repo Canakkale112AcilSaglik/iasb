@@ -341,7 +341,6 @@
   .ar-f{background:#e6f6ec;color:#146c3a}.ar-g{background:#fdeee6;color:#c9490f}
   .dash2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
   @media(max-width:900px){.dash2{grid-template-columns:1fr}}
-  @media print{#ambTabs,#w_ariza .bar,.no-print{display:none!important}}
 </style>
 </head>
 <body>
@@ -369,7 +368,7 @@
         <select id="fKul"></select>
         <select id="fTur"></select>
         <select id="fSure"><option value="">Süre: tümü</option><option value="ar">Süresi geçmiş</option><option value="uy">30 gün içinde bitecek</option></select>
-        <button type="button" id="btnAracEkle" class="okbtn" style="margin-left:auto">➕ Ambulans ekle</button><button type="button" id="btnCsv">⬇️ CSV</button>
+        <button type="button" id="btnAracEkle" class="okbtn" style="margin-left:auto">➕ Ambulans ekle</button><button type="button" id="btnXlsx">📗 Excel'e aktar</button>
       </div>
       <div class="chips" id="ambChips"></div>
       <div style="overflow:auto;max-height:70vh;margin-top:10px" id="ambTablo"></div>
@@ -384,7 +383,7 @@
       <select id="arDur"><option value="">Durum: tümü</option><option value="a">Devam eden arızalar</option><option value="k">Biten arızalar</option></select>
       <select id="arAD"><option value="">Araç durumu: tümü</option><option value="g">Gayri faal araçlar</option><option value="f">Faal araçlar</option></select>
       <button type="button" id="arTemiz">🧹 Temizle</button>
-      <button type="button" id="arYaz">🖨️ Yazdır / PDF</button>
+      <button type="button" id="arXlsx">📗 Excel'e aktar</button>
       <button type="button" id="arYeni" class="okbtn" style="margin-left:auto">➕ Yeni arıza</button>
     </div>
     <div class="info-sum" id="arBilgi" style="display:none"></div>
@@ -410,6 +409,7 @@
   </form>
 </div></div>
 <div id="toast" class="hide"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -448,11 +448,16 @@ async function yukle(){
   D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();
 }
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
-$("#btnCsv").onclick=()=>{
-  const q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const h=["Plaka","Marka","Model","Model yılı","Tür","Görev","Kullanım",...EK.map(x=>x.t)];
-  const m="\ufeff"+[h,...rows().map(r=>[r.plaka,r.marka,r.model,r.model_yili,r.tur,r.gorev,r.kullanim,...EK.map(x=>val(x,r))])].map(r=>r.map(q).join(";")).join("\r\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([m],{type:"text/csv;charset=utf-8"}));a.download="ambulanslar.csv";document.body.appendChild(a);a.click();a.remove();
+const excelAoa=(aoa,ad,sayfa)=>{
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"]=aoa[0].map((_,i)=>({wch:Math.min(48,Math.max(8,...aoa.slice(0,200).map(r=>String(r[i]??"").length))+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sayfa.slice(0,31));
+  const d=new Date(),pd=n=>String(n).padStart(2,"0");
+  XLSX.writeFile(wb,ad+"_"+d.getFullYear()+pd(d.getMonth()+1)+pd(d.getDate())+".xlsx");
+};
+$("#btnXlsx").onclick=()=>{
+  if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
+  excelAoa([["Plaka","Marka","Model","Model yılı","Tür","Görev","Kullanım",...EK.map(x=>x.t)],...rows().map(r=>[r.plaka,r.marka,r.model,r.model_yili,r.tur,r.gorev,r.kullanim,...EK.map(x=>val(x,r))])],"AMBULANSLAR","Ambulanslar");
 };
 $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
@@ -587,7 +592,10 @@ $("#arQ").addEventListener("input",()=>{arLim=300;arCiz()});
 ["#arAmb","#arDur","#arAD"].forEach(s=>$(s).addEventListener("change",()=>{arLim=300;arCiz()}));
 $("#arTemiz").onclick=()=>{$("#arQ").value="";$("#arAmb").value="";$("#arDur").value="";$("#arAD").value="";arLim=300;arCiz()};
 $("#arYeni").onclick=()=>arAc(null);
-$("#arYaz").onclick=()=>{const o=arLim;arLim=1e9;arCiz();setTimeout(()=>{print();arLim=o;arCiz()},60)};
+$("#arXlsx").onclick=()=>{
+  if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
+  excelAoa([["Plaka","Marka / Model","Tür","Arıza grubu","Arıza tanımı","Başlama","Bitiş","Gün","Durum","KM","Açıklama"],...arSatir().map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return[a.plaka||"?",[a.marka,a.model].filter(Boolean).join(" "),a.tur||"",r.ariza_grubu||"",r.ariza_tanimi||"",fmt(r.ariza_baslama_tarihi),fmt(r.ariza_bitis_tarihi),arGun(r),arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi),r.ariza_km??"",r.aciklama||""]})],"ARIZALAR","Arızalar");
+};
 $("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
 $("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
 $("#ambTabs").addEventListener("click",ev=>{

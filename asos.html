@@ -2971,12 +2971,8 @@ applyTabVisibility();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;
   $("#app").classList.remove("hide");
-  let saved = "kontrol";
-  try { saved = localStorage.getItem("gva_main_tab") || "kontrol"; } catch (e) {}
-  switchMainTab(saved);
-  let ustMod = "rehber";
-  try { ustMod = localStorage.getItem("asos_ust_mod") || "rehber"; } catch (e) {}
-  switchTopMode(ustMod);
+  switchMainTab("kontrol");      // sayfa her açıldığında / yenilendiğinde ilk sekmeden başlar
+  switchTopMode("rehber");
   ekiplerYukle(db);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
