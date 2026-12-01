@@ -484,7 +484,7 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -1194,10 +1194,67 @@ async function kopyalaAoa(aoa, msgEl) {
   }
   if (msgEl) msgEl.textContent = ok ? "Kopyalandı ✓ – Excel'e yapıştırabilirsiniz." : "Kopyalanamadı.";
 }
+
+function xlsxStilUygula(ws, aoa, merges) {
+  if (!ws || !aoa || !aoa.length) return;
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const bd = { style: "thin", color: { rgb: "CBD5E1" } };
+  const border = { top: bd, bottom: bd, left: bd, right: bd };
+  const bdTopMed = { top: { style: "medium", color: { rgb: "1E2F4F" } }, bottom: bd, left: bd, right: bd };
+  const sHdr = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
+  const sBanner = { font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DCE6F1" } }, alignment: { vertical: "center", horizontal: "left" }, border };
+  const sSum = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DDE8FA" } }, alignment: { vertical: "center" }, border: bdTopMed };
+  const sOrt = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F4EC" } }, alignment: { vertical: "center" }, border };
+  const sGun = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center" }, border };
+  const sOk = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F6EC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const sBad = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B42318" } }, fill: { fgColor: { rgb: "FDECEC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const sWarn = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const ikiSatirHdr = Array.isArray(merges) && merges.some(m => m.s && m.e && m.s.r === 0 && m.e.r === 1);
+  const rowsMeta = [];
+  let sonrakiHdr = false;
+  for (let R = 0; R < aoa.length; R++) {
+    const row = aoa[R] || [];
+    const dolu = row.filter(v => String(v ?? "").trim() !== "").length;
+    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
+    if (dolu === 0) { rowsMeta.push({ hpt: 12 }); sonrakiHdr = false; continue; }
+    const isBanner = maxC > 2 && dolu === 1 && String(row[0] ?? "").trim() !== "" && R < aoa.length - 1 && (aoa[R + 1] || []).filter(v => String(v ?? "").trim() !== "").length > 1;
+    const isHdr = (!isBanner && (R === 0 || (ikiSatirHdr && R === 1) || sonrakiHdr));
+    sonrakiHdr = isBanner;
+    const isOrt = !isHdr && ilk.startsWith("VAKA BAŞI");
+    const isGun = !isHdr && ilk.startsWith("GÜNLÜK ORTALAMA");
+    const isSum = !isHdr && !isOrt && !isGun && (ilk === "TOPLAM" || ilk.includes("TOPLAM") || ilk.startsWith("12 TEMEL FORM"));
+    rowsMeta.push({ hpt: isHdr ? 26 : isBanner ? 22 : (isSum || isOrt || isGun) ? 20 : 18 });
+    for (let C = 0; C < maxC; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+      const cell = ws[addr], raw = cell.v, txt = String(raw ?? "").trim(), up = txt.toLocaleUpperCase("tr-TR");
+      const isNum = typeof raw === "number" || (C > 0 && /^%?\d[\d.,]*$/.test(txt));
+      if (isBanner) { cell.s = sBanner; continue; }
+      if (isHdr) { cell.s = sHdr; continue; }
+      if (isOrt) { cell.s = { ...sOrt, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (isGun) { cell.s = { ...sGun, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (isSum) { cell.s = { ...sSum, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (up === "EVET" || up === "FAAL") { cell.s = sOk; continue; }
+      if (up === "HAYIR" || up === "GAYRİ FAAL" || up === "ARIZALI" || up === "BOZUK" || up === "HASARLI") { cell.s = sBad; continue; }
+      if (up.includes("EKSİK") || up.includes("YETERSİZ") || up.includes("KIRIK")) { cell.s = sWarn; continue; }
+      cell.s = {
+        font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
+        fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        border
+      };
+    }
+  }
+  ws["!rows"] = rowsMeta;
+}
+
 function excelAoa(aoa, ad, sayfa, merges) {
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
+  const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges) ws["!merges"] = merges;
-  ws["!cols"] = aoa[0].map((_, i) => ({ wch: Math.min(48, Math.max(8, ...aoa.slice(0, 200).map(r => String(r[i] ?? "").length)) + 2) }));
+  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(48, Math.max(10, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3) }));
+  xlsxStilUygula(ws, duz, merges);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
   const d = new Date(), pd = n => String(n).padStart(2, "0");
   XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
@@ -1209,8 +1266,9 @@ function sayfaEkle(wb, sayfaAdi, aoa, merges, usedNames) {
   const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges && merges.length) ws["!merges"] = merges;
   ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
-    wch: Math.min(48, Math.max(8, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 2)
+    wch: Math.min(48, Math.max(10, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3)
   }));
+  xlsxStilUygula(ws, duz, merges);
   let base = String(sayfaAdi || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Sayfa";
   let ad = base, n = 2;
   while (usedNames.has(tr(ad))) {
