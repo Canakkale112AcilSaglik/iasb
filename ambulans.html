@@ -529,7 +529,7 @@ function arAc(r){
   arEd=r||null;const x=r||{ariza_baslama_tarihi:bugun()},pl=r?r.arac_id:$("#arAmb").value,gl=x.ariza_grubu&&!AG.includes(x.ariza_grubu)?[...AG,x.ariza_grubu]:AG;
   $("#arMT").textContent=r?"✏️ Arıza kaydı — "+arPl(r.arac_id):"➕ Yeni arıza kaydı";
   $("#arSil").classList.toggle("hide",!r);
-  $("#arAlan").innerHTML=`<label for="a_ar">Plaka</label><select id="a_ar"${r?" disabled":""}>${r?"":'<option value="">Seçiniz…</option>'}${arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)}</option>`).join("")}</select><div class="note" id="a_kn"></div>
+  $("#arAlan").innerHTML=`<label for="a_ar">Plaka</label><select id="a_ar"${r?" disabled":""}>${r?"":'<option value="">Seçiniz…</option>'}${arPlk().map(a=>`<option value="${esc(a.id)}">${esc([a.plaka,[a.marka,a.model].filter(Boolean).join(" "),a.tur].filter(Boolean).join(" — "))}</option>`).join("")}</select><div class="note" id="a_kn"></div>
 <div class="ar-g2"><div><label for="a_km">Arıza KM'si</label><input id="a_km" type="number" min="0" step="1" value="${esc(x.ariza_km??"")}"></div><div><label for="a_bs">Başlama tarihi</label><input id="a_bs" type="date" value="${esc(x.ariza_baslama_tarihi)}"></div></div>
 <label for="a_gr">Arıza grubu</label><select id="a_gr"><option value=""></option>${gl.map(g=>`<option${g===x.ariza_grubu?" selected":""}>${esc(g)}</option>`).join("")}</select>
 <label for="a_tn">Arıza tanımı</label><textarea id="a_tn" rows="3">${esc(x.ariza_tanimi??"")}</textarea>
