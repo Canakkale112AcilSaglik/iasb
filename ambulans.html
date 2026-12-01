@@ -512,8 +512,9 @@ async function arYukle(){
   AR=all;arHazir=true;arCiz();dash();
 }
 function arSatir(){
-  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id));
-  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!ad||(ad==="g")===gf.has(r.arac_id))&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
+  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id)),son=new Map();
+  AR.forEach(r=>{if(!son.has(r.arac_id))son.set(r.arac_id,r.id)});   // AR yeniden eskiye sıralı: ilk görülen = aracın son arızası
+  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!ad||(ad==="g"?!r.ariza_bitis_tarihi:!gf.has(r.arac_id)&&son.get(r.arac_id)===r.id))&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
 }
 function arCiz(){
   const sel=$("#arAmb"),v=sel.value;
