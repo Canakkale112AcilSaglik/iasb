@@ -863,14 +863,13 @@ function adaNakilKontrol(adaHas) {
   }
   const hatali = [];
   for (const list of byTcGun.values()) {
-    /* İlgili ada hastanesinden sevk içeriyor mu? */
+    /* Sadece TC eşleşen (aynı gün en az 2 kayıt) ve ilgili ada hastanesinden sevk içeren zincirler */
+    if (list.length < 2) continue;
     if (!list.some(r => eq(r[X.AX], adaHas))) continue;
     /* Kronolojik saat sırasına diz (hiyerarşik zaman) */
     list.sort((a, b) => recSec(a) - recSec(b) || a._row - b._row);
     let hata = "";
-    if (list.length === 1) {
-      if (!isHAN(list[0])) hata = "1 kayıt: “Nakil - hastaneler arası” olmalı";
-    } else if (list.length === 2) {
+    if (list.length === 2) {
       if (!(isHAN(list[0]) && isHastaneye(list[1]))) hata = "2 kayıt: 1. Hastaneler arası, 2. Hastaneye olmalı";
     } else if (list.length === 3) {
       if (!(isDevir(list[0]) && isHD(list[1]) && isHastaneye(list[2]))) hata = "3 kayıt: 1. Başka ekibe devir, 2. Hava/Deniz, 3. Hastaneye olmalı";
@@ -984,14 +983,14 @@ function buildChecks() {
 
     { sheet: "GÖKÇEADA", group: "adalar", sendDefault: false, title: "Gökçeada Devlet Hastanesi",
       todo: INFO["GÖKÇEADA"].todo, info: INFO["GÖKÇEADA"],
-      desc: "Gökçeada DH sevk zinciri (aynı TC + aynı gün + saat sırası): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
+      desc: "Gökçeada DH sevk zinciri (aynı TC + aynı gün + saat sırası): TC eşleşen (2+ kayıt) sevklerde: 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
       cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
       need: ["V","J","AT","AU","AW","AX"],
       test: () => false, custom: () => adaNakilKontrol(cfg.gokceHas) },
     { sheet: "BOZCAADA", group: "adalar", sendDefault: false, title: "Bozcaada Entegre Sağlık Merkezi",
       todo: INFO["BOZCAADA"].todo, info: INFO["BOZCAADA"],
-      desc: "Bozcaada ESM sevk zinciri (aynı TC + aynı gün + saat sırası): 1 kayıt → HAN; 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
+      desc: "Bozcaada ESM sevk zinciri (aynı TC + aynı gün + saat sırası): TC eşleşen (2+ kayıt) sevklerde: 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
       cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
       need: ["V","J","AT","AU","AW","AX"],
