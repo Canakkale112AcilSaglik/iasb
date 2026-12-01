@@ -339,6 +339,8 @@
   .ar-g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
   .ar-dur{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:11.5px}
   .ar-f{background:#e6f6ec;color:#146c3a}.ar-g{background:#fdeee6;color:#c9490f}
+  .dash2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  @media(max-width:900px){.dash2{grid-template-columns:1fr}}
   @media print{#ambTabs,#w_ariza .bar,.no-print{display:none!important}}
 </style>
 </head>
@@ -355,6 +357,10 @@
     <button type="button" class="mtab" data-t="km">🧮 KM Hesaplama</button>
   </div>
   <div id="w_arac">
+    <div class="dash2">
+      <section class="panel-box"><div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⏰ Süresi yaklaşan / geçen belgeler <span class="chip" id="dsN"></span></h3></div><div class="tw" id="dsTablo" style="max-height:300px"></div></section>
+      <section class="panel-box"><div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🛠️ Gayri faal araçlar <span class="chip" id="dgN"></span></h3></div><div class="tw" id="dgTablo" style="max-height:300px"></div></section>
+    </div>
     <section class="panel-box">
       <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🚑 Ambulanslar</h3><span class="note" id="ambStat"></span></div>
       <div class="note" id="ambUyari" style="display:none;color:#c9490f;margin:6px 0"></div>
@@ -363,11 +369,11 @@
         <select id="fKul"></select>
         <select id="fTur"></select>
         <select id="fSure"><option value="">Süre: tümü</option><option value="ar">Süresi geçmiş</option><option value="uy">30 gün içinde bitecek</option></select>
-        <button type="button" id="btnCsv" style="margin-left:auto">⬇️ CSV</button>
+        <button type="button" id="btnAracEkle" class="okbtn" style="margin-left:auto">➕ Ambulans ekle</button><button type="button" id="btnCsv">⬇️ CSV</button>
       </div>
       <div class="chips" id="ambChips"></div>
       <div style="overflow:auto;max-height:70vh;margin-top:10px" id="ambTablo"></div>
-      <div class="note" style="margin-top:8px">Araç bilgileri Genel Bilgiler sayfasından yönetilir; konum, sigorta, kasko, muayene ve bakım KM bilgileri burada ✏️ ile girilir. Kırmızı: süresi geçmiş, turuncu: 30 gün içinde bitecek.</div>
+      <div class="note" style="margin-top:8px">Yeni araç ➕ ile eklenir; plaka, marka gibi temel bilgiler Genel Bilgiler sayfasından da düzenlenir. Konum, sigorta, kasko, muayene ve bakım KM bilgileri burada ✏️ ile girilir. Kırmızı: süresi geçmiş, turuncu: 30 gün içinde bitecek.</div>
     </section>
   </div>
   <div id="w_ariza" class="hide"><section class="panel-box">
@@ -376,6 +382,7 @@
       <input id="arQ" type="search" placeholder="Ara: plaka, grup, tanım, açıklama…" style="min-width:260px" autocomplete="off">
       <select id="arAmb"></select>
       <select id="arDur"><option value="">Durum: tümü</option><option value="a">Devam eden arızalar</option><option value="k">Biten arızalar</option></select>
+      <select id="arAD"><option value="">Araç durumu: tümü</option><option value="g">Gayri faal araçlar</option><option value="f">Faal araçlar</option></select>
       <button type="button" id="arTemiz">🧹 Temizle</button>
       <button type="button" id="arYaz">🖨️ Yazdır / PDF</button>
       <button type="button" id="arYeni" class="okbtn" style="margin-left:auto">➕ Yeni arıza</button>
@@ -415,7 +422,7 @@ const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 const EK=[{k:"konum",t:"Konum",type:"text"},{k:"sigorta_bitis",t:"Sigorta bitiş",type:"date"},{k:"kasko_bitis",t:"Kasko bitiş",type:"date"},{k:"muayene_bitis",t:"Muayene bitiş",type:"date"},{k:"bakim_km",t:"Bakım KM",type:"number"}];
 const SURE=EK.filter(x=>x.type==="date");
 const dsr=v=>{if(!v)return"";const t=bugun(),l=new Date(Date.parse(t)+30*864e5).toISOString().slice(0,10);return v<t?"ar":v<=l?"uy":""};
-let db,D=[],ed=null;
+let db,D=[],ed=null,yeniArac=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),4500)}
 const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(r[x.k]);
 const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
@@ -433,11 +440,12 @@ function draw(){
   $("#ambUyari").style.display=D.length&&!("sigorta_bitis" in D[0])?"block":"none";
   $("#ambUyari").textContent="⚠️ Sigorta/kasko/muayene/bakım KM sütunları bulunamadı: arac_ek_sutunlar.sql Supabase'de çalıştırıldı mı?";
   $("#ambTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Marka / Model</th><th>Model yılı</th><th>Tür</th><th>Görev</th><th>Kullanım</th>${EK.map(x=>`<th>${x.t}</th>`).join("")}<th></th></tr></thead><tbody>${l.map(r=>`<tr><td><b>${esc(r.plaka)}</b></td><td>${esc([r.marka,r.model].filter(Boolean).join(" "))}</td><td>${esc(r.model_yili)}</td><td>${esc(r.tur)}</td><td>${esc(r.gorev)}</td><td>${esc(r.kullanim)}</td>${EK.map(x=>`<td>${cell(x,r)}</td>`).join("")}<td><button type="button" data-ed="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||`<tr><td colspan="${EK.length+7}" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>`}</tbody></table>`;
+  dash();
 }
 async function yukle(){
   const{data,error}=await db.from("gb_araclar").select("*").order("plaka").limit(5000);
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
-  D=(data||[]).filter(r=>r.plaka);draw();
+  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();
 }
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
 $("#btnCsv").onclick=()=>{
@@ -448,27 +456,47 @@ $("#btnCsv").onclick=()=>{
 };
 $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
-  const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;
+  const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;yeniArac=false;
   $("#ekTitle").textContent="✏️ "+r.plaka+(r.marka?" — "+[r.marka,r.model].filter(Boolean).join(" "):"");
   $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("");
   $("#ekModal").classList.add("open");
 });
+$("#btnAracEkle").onclick=()=>{
+  yeniArac=true;ed=null;$("#ekTitle").textContent="➕ Yeni ambulans / araç";
+  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim"];
+  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr")).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
+  $("#ekModal").classList.add("open");
+};
 const kapat=()=>$("#ekModal").classList.remove("open");
 $("#ekKapat").onclick=kapat;$("#ekVazgec").onclick=kapat;
 $("#ekModal").addEventListener("click",ev=>{if(ev.target.id==="ekModal")kapat()});
 $("#ekForm").addEventListener("submit",async ev=>{
-  ev.preventDefault();if(!ed)return;const b=$("#ekKaydet"),rec={};
+  ev.preventDefault();if(!ed&&!yeniArac)return;const b=$("#ekKaydet"),rec={};
+  if(yeniArac){const pl=$("#e_plaka").value.replace(/\s+/g,"").toUpperCase();if(!pl){toast("Plaka giriniz.");return}
+    if(D.some(x=>String(x.plaka).replace(/\s+/g,"").toUpperCase()===pl)){toast("Bu plaka zaten kayıtlı.");return}
+    rec.plaka=pl;["model_yili","marka","model","gorev","tur","kullanim","aciklama"].forEach(k=>{const v=$("#e_"+k).value.trim();rec[k]=v===""?null:(k==="model_yili"?Number(v):v)})}
   EK.forEach(x=>{const v=$("#e_"+x.k).value.trim();rec[x.k]=v===""?null:(x.type==="number"?Number(v):v)});
   b.disabled=true;
-  const r=await db.from("gb_araclar").update(rec).eq("id",ed.id).select("id");
+  const r=await(yeniArac?db.from("gb_araclar").insert(rec).select("id"):db.from("gb_araclar").update(rec).eq("id",ed.id).select("id"));
   b.disabled=false;
   if(r.error&&/column/i.test(r.error.message||"")){toast("Sütunlar yok: arac_ek_sutunlar.sql çalıştırılmalı.");return}
   if(r.error||!r.data||!r.data.length){toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
-  kapat();toast("Kaydedildi.");yukle();
+  kapat();yeniArac=false;toast("Kaydedildi.");yukle();
 });
+/* ===== AMBULANSLAR ÜSTÜ PANO ===== */
+function dash(){
+  const t=Date.parse(bugun()),L=[];
+  D.forEach(r=>SURE.forEach(x=>{if(dsr(r[x.k]))L.push({p:r.plaka,t:x.t.replace(" bitiş",""),v:r[x.k],k:Math.round((Date.parse(r[x.k])-t)/864e5)})}));
+  L.sort((a,b)=>a.v<b.v?-1:a.v>b.v?1:a.p.localeCompare(b.p,"tr"));
+  $("#dsN").textContent=L.length;
+  $("#dsTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Belge</th><th>Bitiş</th><th>Kalan</th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.p)}</b></td><td>${esc(o.t)}</td><td>${fmt(o.v)}</td><td class="dt-${o.k<0?"ar":"uy"}">${o.k<0?-o.k+" gün geçti":o.k===0?"bugün":o.k+" gün kaldı"}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Süresi yaklaşan belge yok</td></tr>'}</tbody></table>`;
+  const G=AR.filter(r=>!r.ariza_bitis_tarihi).sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1);
+  $("#dgN").textContent=arHazir?new Set(G.map(r=>r.arac_id)).size:"";
+  $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(a.konum)}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
+}
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
 const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
-let AR=[],arOk=false,arLim=300,arEd=null;
+let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
 const arDurum=(b,s)=>b&&s?"FAAL":"GAYRİ FAAL";
@@ -481,11 +509,11 @@ async function arYukle(){
     if(error){$("#arTablo").innerHTML='<div class="note" style="padding:12px">Arıza kayıtları alınamadı: '+esc(error.message||"")+'</div>';return}
     all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
   }
-  AR=all;arCiz();
+  AR=all;arHazir=true;arCiz();dash();
 }
 function arSatir(){
-  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value;
-  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
+  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id));
+  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!ad||(ad==="g")===gf.has(r.arac_id))&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
 }
 function arCiz(){
   const sel=$("#arAmb"),v=sel.value;
@@ -555,16 +583,15 @@ $("#arTablo").addEventListener("click",ev=>{
   const r=AR.find(x=>String(x.id)===b.dataset.ar);if(r)arAc(r);
 });
 $("#arQ").addEventListener("input",()=>{arLim=300;arCiz()});
-["#arAmb","#arDur"].forEach(s=>$(s).addEventListener("change",()=>{arLim=300;arCiz()}));
-$("#arTemiz").onclick=()=>{$("#arQ").value="";$("#arAmb").value="";$("#arDur").value="";arLim=300;arCiz()};
+["#arAmb","#arDur","#arAD"].forEach(s=>$(s).addEventListener("change",()=>{arLim=300;arCiz()}));
+$("#arTemiz").onclick=()=>{$("#arQ").value="";$("#arAmb").value="";$("#arDur").value="";$("#arAD").value="";arLim=300;arCiz()};
 $("#arYeni").onclick=()=>arAc(null);
 $("#arYaz").onclick=()=>{const o=arLim;arLim=1e9;arCiz();setTimeout(()=>{print();arLim=o;arCiz()},60)};
 $("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
 $("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
 $("#ambTabs").addEventListener("click",ev=>{
   const b=ev.target.closest(".mtab");if(!b)return;
-  if(b.dataset.t==="ariza"&&!arOk){arOk=true;arYukle()}
-  document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
+    document.querySelectorAll("#ambTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll("main > div[id^=w_]").forEach(x=>x.classList.toggle("hide",x.id!=="w_"+b.dataset.t));
 });
 (async()=>{
@@ -576,7 +603,7 @@ $("#ambTabs").addEventListener("click",ev=>{
   if(!p||!p.aktif){location.href="index.html";return}
   if(!ortakKullanici(p))return;           // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
-  yukle();
+  await yukle();arYukle();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
