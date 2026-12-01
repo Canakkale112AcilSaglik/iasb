@@ -1468,6 +1468,18 @@ function buildPivot(def) {
 
 /* Rapor 1: İstasyon + Ekip x Vaka Sonucu. ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ara toplam → ÖAS → genel toplam. */
 const ASHI_TUR_SIRA = ["KARA", "MOTOR", "DENİZ", "HAVA"];
+const ASHI_OZEL_GRUP = (g) => {
+  const ek = tr(String(g.ekip ?? "").trim()), ist = tr(String(g.ist ?? "").trim()), tur = tr(String(g.tur ?? "").trim());
+  if (ek === "1710" || ek === "1915" || ek === "MOTOLANS" || tur === "MOTOR" || ist.includes("MERKEZ 10 NOLU")) return 1;
+  if (ek === "1706" || ek === "H-ASKERİ" || tur === "HAVA" || ist.includes("MERKEZ 6 NOLU")) return 2;
+  if (ek.startsWith("D-") || tur === "DENİZ" || ist.includes("GÖKÇEADA 2 NOLU")) return 3;
+  return 0;
+};
+const ashiSiraCmp = (a, b) =>
+  ASHI_OZEL_GRUP(a) - ASHI_OZEL_GRUP(b) ||
+  (a.sira ?? 1e9) - (b.sira ?? 1e9) ||
+  String(a.ekip ?? "").localeCompare(String(b.ekip ?? ""), "tr", { numeric: true }) ||
+  String(a.ist ?? "").localeCompare(String(b.ist ?? ""), "tr");
 function buildAshiPivot(def) {
   const si = X.D, ei = X.E, ci = X[def.col];
   const liste = new Map();
@@ -1485,8 +1497,7 @@ function buildAshiPivot(def) {
   const ashi = [], oas = [];
   const yok = [];
   gr.forEach(g => { const v = liste.get(tr(g.ekip)); if (v && v.kurum === "ASHİ") { g.tur = v.tur; g.sira = v.sira; ashi.push(g); } else { if (v) g.sira = v.sira; else yok.push(g.ekip); oas.push(g); } });
-  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
-  ashi.sort((a, b) => turNo(a.tur) - turNo(b.tur) || a.tur.localeCompare(b.tur, "tr") || a.sira - b.sira || a.ist.localeCompare(b.ist, "tr"));
+  ashi.sort(ashiSiraCmp);
   oas.sort((a, b) => (a.sira ?? 1e9) - (b.sira ?? 1e9) || (a.ist === BOS) - (b.ist === BOS) || a.ist.localeCompare(b.ist, "tr") || a.ekip.localeCompare(b.ekip, "tr", { numeric: true }));
   const toplam = (label, arr) => { const c = cols.map(b => arr.reduce((t, g) => t + (g.cnt.get(b) || 0), 0)); return [label, ""].concat(c, [c.reduce((a, b) => a + b, 0)]); };
   const satir = g => [g.ist, g.ekip].concat(cols.map(b => g.cnt.get(b) || 0), [g.n]);
@@ -1513,7 +1524,7 @@ function renderAshiRapor(def, body, hazir, ts) {
   body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>ASHİ toplam:</b> ' + pv.tA.toLocaleString("tr-TR") + " (" + pv.nA + " ekip) &nbsp;·&nbsp; <b>ÖAS toplam:</b> " + pv.tO.toLocaleString("tr-TR") + " (" + pv.nO + " ekip) &nbsp;·&nbsp; <b>Genel toplam:</b> " + pv.tG.toLocaleString("tr-TR") + "</div>" + yokNot(pv) +
     '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>" +
-    '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri (KARA, MOTOR, DENİZ, HAVA) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
+    '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri → Merkez 10 Nolu (3 ekip) → Merkez 6 Nolu (1706, H-ASKERİ) → Gökçeada 2 Nolu (Deniz, 3 ekip) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
 }
@@ -1554,8 +1565,7 @@ function buildNakilPivot() {
   const ashi = [], oas = [];
   const yok = [];
   gr.forEach(g => { const v = liste.get(tr(g.ekip)); if (v && v.kurum === "ASHİ") { g.tur = v.tur; g.sira = v.sira; ashi.push(g); } else { if (v) g.sira = v.sira; else yok.push(g.ekip); oas.push(g); } });
-  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
-  ashi.sort((a, b) => turNo(a.tur) - turNo(b.tur) || a.tur.localeCompare(b.tur, "tr") || a.sira - b.sira || a.ist.localeCompare(b.ist, "tr"));
+  ashi.sort(ashiSiraCmp);
   oas.sort((a, b) => (a.sira ?? 1e9) - (b.sira ?? 1e9) || (a.ist === BOS) - (b.ist === BOS) || a.ist.localeCompare(b.ist, "tr") || a.ekip.localeCompare(b.ekip, "tr", { numeric: true }));
   const basliklar = cols.map(c => c === NK_DIG || c === NK_ILD ? c : (HAST_KISA[tr(c)] || kisaHastane(c)));
   const blocks = [NAKIL_SONUC[0][1], NAKIL_SONUC[1][1], "3. Toplam (Hastaneler Arası + Tıbbi Tetkik İçin)"].map((title, bi) => {
@@ -1673,8 +1683,7 @@ function buildSurePivot() {
     const k1 = sureSayi(r[X.CP]), k2 = sureSayi(r[X.CS]);
     if (k1 !== null && k2 !== null && k2 >= k1) a["km" + s] += k2 - k1;
   }
-  const turNo = t => { const i = ASHI_TUR_SIRA.indexOf(t); return i < 0 ? 99 : i; };
-  const arr = [...gr.values()].sort((x, y) => turNo(x.tur) - turNo(y.tur) || x.tur.localeCompare(y.tur, "tr") || x.sira - y.sira || x.ist.localeCompare(y.ist, "tr"));
+  const arr = [...gr.values()].sort(ashiSiraCmp);
   const r1 = x => Math.round(x * 10) / 10;
   const r2 = x => Math.round(x * 100) / 100;
   const bol = (pay, payda) => payda > 0 ? r2(pay / payda) : 0;
