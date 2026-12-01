@@ -832,61 +832,6 @@ function tcTekrar(rows) {
   return rows.filter(r => c[key(r)] > 1);
 }
 
-/* Gökçeada / Bozcaada nakil zinciri kontrolü (aynı TC + aynı gün + kronolojik saat sırası) */
-function adaNakilKontrol(adaHas) {
-  const isDevir = r => eq(r[X.AT], "Nakil - Diğer") && eq(r[X.AU], "Başka Ekibe Devir");
-  const isHD = r => inList(cfg.hdDetay, r[X.AU]);
-  const isHastaneye = r => eq(r[X.AT], "Nakil - Hastaneye");
-  const isHAN = r => eq(r[X.AT], "Nakil - hastaneler arası");
-  const recGun = r => {
-    const g = sureGun(r[X.J]);
-    if (g !== null) return g;
-    return X.BU ? sureGun(r[X.BU]) : null;
-  };
-  const recSec = r => {
-    const s1 = sureSaniye(r[X.J]);
-    if (s1 !== null) return s1;
-    const s2 = X.BV ? sureSaniye(r[X.BV]) : null;
-    return s2 !== null ? s2 : 0;
-  };
-  /* Aynı TC + Aynı Gün gruplama (adaya ilk vaka kaydı olan Nakledilen Hastane = adaHas hariç) */
-  const byTcGun = new Map();
-  for (const r of records) {
-    const tc = String(r[X.V] ?? "").trim();
-    if (!tc || tc === "-" || tc === "0") continue;
-    if (eq(r[X.AW], adaHas)) continue; /* adaya ilk vaka kaydı, sevk zinciri değil */
-    const gun = recGun(r);
-    if (gun === null) continue;
-    const key = tc + "\u0001" + gun;
-    if (!byTcGun.has(key)) byTcGun.set(key, []);
-    byTcGun.get(key).push(r);
-  }
-  const hatali = [];
-  for (const list of byTcGun.values()) {
-    /* Sadece TC eşleşen (aynı gün en az 2 kayıt) ve ilgili ada hastanesinden sevk içeren zincirler */
-    if (list.length < 2) continue;
-    if (!list.some(r => eq(r[X.AX], adaHas))) continue;
-    /* Kronolojik saat sırasına diz (hiyerarşik zaman) */
-    list.sort((a, b) => recSec(a) - recSec(b) || a._row - b._row);
-    let hata = "";
-    if (list.length === 2) {
-      if (!(isHAN(list[0]) && isHastaneye(list[1]))) hata = "2 kayıt: 1. Hastaneler arası, 2. Hastaneye olmalı";
-    } else if (list.length === 3) {
-      if (!(isDevir(list[0]) && isHD(list[1]) && isHastaneye(list[2]))) hata = "3 kayıt: 1. Başka ekibe devir, 2. Hava/Deniz, 3. Hastaneye olmalı";
-    } else {
-      hata = list.length + " kayıt var (beklenen en fazla 3 kayıt)";
-    }
-    if (hata) {
-      list.forEach((r, idx) => {
-        r._adaNot = "(" + (idx + 1) + "/" + list.length + ") " + hata;
-        hatali.push(r);
-      });
-    }
-  }
-  return hatali;
-}
-
-
 const tutarSifir = v => { const t = String(v ?? "").replace(/[^\d.,]/g, ""); return /^0+([.,]0*)?$/.test(t); };
 const paletKullanildiMi = v => {
   const t = tr(String(v ?? "").trim());
@@ -983,18 +928,16 @@ function buildChecks() {
 
     { sheet: "GÖKÇEADA", group: "adalar", sendDefault: false, title: "Gökçeada Devlet Hastanesi",
       todo: INFO["GÖKÇEADA"].todo, info: INFO["GÖKÇEADA"],
-      desc: "Gökçeada DH sevk zinciri (aynı TC + aynı gün + saat sırası): TC eşleşen (2+ kayıt) sevklerde: 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
-      cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
-      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
-      need: ["V","J","AT","AU","AW","AX"],
-      test: () => false, custom: () => adaNakilKontrol(cfg.gokceHas) },
+      desc: "Sevk eden hastanesi Gökçeada Devlet Hastanesi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
+      test: r => eq(r[X.AX], cfg.gokceHas), post: tcTekrar },
     { sheet: "BOZCAADA", group: "adalar", sendDefault: false, title: "Bozcaada Entegre Sağlık Merkezi",
       todo: INFO["BOZCAADA"].todo, info: INFO["BOZCAADA"],
-      desc: "Bozcaada ESM sevk zinciri (aynı TC + aynı gün + saat sırası): TC eşleşen (2+ kayıt) sevklerde: 2 kayıt → HAN + Hastaneye; 3 kayıt → Başka ekibe devir + Hava/Deniz + Hastaneye. Bu kurala uymayanlar listelenir.",
-      cols: ["E","P","J","V","AT","AU","AW","AX","AZ","_adaNot","DQ","S"],
-      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","KONTROL NOTU","HBYS","EKİP SOR"], sort: null,
-      need: ["V","J","AT","AU","AW","AX"],
-      test: () => false, custom: () => adaNakilKontrol(cfg.bozHas) }
+      desc: "Sevk eden hastanesi Bozcaada Entegre Sağlık Merkezi olan vakalardan, TC kimlik numarası birden fazla kayıtta geçenler (kontrol amaçlı).",
+      cols: ["E","P","J","V","AT","AU","AX","AZ","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","TC","SONUÇ","SONUÇ DETAY","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","HBYS","EKİP SOR"], sort: 2,
+      test: r => eq(r[X.AX], cfg.bozHas), post: tcTekrar }
   ];
 }
 
@@ -1061,7 +1004,6 @@ async function handleFile(file) {
 }
 
 function needKeys(ch) {
-  if (ch.need) return ch.need.filter(k => k in FIELDS);
   const src = ch.test.toString();
   const ks = (src.match(/X\.(\w+)/g) || []).map(t => t.slice(2));
   if (src.includes("age(")) ks.push("AE", "AD");
@@ -1075,7 +1017,7 @@ function runChecks() {
   results = checks.map(ch => {
     ch.blocked = needKeys(ch).filter(k => !X[k]).map(k => FIELDS[k]);
     if (ch.blocked.length) return [];
-    let out = ch.custom ? ch.custom() : records.filter(ch.test);
+    let out = records.filter(ch.test);
     if (ch.post) out = ch.post(out);
     if (ch.sort !== null) { const ci = X[ch.cols[ch.sort]]; out.sort((a, b) => cmp(a[ci], b[ci])); }
     return out;
@@ -1152,13 +1094,13 @@ function showDetail() {
   $("#dTitle").textContent = ch.title;
   $("#dDesc").innerHTML = esc(ch.desc) + (ch.info ? ' <a href="#" class="info-lnk" data-chk="' + sel + '">(bilgi için tıklayın)</a>' : "");
   const q = tr($("#q").value.trim());
-  const rows = q ? res.filter(r => ch.cols.some(k => tr(k === "_adaNot" ? (r._adaNot || "") : r[X[k]]).includes(q))) : res;
+  const rows = q ? res.filter(r => ch.cols.some(k => tr(r[X[k]]).includes(q))) : res;
   const LIM = 1000;
   $("#dCnt").textContent = rows.length.toLocaleString("tr-TR") + " kayıt" + (rows.length > LIM ? " (ilk " + LIM + " satır gösteriliyor)" : "");
   if (ch.blocked.length) { $("#dBody").innerHTML = '<div class="empty" style="color:var(--warn);background:var(--warnbg)">Çalıştırılamadı: eksik başlık – ' + esc(ch.blocked.join(", ")) + '</div>'; $("#dCnt").textContent = ""; return; }
   if (!res.length) { $("#dBody").innerHTML = '<div class="empty">Hatalı kayıt yok ✓</div>'; return; }
   const HCOLS = ["AV", "AW", "AX", "AZ", "BA"];
-  const detVal = (k, r) => k === "_adaNot" ? (r._adaNot || "") : HCOLS.includes(k) ? hKisa(r[X[k]]) : r[X[k]];
+  const detVal = (k, r) => HCOLS.includes(k) ? hKisa(r[X[k]]) : r[X[k]];
   $("#dBody").innerHTML = '<div class="tw"><table><thead><tr><th>Vaka satırı</th>' + ch.head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
     rows.slice(0, LIM).map(r => '<tr><td class="rn">' + r._row + "</td>" + ch.cols.map(k => "<td>" + esc(detVal(k, r)) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
   const aoa = [ch.head].concat(rows.map(r => ch.cols.map(k => detVal(k, r))));
