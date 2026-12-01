@@ -356,18 +356,17 @@
     <div class="tabs" id="tabs">
       <button type="button" class="okbtn" id="btnTopluGoster" style="border-radius:12px;padding:5px 13px;font-size:12.5px">Kayıtları Toplu Göster</button>
       <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
-      <button type="button" class="tab active" data-tab="hatali">Hatalı Kayıt Kontrolleri</button>
+      <button type="button" class="tab active" data-tab="hatali">Hastaneler</button>
       <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
       <button type="button" class="tab" data-tab="havadeniz">Hava/Deniz</button>
       <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
       <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
       <button type="button" class="tab" data-tab="all">Tümü</button>
-      <button type="button" class="tab" data-tab="raporla">Raporla</button>
     </div>
 
     <div id="listsArea" style="display:none">
       <section class="grp" id="secHatali">
-        <h3 class="sec">Hatalı Kayıt Kontrolleri</h3>
+        <h3 class="sec">Hastaneler</h3>
         <div class="cards-grid" id="cardsHatali"></div>
       </section>
 
@@ -870,7 +869,7 @@ function buildChecks() {
   const age = r => ({ yil: hasTxt(r[X.AE], "yıl"), ay: hasTxt(r[X.AE], "ay"), n: num0(r[X.AE]) || num0(r[X.AD]) });
   const isYeniDogan = v => eq(v, "Yeni doğan") || eq(v, "YENİDOĞAN");
   return [
-    { sheet: "N Diğer", group: "hatali", sendDefault: true, title: "Farklı Girilen Sonuçlar",
+    { sheet: "N Diğer", group: "kontrol", sendDefault: true, title: "Farklı Girilen Sonuçlar",
       todo: INFO["N Diğer"].todo, info: INFO["N Diğer"],
       desc: "Sonuç detayı Helikopter/Askeri Helikopter/Deniz/Uçak Ambulansla Nakil, Başka Ekibe Devir, Diğer Ulaşılanlar, “-” veya boş olmayan vakalar.",
       cols: ["E","P","J","AU","AW","AX","AZ"],
@@ -917,7 +916,7 @@ function buildChecks() {
       cols: ["E","P","J","AT","AX","AV","AZ","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SEVK EDEN HASTANE","UĞRANILAN HASTANE","SEVK EDİLEN HASTANE","HBYS TARİHİ","EKİP SOR"], sort: 0,
       test: r => eq(r[X.AT], "Nakil - hastaneler arası") && eq(r[X.AX], r[X.AZ]) && !eq(r[X.AX], cfg.hanHaric) },
-    { sheet: "Palet", group: "hatali", sendDefault: true, title: "Palet Kullanımı Kayıtları",
+    { sheet: "Palet", group: "kontrol", sendDefault: true, title: "Palet Kullanımı Kayıtları",
       todo: INFO["Palet"].todo, info: INFO["Palet"],
       desc: "Palet Kullanım sütunu dolu/işaretli olan (boş, “-”, “0”, “Hayır”, “Yok”, “Kullanılmadı” dışındaki) vakalar.",
       cols: ["E","P","J","I","G","AT","DQ","S"],
@@ -1094,7 +1093,7 @@ function render() {
   applyTabVisibility();
   if (!records.length) return;
 
-  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan" || checks[i].group === "havadeniz") ? r.length : 0), 0);
+  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan" || checks[i].group === "havadeniz" || checks[i].sheet === "Palet" || checks[i].sheet === "N Diğer") ? r.length : 0), 0);
   $("#sumTxt").textContent = "Toplam " + tot.toLocaleString("tr-TR") + " hatalı kayıt listelendi (ada listeleri hariç).";
 
   const card = (ch, i) => '<button class="card ' + (ch.blocked.length ? "blk" : results[i].length ? "bad" : "ok") + (i === sel ? " sel" : "") + '" data-i="' + i + '">' +
