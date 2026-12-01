@@ -1240,6 +1240,7 @@ function nakilAoaHazirla(pv) {
   return tum;
 }
 
+const ilDisiNakilMi = r => eq(r[X.AT], "Nakil - hastaneler arası") || (eq(r[X.AT], "Nakil - Diğer") && X.AU && eq(r[X.AU], "Helikopter Ambulansla Nakil"));
 function exportTumIstatistikXlsx() {
   if (!statRecords.length) {
     alert("Önce Kontrol sekmesinden Excel dosyasını yükleyin.");
@@ -1288,7 +1289,7 @@ function exportTumIstatistikXlsx() {
       const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
       const bolgeSet = new Set(VERI.bolgeIlleri.map(b => veriBuyuk(Array.isArray(b) ? b[0] : b)).filter(Boolean));
       const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
-      const base = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası") && ilIciHast.has(veriBuyuk(r[X.AX])) && digerTrIliMi(r[X.AY]));
+      const base = statRecords.filter(r => ilDisiNakilMi(r) && ilIciHast.has(veriBuyuk(r[X.AX])) && digerTrIliMi(r[X.AY]));
       const map = new Map(); let tA = 0, tO = 0;
       for (const r of base) {
         const il = veriBuyuk(r[X.AY]), isA = ashiSet.has(veriBuyuk(r[X.E])), isB = bolgeSet.has(il);
@@ -1309,7 +1310,7 @@ function exportTumIstatistikXlsx() {
       const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
       const icHast = v => ilIciHast.has(veriBuyuk(v));
       const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
-      const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
+      const han = statRecords.filter(ilDisiNakilMi);
       const HK = ["AV", "AW", "AX", "AZ"];
       const kisa = (k, r) => HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
       const colsStd = ["J", "P", "E", "AX", "AZ", "BC", "BG"];
@@ -1363,10 +1364,10 @@ const STAT_DEFS = [
   { id: "ashi_sure", grup: "ekip", kisa: "ASHİ Vaka Süre ve Oranları", title: "ASHİ Vaka Süre ve Oranları", kind: "sure" },
   { id: "hast_vaka", grup: "hastane", kisa: "Vaka ve Sevk Dağılımı", title: "Hastane - Vaka ve Sevk", kind: "hast", cols: ["E", "AT", "AU", "AC", "AW", "AX", "AZ", "BA"] },
   { id: "hast_triaj", grup: "hastane", kisa: "Triaj Dağılımı", title: "Hastane - Triaj", kind: "hast", cols: ["E", "AT", "AW", "AX", "AZ", "BI"] },
-  { id: "hast_ildisi", grup: "hastane", kisa: "Hastane İl Dışı", title: "Hastane - İl Dışı", kind: "hast", cols: ["E", "AT", "AX", "AY"] },
-  { id: "ildisi_liste", grup: "ildisi", kisa: "İl Dışı Liste", title: "İl Dışı Liste", kind: "ildisi_liste", cols: ["J", "P", "E", "AT", "AX", "AY", "AZ", "BC", "BG"] },
-  { id: "diger_ildisi_liste", grup: "ildisi", kisa: "Diğer İl Dışı Liste", title: "Diğer İl Dışı Liste", kind: "diger_ildisi_liste", cols: ["J", "P", "E", "AT", "AW", "AX", "AZ", "BC", "BG"] },
-  { id: "ildisi_iller", grup: "ildisi", kisa: "İl Dışı İller", title: "İl Dışı İller", kind: "ildisi_iller", cols: ["E", "AT", "AX", "AY"] },
+  { id: "hast_ildisi", grup: "hastane", kisa: "Hastane İl Dışı", title: "Hastane - İl Dışı", kind: "hast", cols: ["E", "AT", "AU", "AX", "AY"] },
+  { id: "ildisi_liste", grup: "ildisi", kisa: "İl Dışı Liste", title: "İl Dışı Liste", kind: "ildisi_liste", cols: ["J", "P", "E", "AT", "AU", "AX", "AY", "AZ", "BC", "BG"] },
+  { id: "diger_ildisi_liste", grup: "ildisi", kisa: "Diğer İl Dışı Liste", title: "Diğer İl Dışı Liste", kind: "diger_ildisi_liste", cols: ["J", "P", "E", "AT", "AU", "AW", "AX", "AZ", "BC", "BG"] },
+  { id: "ildisi_iller", grup: "ildisi", kisa: "İl Dışı İller", title: "İl Dışı İller", kind: "ildisi_iller", cols: ["E", "AT", "AU", "AX", "AY"] },
   { id: "dinamik", grup: "dinamik", kisa: "Rapor Oluşturucu", title: "Dinamik", kind: "din" }
 ];
 /* Hesaplanan istatistik tabloları (yalnızca ekip/istasyon bazlı toplam sayılar; hasta bilgisi içermez)
@@ -1818,7 +1819,8 @@ function buildHastaneIlDisiPivot() {
   let tAshi = 0, tOas = 0, tBolgeIci = 0, tBolgeDisi = 0;
   statRecords.forEach((r, idx) => {
     const m = rec[idx];
-    if (m.v.i < 0 || !eq(m.snc, HS_HAN)) return;
+    const uygunSonuc = eq(m.snc, HS_HAN) || (eq(m.snc, "Nakil - Diğer") && eq(m.detay, "Helikopter Ambulansla Nakil"));
+    if (m.v.i < 0 || !uygunSonuc) return;
     const il = veriBuyuk(r[X.AY]);
     if (!digerTrIliMi(il)) return;
     aday.push({ hi: m.v.i, il, ashi: m.ashi });
@@ -1829,17 +1831,33 @@ function buildHastaneIlDisiPivot() {
   const iller = [...ilSay.keys()].sort((a, b) => (ilSay.get(b) - ilSay.get(a)) || a.localeCompare(b, "tr"));
   const gruplar = iller.map((il, i) => ({ ad: il, alt: [""], renk: STAT_RENKLER[i % STAT_RENKLER.length] }))
     .concat({ ad: "TOPLAM", alt: [""], renk: STAT_TOPLAM_RENK });
-  const rows = hast.map((_, hi) => {
-    const v = iller.map(il => aday.filter(x => x.hi === hi && x.il === il).length);
-    return v.concat(v.reduce((a, b) => a + b, 0));
+  const fmtOas = (top, oas) => {
+    if (!top) return 0;
+    if (!oas) return top;
+    return oas === top ? top.toLocaleString("tr-TR") + " (ÖAS)" : top.toLocaleString("tr-TR") + " (" + oas.toLocaleString("tr-TR") + " ÖAS)";
+  };
+  const satirlar = hast.map((h, hi) => {
+    let rTop = 0, rOas = 0;
+    const v = iller.map(il => {
+      const lst = aday.filter(x => x.hi === hi && x.il === il);
+      const top = lst.length, oas = lst.filter(x => !x.ashi).length;
+      rTop += top; rOas += oas;
+      return fmtOas(top, oas);
+    });
+    v.push(fmtOas(rTop, rOas));
+    return { ad: h.ad, v };
   });
-  const t = hsTopla(rows);
-  const grand = t[t.length - 1] || 0;
+  const tRow = iller.map(il => {
+    const lst = aday.filter(x => x.il === il);
+    return fmtOas(lst.length, lst.filter(x => !x.ashi).length);
+  });
+  const grand = aday.length;
+  tRow.push(fmtOas(grand, tOas));
   const blok = {
     title: "Hastane - İl Dışı Sevk Dağılımı",
-    not: "Sevk Eden Hastane: Çanakkale hastaneleri · Sonuç: “Nakil - Hastaneler Arası” · Sütunlar: Sevk Edilen İl (İl Dışı ise).",
+    not: "Sevk Eden Hastane: Çanakkale hastaneleri · Sonuç: “Nakil - Hastaneler Arası” veya “Nakil - Diğer / Helikopter Ambulansla Nakil” · ÖAS içeren hücrelerde (ÖAS) bilgisi gösterilir.",
     gruplar,
-    satirlar: rows.map((v, i) => ({ ad: hast[i].ad, v })).concat({ ad: "TOPLAM", v: t, sum: true })
+    satirlar: satirlar.concat({ ad: "TOPLAM", v: tRow, sum: true })
   };
   const ozet = [
     ["Toplam il dışı sevk", grand],
@@ -1866,7 +1884,7 @@ function renderHastaneRapor(def, body, hazir, ts) {
     return '<h4 style="margin:16px 0 4px;color:#14213b">' + esc(bl.title) + '</h4><div class="note">' + esc(bl.not) + "</div>" +
       '<div class="tw" style="max-height:none"><table><thead><tr><th style="position:static;vertical-align:bottom"' + (iki ? ' rowspan="2"' : "") + ">Hastane</th>" + h1 + "</tr>" + (iki ? "<tr>" + h2 + "</tr>" : "") + "</thead><tbody>" +
       bl.satirlar.map(s => "<tr" + (s.sum ? ' style="background:#eef4ff;font-weight:700"' : "") + "><td>" + esc(s.ad) + "</td>" +
-        s.v.map(v => '<td style="text-align:right">' + (v ? v.toLocaleString("tr-TR") : v === null ? "" : '<span class="note">·</span>') + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+        s.v.map(v => '<td style="text-align:right">' + (typeof v === "string" ? esc(v) : v ? v.toLocaleString("tr-TR") : v === null ? "" : '<span class="note">·</span>') + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
   };
   const tablolar = pv.blocks.map(tablo).join("");
   if (pv.ozet.length) aoa.push([], ...pv.ozet);
@@ -2194,7 +2212,7 @@ function renderIlDisiStat(def, body) {
   const bolgeMi = r => bolgeSet.has(veriBuyuk(r[X.AY]));
   const icHast = v => ilIciHast.has(veriBuyuk(v));
   const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
-  const han = statRecords.filter(r => eq(r[X.AT], "Nakil - hastaneler arası"));
+  const han = statRecords.filter(ilDisiNakilMi);
 
   if (def.kind === "ildisi_iller") {
     const base = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
@@ -2217,7 +2235,7 @@ function renderIlDisiStat(def, body) {
       .concat(rows.map(g => [g.il, g.bolge, g.ashi, g.oas, g.top]))
       .concat([["TOPLAM", "", tAshi, tOas, grand]]);
     body.innerHTML =
-      '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Sonucu <b>Nakil - hastaneler arası</b>, Sevk Eden Hastane <b>Çanakkale hastanelerinden biri</b> olan il dışı sevklerin illere göre dağılımı.<br>' +
+      '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Sonucu <b>Nakil - hastaneler arası</b> veya <b>Nakil - Diğer (Helikopter Ambulansla Nakil)</b>, Sevk Eden Hastane <b>Çanakkale hastanelerinden biri</b> olan il dışı sevklerin illere göre dağılımı.<br>' +
       '<b>Toplam:</b> ' + grand.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ASHİ:</b> ' + tAshi.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ÖAS:</b> ' + tOas.toLocaleString("tr-TR") +
       ' &nbsp;·&nbsp; <b>Bölge İçi:</b> ' + tBolgeIci.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>Bölge Dışı:</b> ' + tBolgeDisi.toLocaleString("tr-TR") + '</div>' +
       '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
@@ -2235,7 +2253,7 @@ function renderIlDisiStat(def, body) {
   let filtreHtml = "", dosyaEk = "", notTxt = "", list = [];
 
   if (def.kind === "ildisi_liste") {
-    notTxt = "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.";
+    notTxt = "ASHİ seçeneklerinde sonucu “Nakil - hastaneler arası” veya “Nakil - Diğer / Helikopter Ambulansla Nakil”, Sevk Eden Hastane Çanakkale hastanelerinden biri ve Sevk Edilen İl diğer Türkiye illeri olan kayıtlar listelenir. ÖAS seçeneğinde hastane/il kriteri olmadan ÖAS ekiplerinin yaptığı tüm hastaneler arası nakiller listelenir.";
     const ilDisiBase = han.filter(r => icHast(r[X.AX]) && digerTrIliMi(r[X.AY]));
     const gruplar = {
       ashi: ilDisiBase.filter(ashiMi),
