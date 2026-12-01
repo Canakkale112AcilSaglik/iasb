@@ -176,10 +176,30 @@ function draw(key){
   $('t_'+key).innerHTML=`<table><thead><tr>${c.cols.map(x=>`<th>${x.t}</th>`).join('')}${admin?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr>${c.cols.map(x=>`<td>${cell(x,r)}</td>`).join('')}${admin?`<td><button data-edit="${key}:${r.id}">✏️</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${c.cols.length+1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
   if(key==='arac')aracStats(rows);
 }
+const trU=s=>String(s??'').trim().toLocaleUpperCase('tr-TR');
+function istGrupNo(r){
+  const kr=trU(r.kurum),kd=trU(r.kod),ist=trU(r.istasyon),tur=trU(r.tur);
+  if(kr==='ASHİ'||kr==='ASHI'){
+    if(kd==='1710'||kd==='1915'||kd==='MOTOLANS'||tur==='MOTOR'||ist.includes('MERKEZ 10 NOLU'))return 1;
+    if(kd==='1706'||kd==='H-ASKERİ'||tur==='HAVA'||ist.includes('MERKEZ 6 NOLU'))return 2;
+    if(kd.startsWith('D-')||tur==='DENİZ'||ist.includes('GÖKÇEADA 2 NOLU'))return 3;
+    return 0;
+  }
+  if(kr==='ÖAS'||kr==='OAS')return 4;
+  if(kr==='UMKE'||kd==='UMKE'||ist.includes('UMKE'))return 5;
+  if(kr.includes('DIŞ KURUM')||kr.includes('DIS KURUM')||kr.includes('KURUM DIŞI')||kr.includes('KURUM DISI'))return 6;
+  return 7;
+}
+const istSiraCmp=(a,b)=>
+  istGrupNo(a)-istGrupNo(b)||
+  String(a.kod??'').localeCompare(String(b.kod??''),'tr',{numeric:true})||
+  String(a.istasyon??'').localeCompare(String(b.istasyon??''),'tr',{numeric:true})||
+  (a.id??0)-(b.id??0);
 async function load(key){
   const{data,error}=await db.from(CFG[key].table).select('*').order('id').limit(5000);
   if(error){$('t_'+key).innerHTML='<div class="emp">Liste alınamadı. genel_bilgiler_kurulum.sql çalıştırıldı mı?</div>';return}
   D[key]=data||[];
+  if(key==='ist')D[key].sort(istSiraCmp);
   refill(key);draw(key);
 }
 $('stab').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;
