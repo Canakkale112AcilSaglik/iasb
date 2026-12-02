@@ -1877,7 +1877,6 @@ function renderEkipSunuRapor(def, body, hazir, ts) {
   const topRow = '<tr style="background:#fff200;font-weight:800;border-top:2px solid #1e2f4f"><td style="text-align:center">TOPLAM</td>' +
     pv.genelTop.map(v => '<td style="text-align:center">' + v.toLocaleString("tr-TR") + "</td>").join("") + "</tr>";
   body.innerHTML = snapNot(ts) +
-    '<div style="background:#1e3a6e;color:#fff;padding:10px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px;margin-bottom:8px"><span>Ekip Vaka İstatistik</span><span>' + esc(pv.yil) + '</span></div>' +
     '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + ths + '</tr></thead><tbody>' + ashiTopRow + bodyRows + oasRow + topRow + '</tbody></table></div>';
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
