@@ -29,21 +29,21 @@
   main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
   .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
-  .upl-row #drop{flex:1 1 380px;min-width:0}
-  .upl-row #warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
-  #drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s}
-  #drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-  #drop.compact strong{font-size:13.5px}
-  #drop.compact span{margin-top:0;font-size:12px}
-  #drop.over{border-color:var(--acc);background:#eef4ff}
-  #drop strong{font-size:15px}
-  #drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  .upl-row #drop,.upl-row #bltDrop{flex:1 1 380px;min-width:0}
+  .upl-row #warn,.upl-row #bltWarn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
+  #drop,#bltDrop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s}
+  #drop.compact,#bltDrop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  #drop.compact strong,#bltDrop.compact strong{font-size:13.5px}
+  #drop.compact span,#bltDrop.compact span{margin-top:0;font-size:12px}
+  #drop.over,#bltDrop.over{border-color:var(--acc);background:#eef4ff}
+  #drop strong,#bltDrop strong{font-size:15px}
+  #drop span,#bltDrop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
 
-  #status{margin:8px 2px;color:var(--mut);font-size:12.5px}
-  #status.err{color:var(--warn)}
-  #warn{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;margin:6px 0;display:none;font-size:12px}
-  #warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
-  #warn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
+  #status,#bltStatus{margin:8px 2px;color:var(--mut);font-size:12.5px}
+  #status.err,#bltStatus.err{color:var(--warn)}
+  #warn,#bltWarn{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;margin:6px 0;display:none;font-size:12px}
+  #warn.ok,#bltWarn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+  #warn details,#bltWarn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
 
   .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
   button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
@@ -308,6 +308,7 @@
     <button type="button" class="mtab active" id="modRehber" data-mod="rehber">📖 Rehber</button>
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
+    <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -478,25 +479,30 @@
   <!-- ==================== BÜLTEN HESAPLAMA ==================== -->
   <div id="wrapBulten" style="display:none">
     <div class="upl-row">
-      <div id="bltDrop" style="background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;flex:1 1 380px">
-        <strong>Genel Vaka Araştırma (GVA) Excel dosyasını buraya bırak ya da tıkla</strong>
-        <span style="display:block;color:var(--mut);margin-top:2px;font-size:12px">Vaka sekmesinde zaten yüklediyseniz yeniden yüklemeniz gerekmez; aynı veri kullanılır.</span>
+      <div id="bltDrop">
+        <strong>Excel dosyasını buraya bırak ya da tıkla</strong>
+        <span>.xlsx dosyası – “vaka” sayfası okunur. Vaka sekmesinde zaten yüklediyseniz aynı veri kullanılır.</span>
+        <span><b>Sadece ASOS/Raporlar/Vaka/Genel Vaka Araştırma Raporu ile çalışır.</b></span>
         <input id="bltFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
+      <div id="bltWarn"></div>
     </div>
-    <section class="panel-box" style="margin-top:10px">
-      <div class="d-head">
-        <h3 class="sec" style="font-size:15px;margin:0">📰 Bilgi Sistemleri Birimi — Haftalık Bülten Vaka Sayıları</h3>
-        <span class="note" id="bltStats"></span>
-      </div>
-      <div class="bar">
-        <button type="button" class="okbtn" id="btnBltCopyAll">Tümünü Kopyala</button>
-        <button type="button" id="btnBltXlsx">📗 Excel’e aktar</button>
-        <button type="button" class="danger" id="btnBltTemizle" style="margin-left:auto">🗑️ Temizle</button>
-        <span class="note" id="bltMsg"></span>
-      </div>
-      <div id="bltBody"></div>
-    </section>
+    <div id="bltStatus"></div>
+
+    <div id="bltWork" style="display:none">
+      <section class="panel-box">
+        <div class="d-head">
+          <h3 class="sec" style="font-size:15px;margin:0">📰 Bilgi Sistemleri Birimi — Haftalık Bülten Vaka Sayıları</h3>
+          <span class="note" id="bltStats"></span>
+        </div>
+        <div class="bar">
+          <button type="button" class="okbtn" id="btnBltCopyAll">Kopyala</button>
+          <button type="button" id="btnBltXlsx">📗 Excel’e aktar</button>
+          <span class="note" id="bltMsg"></span>
+        </div>
+        <div id="bltBody"></div>
+      </section>
+    </div>
   </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -598,6 +604,7 @@ function showMapping(m) {
     Object.keys(FIELDS).map(k => "<tr><td>" + esc(FIELDS[k]) + "</td><td>" + beklenen(k) + "</td><td>" + (X[k] ? colLetter(X[k]) : "—") + "</td><td>" +
       (!X[k] ? "BULUNAMADI" : degisti(k) ? "yeri değişmiş" : "aynı") + "</td></tr>").join("") + "</tbody></table></div></details>";
   el.innerHTML = h;
+  const bw = $("#bltWarn"); if (bw) { bw.style.display = "block"; bw.className = el.className; bw.innerHTML = h; }
 }
 
 const DEF = {
@@ -995,7 +1002,7 @@ function buildChecks() {
 let records = [], statRecords = [], statBasliklar = [], checks = buildChecks(), results = [], sel = 0, activeTab = "hatali";
 let activeMainTab = "kontrol";
 
-const setStatus = (t, err) => { const s = $("#status"); s.textContent = t; s.className = err ? "err" : ""; };
+const setStatus = (t, err) => { ["#status", "#bltStatus"].forEach(id => { const s = $(id); if (s) { s.textContent = t; s.className = err ? "err" : ""; } }); };
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 function cellText(c) {
@@ -3563,10 +3570,13 @@ function renderBulten() {
   if (!statRecords.length) {
     $("#bltStats").textContent = "";
     $("#bltDrop").classList.remove("compact");
-    body.innerHTML = '<div class="note" style="padding:14px 4px">Yukarıdan (veya <b>Vaka</b> sekmesinden) Genel Vaka Araştırma Excel dosyasını yükleyin; bülten tabloları otomatik hesaplanır.</div>';
+    $("#bltWork").style.display = "none";
+    const bw = $("#bltWarn"); if (bw) { bw.style.display = "none"; bw.innerHTML = ""; }
+    body.innerHTML = "";
     return;
   }
   $("#bltDrop").classList.add("compact");
+  $("#bltWork").style.display = "block";
   const d = buildBultenData();
   $("#bltStats").textContent = d.toplamVaka.toLocaleString("tr-TR") + " toplam vaka";
 
@@ -3605,8 +3615,8 @@ function renderBulten() {
 const bltDrop = $("#bltDrop"), bltFi = $("#bltFile");
 bltDrop.addEventListener("click", () => bltFi.click());
 bltFi.addEventListener("change", () => { if (bltFi.files[0]) handleFile(bltFi.files[0]); bltFi.value = ""; });
-["dragenter", "dragover"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.style.borderColor = "var(--acc)"; bltDrop.style.background = "#eef4ff"; }));
-["dragleave", "drop"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.style.borderColor = "#aab6c9"; bltDrop.style.background = "var(--card)"; }));
+["dragenter", "dragover"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.classList.remove("over"); }));
 bltDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFile(f); });
 $("#btnBltTemizle").addEventListener("click", () => {
   if (!records.length && !statRecords.length) { $("#bltMsg").textContent = "Temizlenecek yüklü veri yok."; return; }
@@ -3626,6 +3636,7 @@ function switchTopMode(mod) {
     $(wrap).style.display = k === mod ? "block" : "none";
   });
   try { localStorage.setItem("asos_ust_mod", mod); } catch (e) {}
+  $("#btnBltTemizle").classList.toggle("hide", mod !== "bulten");
   if (mod === "rehber") renderRehber();
   if (mod === "bulten") renderBulten();
 }
