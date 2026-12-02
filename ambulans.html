@@ -438,6 +438,7 @@
             <span class="note" id="kmOzetStat"></span>
           </div>
           <div class="bar">
+            <button type="button" class="pri" id="btnKmOzetGonder">📤 Bültene Gönder</button>
             <button type="button" class="okbtn" id="btnKmOzetCopy">Kopyala</button>
             <button type="button" id="btnKmOzetXlsx">📗 Excel'e aktar</button>
             <span class="note" id="kmOzetMsg"></span>
@@ -531,7 +532,7 @@ const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 const EK=[{k:"konum",t:"Konum",type:"text"},{k:"sigorta_bitis",t:"Sigorta bitiş",type:"date"},{k:"kasko_bitis",t:"Kasko bitiş",type:"date"},{k:"muayene_bitis",t:"Muayene bitiş",type:"date"},{k:"ek_c_bitis",t:"EK-C bitiş",type:"date"},{k:"bakim_km",t:"Bakım KM",type:"number"}];
 const SURE=EK.filter(x=>x.type==="date");
 const dsr=v=>{if(!v)return"";const t=bugun(),l=new Date(Date.parse(t)+30*864e5).toISOString().slice(0,10);return v<t?"ar":v<=l?"uy":""};
-let db,D=[],ed=null,yeniArac=false;
+let db,ambProfile=null,D=[],ed=null,yeniArac=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),4500)}
 const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(x.k==="konum"?istEtiket(r[x.k]):r[x.k]);
 const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(x.k==="konum"?istEtiket(r[x.k]):(r[x.k]??""));
@@ -1227,6 +1228,48 @@ $("#kmOzetTablo").addEventListener("click",ev=>{
 $("#kmQ").addEventListener("input",renderKmReports);
 $("#kmAralikFiltre").addEventListener("change",renderKmReports);
 $("#kmSirala").addEventListener("change",renderKmReports);
+const kmIsoWeek=(d=new Date())=>{
+  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);
+  const y=t.getUTCFullYear();
+  return y+"-"+String(Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)).padStart(2,"0");
+};
+async function kmBulteneGonder(){
+  const msg=$("#kmOzetMsg"),btn=$("#btnKmOzetGonder");
+  if(!kmOzetAoa||kmOzetAoa.length<10){msg.textContent="Önce KM raporu Excel dosyasını yükleyin.";return}
+  if(!db){msg.textContent="Veritabanı bağlantısı yok.";return}
+  btn.disabled=true;
+  msg.textContent="Aktif bülten dönemi kontrol ediliyor…";
+  try{
+    const{data:cfgRow}=await db.from("bulten_kayit").select("data").eq("week","_config").eq("unit","_meta").maybeSingle();
+    const week=(cfgRow&&cfgRow.data&&cfgRow.data.week)?cfgRow.data.week:kmIsoWeek();
+    const rangeTxt=(cfgRow&&cfgRow.data&&cfgRow.data.range)?" ("+cfgRow.data.range+")":"";
+    if(!confirm("Hesaplanan 112 Araçları KM Dağılımı Bülten → Ambulans Bakım Birimi ("+week+rangeTxt+") tablosuna gönderilsin mi?\n(Diğer tablolar ve notlar korunur.)")){
+      btn.disabled=false;msg.textContent="";return;
+    }
+    const unit="Ambulans Bakım Birimi";
+    const{data:curRow,error:errGet}=await db.from("bulten_kayit").select("*").eq("week",week).eq("unit",unit).maybeSingle();
+    if(errGet)throw errGet;
+    const merged=Object.assign({},(curRow&&curRow.data)||{});
+    /* Slayt 8, Tablo 0: satır 1..8 = KM aralıkları, satır 9 = TOPLAM; sütun 1 = Sayı */
+    for(let i=1;i<=9;i++){
+      if(kmOzetAoa[i])merged["8|0|"+i+"|1"]=String(kmOzetAoa[i][1]??"");
+    }
+    const now=new Date().toISOString();
+    merged._by=(ambProfile&&ambProfile.adsoyad)||"Ambulans";
+    merged._at=now;
+    if(!merged._cby){merged._cby=merged._by;merged._cat=now;}
+    const payload={week,unit,data:merged,status:(curRow&&curRow.status)||"draft",updated_at:now};
+    const{error:errUp}=await db.from("bulten_kayit").upsert(payload,{onConflict:"week,unit"});
+    if(errUp)throw errUp;
+    msg.innerHTML='<b style="color:var(--ok)">Bültene gönderildi ✓</b> ('+esc(week)+esc(rangeTxt)+' — <a href="bulten.html" style="color:var(--acc);font-weight:600">Bülteni Aç</a>)';
+  }catch(e){
+    msg.innerHTML='<b style="color:var(--warn)">Gönderilemedi:</b> '+esc(e.message||e);
+  }finally{
+    btn.disabled=false;
+  }
+}
+$("#btnKmOzetGonder").onclick=kmBulteneGonder;
 $("#btnKmOzetCopy").onclick=()=>{if(kmOzetAoa.length>1)kmKopyalaAoa(kmOzetAoa,$("#kmOzetMsg"));};
 $("#btnKmOzetXlsx").onclick=()=>{if(kmOzetAoa.length>1)excelAoa(kmOzetAoa,"AMBULANS_KM_DAGILIM","KM Dağılımı");};
 $("#btnKmListeCopy").onclick=()=>{if(kmListeAoa.length>1)kmKopyalaAoa(kmListeAoa,$("#kmListeMsg"));};
@@ -1307,6 +1350,7 @@ $("#ambTabs").addEventListener("click",ev=>{
   if(!user){location.href="index.html";return}
   const{data:p}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if(!p||!p.aktif){location.href="index.html";return}
+  ambProfile=p;
   if(!ortakKullanici(p))return;           // yetki (admin / Ambulans Bakım Birimi / Teknik Birim) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
   await Promise.all([yukle(),istYukle()]);arYukle();adYukle();okYukle();
