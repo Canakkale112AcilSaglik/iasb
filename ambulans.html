@@ -675,7 +675,7 @@ function dash(){
 }
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
 const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
-const konumOpts=()=>[...new Set([TEK,...IST.map(i=>i.istasyon),...IST.filter(i=>sade(i.kod).includes("teknik")).map(i=>i.kod),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+const konumOpts=()=>[...new Set([TEK,...IST.map(i=>i.kod)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
 let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
@@ -1237,7 +1237,7 @@ function kdCiz(){
   if(mod==="tek"){
     $("#kdAlan").innerHTML=`<label for="kd_a1">Araç Seç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <div class="note" id="kd_n1" style="margin-top:4px"></div>
-<label for="kd_yeni">Yeni Konum / İstasyon</label><input id="kd_yeni" list="dl_kd_ist" placeholder="İstasyon seçin veya yazın…" required><datalist id="dl_kd_ist">${istOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+<label for="kd_yeni">Yeni Konum (Ekip Kodu)</label><input id="kd_yeni" list="dl_kd_ist" placeholder="Ekip kodu seçin veya yazın…" required><datalist id="dl_kd_ist">${istOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
     $("#kd_a1").onchange=()=>{const a=D.find(x=>x.id===Number($("#kd_a1").value));$("#kd_n1").textContent=a?"Mevcut konum: "+(a.konum||"—"):""};
   }else{
     $("#kdAlan").innerHTML=`<label for="kd_a1">1. Araç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
