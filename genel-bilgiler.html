@@ -141,7 +141,7 @@ function buildPanel(key){
   $('p_'+key).innerHTML=`<div class="tb"><h2>${c.title} <span class="chip" id="n_${key}"></span></h2>
    <div>${admin?`<button class="b em" data-add="${key}">➕ Ekle</button> `:''}<button class="b g" data-csv="${key}">⬇️ CSV</button></div></div>
    <div class="row noprint"><div><input id="q_${key}" placeholder="Ara..."></div>${c.cols.filter(x=>x.f).map(x=>`<div><select id="f_${key}_${x.k}"></select></div>`).join('')}</div>
-   ${key==='arac'?'<div id="st_arac" style="margin-top:12px"></div>':''}
+   <div id="st_${key}" style="margin-top:12px"></div>
    <div class="sc" id="t_${key}" style="margin-top:12px"></div>`;
   ST[key]={};
   $('q_'+key).oninput=()=>draw(key);
@@ -161,6 +161,17 @@ function filtered(key){
 const dag=(rows,fn)=>{const m={};rows.forEach(r=>{const k=fn(r);if(k!=null&&k!=='')m[k]=(m[k]||0)+1});return Object.entries(m)};
 const bars=(t,list)=>{const mx=Math.max(1,...list.map(x=>x[1]));return`<div class="card" style="padding:12px"><b>${t}</b>${list.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${v/mx*100}px;max-width:50%"></i><span>${v}</span></div>`).join('')||'<div class="emp">Veri yok</div>'}</div>`};
 const byCnt=l=>l.sort((a,b)=>b[1]-a[1]);
+function istStats(rows){
+  const u=arr=>new Set(arr.map(r=>trU(r.istasyon)).filter(Boolean)).size;
+  const ashi=u(rows.filter(r=>['ASHİ','ASHI'].includes(trU(r.kurum))));
+  const oas=u(rows.filter(r=>['ÖAS','OAS'].includes(trU(r.kurum))));
+  const dig=u(rows.filter(r=>!['ASHİ','ASHI','ÖAS','OAS'].includes(trU(r.kurum))));
+  $('n_ist').textContent=`ASHİ: ${ashi} · ÖAS: ${oas}`+(dig?` · Diğer: ${dig}`:'');
+  $('st_ist').innerHTML=`<div class="kp"><div class="card"><b>${ashi}</b><span>ASHİ İstasyon (tekil)</span></div>
+   <div class="card"><b>${oas}</b><span>ÖAS (tekil)</span></div>
+   ${dig?`<div class="card"><b>${dig}</b><span>Diğer (tekil)</span></div>`:''}
+   <div class="card"><b>${rows.length}</b><span>Toplam ekip / kayıt</span></div></div>`;
+}
 function aracStats(rows){
   const r=rows.filter(x=>x.plaka),ys=r.map(x=>x.model_yili).filter(Boolean);
   const ort=ys.length?yil-ys.reduce((a,b)=>a+b,0)/ys.length:0;
@@ -175,6 +186,7 @@ function draw(key){
   $('n_'+key).textContent=rows.length+(rows.length!==D[key].length?' / '+D[key].length:'');
   $('t_'+key).innerHTML=`<table><thead><tr>${c.cols.map(x=>`<th>${x.t}</th>`).join('')}${admin?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr>${c.cols.map(x=>`<td>${cell(x,r)}</td>`).join('')}${admin?`<td><button data-edit="${key}:${r.id}">✏️</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${c.cols.length+1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
   if(key==='arac')aracStats(rows);
+  if(key==='ist')istStats(rows);
 }
 const trU=s=>String(s??'').trim().toLocaleUpperCase('tr-TR');
 function istGrupNo(r){
