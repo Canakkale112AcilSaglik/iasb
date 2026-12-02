@@ -1751,7 +1751,6 @@ function buildSurePivot() {
     bol(t.kmk, t.vk), bol(t.kmr, t.vr), bol(t.kmk + t.kmr, vt)
   ]);
   const istSayisi = arr.length || 1;
-  const gunIst = gunSayisi * istSayisi;
   const gunluk = ["GÜNLÜK ORTALAMA", gunSayisi + " gün"].concat([
     bol(t.vk, gunSayisi), bol(t.vr, gunSayisi), bol(vt, gunSayisi),
     bol(t.hk, gunSayisi), bol(t.hr, gunSayisi), bol(htTop, gunSayisi),
@@ -1762,15 +1761,15 @@ function buildSurePivot() {
     bol(t.ht, gunSayisi),
     bol(t.kmk, gunSayisi), bol(t.kmr, gunSayisi), bol(t.kmk + t.kmr, gunSayisi)
   ]);
-  const istasyonGunluk = ["İSTASYON BAŞI GÜNLÜK ORT.", gunSayisi + " gün · " + istSayisi + " ist."].concat([
-    bol(t.vk, gunIst), bol(t.vr, gunIst), bol(vt, gunIst),
-    bol(t.hk, gunIst), bol(t.hr, gunIst), bol(htTop, gunIst),
-    bol(t.uk, gunIst), bol(t.ur, gunIst), bol(t.uk + t.ur, gunIst),
-    bol(t.mk, gunIst), bol(t.mr, gunIst), bol(t.mk + t.mr, gunIst),
-    bol(t.sk, gunIst), bol(t.sr, gunIst), bol(t.sk + t.sr, gunIst),
-    bol(t.gk, gunIst), bol(t.gr, gunIst), bol(t.gk + t.gr, gunIst),
-    bol(t.ht, gunIst),
-    bol(t.kmk, gunIst), bol(t.kmr, gunIst), bol(t.kmk + t.kmr, gunIst)
+  const istasyonGunluk = ["İSTASYON BAŞI ORTALAMA", istSayisi + " ist."].concat([
+    bol(t.vk, istSayisi), bol(t.vr, istSayisi), bol(vt, istSayisi),
+    bol(t.hk, istSayisi), bol(t.hr, istSayisi), bol(htTop, istSayisi),
+    bol(t.uk, istSayisi), bol(t.ur, istSayisi), bol(t.uk + t.ur, istSayisi),
+    bol(t.mk, istSayisi), bol(t.mr, istSayisi), bol(t.mk + t.mr, istSayisi),
+    bol(t.sk, istSayisi), bol(t.sr, istSayisi), bol(t.sk + t.sr, istSayisi),
+    bol(t.gk, istSayisi), bol(t.gr, istSayisi), bol(t.gk + t.gr, istSayisi),
+    bol(t.ht, istSayisi),
+    bol(t.kmk, istSayisi), bol(t.kmr, istSayisi), bol(t.kmk + t.kmr, istSayisi)
   ]);
   const r1h = ["İstasyon", "Ekip"], r2h = ["", ""], merges = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }, { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }];
   let c0 = 2;
@@ -1809,7 +1808,7 @@ function renderSureRapor(def, body, hazir, ts) {
     '• <b>ASHİ TOPLAM:</b> Tüm ekiplerin Kentsel, Kırsal ve Toplam değerleri (süreler dk = sn ÷ 60; km = Dönüş km − Çıkış km).<br>' +
     '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
     '• <b>GÜNLÜK ORTALAMA:</b> Toplam değerler listedeki ilk ve son tarih arasındaki <b>' + pv.gunSayisi + ' güne</b> bölünür.<br>' +
-    '• <b>İSTASYON BAŞI GÜNLÜK ORT.:</b> Günlük ortalama, aktif <b>' + pv.nEkip + ' istasyona</b> bölünür (Toplam ÷ ' + pv.gunSayisi + ' gün ÷ ' + pv.nEkip + ' istasyon).<br>' +
+    '• <b>İSTASYON BAŞI ORTALAMA:</b> Toplam değerler, aktif <b>' + pv.nEkip + ' istasyona</b> bölünür (Toplam ÷ ' + pv.nEkip + ' istasyon).<br>' +
     '• <b>Hastaneye Giden Meşguliyet:</b> Hastaneden Ayrılış Saati − Vakaya Çıkış Saati farkı 24 saat (MOD) mantığıyla hesaplanır.' +
     (pv.as24Count ? ' <b style="color:#c9490f">(⚠️ 24 saati aşan ' + pv.as24Count + ' kayıt MOD mantığıyla 24 saat içine indirgendi.)</b>' : "") +
     (pv.belirsiz ? '<br><b>' + pv.belirsiz + '</b> kaydın Kentsel/Kırsal bilgisi boş veya farklı olduğu için hastane teslim süresi dışındaki hesaplara katılmadı.' : "") + "</div>" +
