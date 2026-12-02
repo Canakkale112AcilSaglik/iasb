@@ -307,6 +307,7 @@
   <div class="main-tabs top-modes" id="topModes">
     <button type="button" class="mtab active" id="modRehber" data-mod="rehber">📖 Rehber</button>
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka</button>
+    <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -473,6 +474,29 @@
     <div id="veriBody"></div>
   </section>
 </div>
+  </div>
+  <!-- ==================== BÜLTEN HESAPLAMA ==================== -->
+  <div id="wrapBulten" style="display:none">
+    <div class="upl-row">
+      <div id="bltDrop" style="background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;flex:1 1 380px">
+        <strong>Genel Vaka Araştırma (GVA) Excel dosyasını buraya bırak ya da tıkla</strong>
+        <span style="display:block;color:var(--mut);margin-top:2px;font-size:12px">Vaka sekmesinde zaten yüklediyseniz yeniden yüklemeniz gerekmez; aynı veri kullanılır.</span>
+        <input id="bltFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+      </div>
+    </div>
+    <section class="panel-box" style="margin-top:10px">
+      <div class="d-head">
+        <h3 class="sec" style="font-size:15px;margin:0">📰 Bilgi Sistemleri Birimi — Haftalık Bülten Vaka Sayıları</h3>
+        <span class="note" id="bltStats"></span>
+      </div>
+      <div class="bar">
+        <button type="button" class="okbtn" id="btnBltCopyAll">Tümünü Kopyala</button>
+        <button type="button" id="btnBltXlsx">📗 Excel’e aktar</button>
+        <button type="button" class="danger" id="btnBltTemizle" style="margin-left:auto">🗑️ Temizle</button>
+        <span class="note" id="bltMsg"></span>
+      </div>
+      <div id="bltBody"></div>
+    </section>
   </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -1054,6 +1078,7 @@ function runChecks() {
     sel = visibleIndices.find(i => results[i].length > 0) ?? (visibleIndices[0] ?? 0);
   }
   render();
+  if (typeof renderBulten === "function") renderBulten();
   saveStatSnap();
 }
 
@@ -1154,6 +1179,7 @@ function resetLocalData() {
   applyTabVisibility();
   if (typeof renderAylik === "function" && activeMainTab === "aylik") renderAylik();
   if (typeof renderIstatistik === "function" && isStatTab(activeMainTab)) renderIstatistik();
+  if (typeof renderBulten === "function") renderBulten();
   setStatus("Tüm yüklenen veriler temizlendi.");
 }
 
@@ -3481,9 +3507,117 @@ $("#wrapRehber").addEventListener("click", ev => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+
+/* ==================== BÜLTEN HESAPLAMA (Bilgi Sistemleri Birimi - Slayt 13) ==================== */
+function buildBultenData() {
+  const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
+  const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
+  const isAshi = r => ashiSet.has(veriBuyuk(r[X.E]));
+  const isGiptal = r => eq(r[X.AT], "Görev İptali");
+  const icHast = v => ilIciHast.has(veriBuyuk(v));
+  const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
+
+  /* Hava17 dış hat: bize bağlı illerin hava17 talebi (Sevk Eden Hastane Çanakkale dışı) */
+  const havaDisHat = r => veriBuyuk(r[X.E]) === "1706" && disHast(r[X.AX]);
+
+  const cTipKeys = [
+    { ad: "Deniz17", test: r => veriBuyuk(r[X.E]) === "D-DENİZ17" },
+    { ad: "Sahil Güvenlik", test: r => veriBuyuk(r[X.E]) === "D-SAHİL" },
+    { ad: "Kıyı Emniyeti", test: r => veriBuyuk(r[X.E]) === "D-KIYIEMNİYET" },
+    { ad: "Hava17 (iç hat)", test: r => veriBuyuk(r[X.E]) === "1706" && !havaDisHat(r) },
+    { ad: "Hava17 (dış hat)", test: r => havaDisHat(r) },
+    { ad: "Askeri Helikopter", test: r => veriBuyuk(r[X.E]) === "H-ASKERİ" }
+  ];
+
+  const cTipVaka = cTipKeys.map(k => [k.ad, statRecords.filter(r => !isGiptal(r) && k.test(r)).length]);
+  const cTipIptal = cTipKeys.map(k => [k.ad, statRecords.filter(r => isGiptal(r) && k.test(r)).length]);
+
+  const nakilRed = statRecords.filter(r => eq(r[X.AT], "Nakil - Red")).length;
+  const nakilEve = statRecords.filter(r => eq(r[X.AT], "Nakil - Eve")).length;
+  const ilIciNakil = statRecords.filter(r =>
+    (eq(r[X.AT], "Nakil - hastaneler arası") || (eq(r[X.AT], "Nakil - Diğer") && X.AU && NAKIL_HD_DETAY.some(x => eq(x, r[X.AU])))) &&
+    icHast(r[X.AX]) && icHast(r[X.AZ])
+  ).length;
+  const ilDisiNakil = statRecords.filter(r => ilDisiNakilMi(r) && icHast(r[X.AX]) && digerTrIliMi(r[X.AY])).length;
+  const ashiVaka = statRecords.filter(isAshi).length;
+  const oasVaka = statRecords.length - ashiVaka;
+  const toplamVaka = statRecords.length;
+
+  const vaka = [
+    ["Nakil Red", nakilRed],
+    ["Nakil Eve", nakilEve],
+    ["İl içi Nakil", ilIciNakil],
+    ["İl Dışı Nakil", ilDisiNakil],
+    ["ASHİ Vaka", ashiVaka],
+    ["ÖAS Vaka", oasVaka],
+    ["Toplam Vaka", toplamVaka]
+  ];
+
+  return { vaka, cTipVaka, cTipIptal, toplamVaka };
+}
+
+function renderBulten() {
+  const body = $("#bltBody");
+  if (!body) return;
+  $("#bltMsg").textContent = "";
+  if (!statRecords.length) {
+    $("#bltStats").textContent = "";
+    $("#bltDrop").classList.remove("compact");
+    body.innerHTML = '<div class="note" style="padding:14px 4px">Yukarıdan (veya <b>Vaka</b> sekmesinden) Genel Vaka Araştırma Excel dosyasını yükleyin; bülten tabloları otomatik hesaplanır.</div>';
+    return;
+  }
+  $("#bltDrop").classList.add("compact");
+  const d = buildBultenData();
+  $("#bltStats").textContent = d.toplamVaka.toLocaleString("tr-TR") + " toplam vaka";
+
+  const tblCard = (id, baslik, rows) =>
+    '<div class="pgrp" style="flex:1 1 300px;min-width:280px">' +
+    '<div class="d-head"><h4>' + esc(baslik) + '</h4><button type="button" class="mini" data-bcopy="' + id + '">Kopyala</button></div>' +
+    '<div class="tw" style="max-height:none;margin-top:6px"><table><thead><tr><th>' + esc(baslik) + '</th><th style="text-align:right">Bu Hafta</th></tr></thead><tbody>' +
+    rows.map(([ad, n]) => '<tr' + (ad === "Toplam Vaka" ? ' style="background:#eef4ff;font-weight:700"' : '') + '><td>' + esc(ad) + '</td><td style="text-align:right;font-weight:700">' + n.toLocaleString("tr-TR") + '</td></tr>').join("") +
+    '</tbody></table></div></div>';
+
+  body.innerHTML =
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
+    tblCard("vaka", "Vaka", d.vaka) +
+    tblCard("ctip_vaka", "C Tip (Vaka)", d.cTipVaka) +
+    tblCard("ctip_iptal", "C Tip (Görev İptali)", d.cTipIptal) +
+    '</div>' +
+    '<div class="note" style="margin-top:10px">• <b>C Tip (Vaka):</b> Görev İptali dışındaki deniz/hava vakaları · <b>C Tip (Görev İptali):</b> Sonucu “Görev İptali” olan deniz/hava vakaları.<br>• <b>Hava17 (dış hat):</b> 1706 ekibinin Sevk Eden Hastanesi Çanakkale dışı olan nakilleri.<br>• <b>İl içi Nakil:</b> Sevk Eden ve Sevk Edilen Hastanesi Çanakkale hastanelerinden biri olan nakiller · <b>İl Dışı Nakil:</b> Çanakkale hastanelerinden diğer Türkiye illerine yapılan nakiller.</div>';
+
+  const allAoa = [
+    ["Vaka", "Bu Hafta"], ...d.vaka, [],
+    ["C Tip (Vaka)", "Bu Hafta"], ...d.cTipVaka, [],
+    ["C Tip (Görev İptali)", "Bu Hafta"], ...d.cTipIptal
+  ];
+  const mapAoa = {
+    vaka: [["Vaka", "Bu Hafta"], ...d.vaka],
+    ctip_vaka: [["C Tip (Vaka)", "Bu Hafta"], ...d.cTipVaka],
+    ctip_iptal: [["C Tip (Görev İptali)", "Bu Hafta"], ...d.cTipIptal]
+  };
+  body.querySelectorAll("button[data-bcopy]").forEach(btn => {
+    btn.onclick = () => kopyalaAoa(mapAoa[btn.dataset.bcopy], $("#bltMsg"));
+  });
+  $("#btnBltCopyAll").onclick = () => kopyalaAoa(allAoa, $("#bltMsg"));
+  $("#btnBltXlsx").onclick = () => excelAoa(allAoa, "BULTEN_VAKA_SAYILARI", "Bülten Vaka");
+}
+
+const bltDrop = $("#bltDrop"), bltFi = $("#bltFile");
+bltDrop.addEventListener("click", () => bltFi.click());
+bltFi.addEventListener("change", () => { if (bltFi.files[0]) handleFile(bltFi.files[0]); bltFi.value = ""; });
+["dragenter", "dragover"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.style.borderColor = "var(--acc)"; bltDrop.style.background = "#eef4ff"; }));
+["dragleave", "drop"].forEach(e => bltDrop.addEventListener(e, ev => { ev.preventDefault(); bltDrop.style.borderColor = "#aab6c9"; bltDrop.style.background = "var(--card)"; }));
+bltDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFile(f); });
+$("#btnBltTemizle").addEventListener("click", () => {
+  if (!records.length && !statRecords.length) { $("#bltMsg").textContent = "Temizlenecek yüklü veri yok."; return; }
+  if (!confirm("Yüklenen Excel verisi ve tüm sekmelerdeki sonuçlar temizlensin mi?")) return;
+  resetLocalData();
+});
+
 const TOP_MODES = {
   rehber: ["#modRehber", "#wrapRehber"],
-  vaka: ["#modVaka", "#wrapVaka"]
+  vaka: ["#modVaka", "#wrapVaka"],
+  bulten: ["#modBulten", "#wrapBulten"]
 };
 function switchTopMode(mod) {
   if (!TOP_MODES[mod]) mod = "rehber";
@@ -3493,6 +3627,7 @@ function switchTopMode(mod) {
   });
   try { localStorage.setItem("asos_ust_mod", mod); } catch (e) {}
   if (mod === "rehber") renderRehber();
+  if (mod === "bulten") renderBulten();
 }
 
 $("#topModes").addEventListener("click", ev => {
