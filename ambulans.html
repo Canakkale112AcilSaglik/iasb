@@ -330,7 +330,7 @@
   @media print{header,.ort-alt,#authBox{display:none!important}}
   .dt-ar{color:#b42318;font-weight:700}.dt-uy{color:#c9490f;font-weight:600}
   #ekAlan label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase}
-  #ekAlan input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  #ekAlan input,#ekAlan select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
   td button{padding:2px 8px}
   #arAlan label,#adAlan label,#okAlan label,#kdAlan label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase}
@@ -660,21 +660,41 @@ $("#btnXlsx").onclick=()=>{
   if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
   excelAoa([["Plaka","Marka","Model","Model yılı","Tür","Görev","Kullanım",...EK.map(x=>x.t)],...rows().map(r=>[r.plaka,r.marka,r.model,r.model_yili,r.tur,r.gorev,r.kullanim,...EK.map(x=>val(x,r))])],"AMBULANSLAR","Ambulanslar");
 };
+const istAdOpts=()=>[...new Set(IST.map(i=>i.istasyon).filter(Boolean))].sort(konumCmp);
+const istEkipOpts=istAd=>{
+  const s=sade(String(istAd??"").trim());
+  if(!s)return[];
+  return [...new Set(IST.filter(i=>sade(i.istasyon)===s).map(i=>i.kod).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+};
+function konumEkipBagla(selK,selE,mevK,mevE){
+  const kList=istAdOpts();
+  if(mevK&&!kList.some(x=>sade(x)===sade(mevK)))kList.push(mevK);
+  selK.innerHTML='<option value="">Seçiniz…</option>'+kList.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
+  if(mevK)selK.value=kList.find(x=>sade(x)===sade(mevK))||mevK;
+  const doldur=ilk=>{
+    const v=selK.value,ekipler=istEkipOpts(v);
+    if(ilk&&mevE&&!ekipler.some(x=>sade(x)===sade(mevE)))ekipler.push(mevE);
+    selE.innerHTML=(ekipler.length>1||!ekipler.length?'<option value="">Seçiniz…</option>':"")+ekipler.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
+    if(ilk&&mevE)selE.value=ekipler.find(x=>sade(x)===sade(mevE))||mevE;
+    else if(ekipler.length===1)selE.value=ekipler[0];
+    else selE.value="";
+  };
+  doldur(true);
+  selK.onchange=()=>doldur(false);
+}
 $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
   const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;yeniArac=false;
   $("#ekTitle").textContent="✏️ "+r.plaka+(r.marka?" — "+[r.marka,r.model].filter(Boolean).join(" "):"");
-  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort(konumCmp);
-  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","UMKE","DIŞ KURUM",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort(konumCmp);
-  $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.k==="konum"?' list="dl_konum"':x.k==="konum_ekip"?' list="dl_konum_ekip"':""}${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("")+`<datalist id="dl_konum">${kAdOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist><datalist id="dl_konum_ekip">${kEkOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+  $("#ekAlan").innerHTML=EK.map(x=>x.k==="konum"||x.k==="konum_ekip"?`<label for="e_${x.k}">${x.t}</label><select id="e_${x.k}"></select>`:`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("");
+  konumEkipBagla($("#e_konum"),$("#e_konum_ekip"),r.konum,r.konum_ekip);
   $("#ekModal").classList.add("open");
 });
 $("#btnAracEkle").onclick=()=>{
   yeniArac=true;ed=null;$("#ekTitle").textContent="➕ Yeni ambulans / araç";
-  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim","konum","konum_ekip"];
-  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort(konumCmp);
-  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","UMKE","DIŞ KURUM",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort(konumCmp);
-  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${(k==="konum"?kAdOpts:k==="konum_ekip"?kEkOpts:[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"))).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
+  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim"];
+  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>k==="konum"||k==="konum_ekip"?`<label for="e_${k}">${t}</label><select id="e_${k}"></select>`:`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr")).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
+  konumEkipBagla($("#e_konum"),$("#e_konum_ekip"),"","");
   $("#ekModal").classList.add("open");
 };
 const kapat=()=>$("#ekModal").classList.remove("open");
@@ -702,23 +722,27 @@ function dash(){
   $("#dsTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Belge</th><th>Bitiş</th><th>Kalan</th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.p)}</b></td><td>${esc(o.t)}</td><td>${fmt(o.v)}</td><td class="dt-${o.k<0?"ar":"uy"}">${o.k<0?-o.k+" gün geçti":o.k===0?"bugün":o.k+" gün kaldı"}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Süresi yaklaşan belge yok</td></tr>'}</tbody></table>`;
   const G=AR.filter(r=>!r.ariza_bitis_tarihi).sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1);
   $("#dgN").textContent=arHazir?new Set(G.map(r=>r.arac_id)).size:"";
-  $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(istEtiket(a.konum))}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
+  $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(aracKonum(a))}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
 }
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
-const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="MERKEZ 10 NOLU ASHİ (TEKNİK BİRİM)";
+const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="MERKEZ 10 NOLU ASHİ (C TİP) - TEKNİK BİRİM";
+const aracKonum=a=>{
+  if(!a)return"";
+  const k=String(a.konum??"").trim(),e=String(a.konum_ekip??"").trim();
+  return k&&e&&sade(k)!==sade(e)?k+" - "+e:(k||e);
+};
 const istEtiket=v=>{
   const t=String(v??"").trim();if(!t)return"";
   const s=sade(t);
-  if(s==="teknik birim")return TEK+" - TEKNİK BİRİM";
+  if(s==="teknik birim")return TEK;
   if(IST.some(i=>i.istasyon&&i.kod&&sade(i.istasyon+" - "+i.kod)===s))return t;
   const byKod=IST.find(i=>i.kod&&sade(i.kod)===s);
   if(byKod)return byKod.istasyon?byKod.istasyon+" - "+byKod.kod:byKod.kod;
   const byIst=IST.filter(i=>i.istasyon&&sade(i.istasyon)===s);
   if(byIst.length===1&&byIst[0].kod)return byIst[0].istasyon+" - "+byIst[0].kod;
-  if(byIst.length>1){const k=[...new Set(byIst.map(i=>i.kod).filter(Boolean))];return k.length?byIst[0].istasyon+" - "+k.join(", "):t;}
   return t;
 };
-const konumOpts=()=>[...new Set([istEtiket(TEK),...IST.map(i=>i.istasyon?(i.kod?i.istasyon+" - "+i.kod:i.istasyon):i.kod),...D.map(a=>istEtiket(a.konum))].filter(Boolean))].sort(konumCmp);
+const konumOpts=()=>[...new Set([TEK,...IST.map(i=>i.istasyon?(i.kod?i.istasyon+" - "+i.kod:i.istasyon):i.kod),...D.map(a=>aracKonum(a))].filter(Boolean))].sort(konumCmp);
 let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
@@ -746,7 +770,7 @@ function arCiz(){
   $("#arStat").textContent=l.length+(l.length!==AR.length?" / "+AR.length:"")+" arıza";
   $("#arChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip dt-uy">Devam eden ${ac.length}</span><span class="chip dt-ar">Gayri faal araç ${new Set(ac.map(r=>r.arac_id)).size}</span>`;
   const bi=$("#arBilgi");bi.style.display=A?"block":"none";
-  if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(istEtiket(A.konum)||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
+  if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(aracKonum(A)||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
   $("#arTablo").innerHTML=`<table><thead><tr><th>#</th><th>Plaka</th><th>Grup</th><th>Arıza tanımı</th><th>Başlama</th><th>Bitiş</th><th>Gün</th><th>Durum</th><th>Açıklama</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${esc(r.ariza_grubu||"—")}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td>${fmt(r.ariza_bitis_tarihi)}</td><td>${arGun(r)}</td><td>${arRozet(arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi))}</td><td class="wrap-cell">${esc(r.aciklama)}</td><td class="no-print"><button type="button" data-ar="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok'+(AR.length?"":" (veritabanından hiç arıza kaydı gelmedi: kayıtlar aktarılmamış ya da yetki yok)")+'</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="arDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function arAc(r){
@@ -754,31 +778,37 @@ function arAc(r){
   $("#arMT").textContent=r?"✏️ Arıza kaydı — "+arPl(r.arac_id):"➕ Yeni arıza kaydı";
   $("#arSil").classList.toggle("hide",!r);
   $("#arAlan").innerHTML=`<label for="a_ar">Plaka</label><select id="a_ar"${r?" disabled":""}>${r?"":'<option value="">Seçiniz…</option>'}${arPlk().map(a=>`<option value="${esc(a.id)}">${esc([a.plaka,[a.marka,a.model].filter(Boolean).join(" "),a.tur].filter(Boolean).join(" — "))}</option>`).join("")}</select><div class="note" id="a_kn"></div>
-<div class="ar-g2"><div><label for="a_km">Arıza KM'si</label><input id="a_km" type="number" min="0" step="1" value="${esc(x.ariza_km??"")}"></div><div><label for="a_bs">Başlama tarihi</label><input id="a_bs" type="date" value="${esc(x.ariza_baslama_tarihi)}"></div></div>
+<label for="a_bs">Başlama tarihi</label><input id="a_bs" type="date" value="${esc(x.ariza_baslama_tarihi)}">
 <label for="a_gr">Arıza grubu</label><select id="a_gr"><option value=""></option>${gl.map(g=>`<option${g===x.ariza_grubu?" selected":""}>${esc(g)}</option>`).join("")}</select>
 <label for="a_tn">Arıza tanımı</label><textarea id="a_tn" rows="3">${esc(x.ariza_tanimi??"")}</textarea>
 <label for="a_bt">Bitiş tarihi (boş = devam ediyor)</label><input id="a_bt" type="date" value="${esc(x.ariza_bitis_tarihi??"")}">
 <label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
 <label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
-<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><input id="a_tk" type="text" list="dl_ar_konum" value="${esc(istEtiket(TEK))}"><datalist id="dl_ar_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
+<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><select id="a_tk"></select><label for="a_te">Konum Ekip</label><select id="a_te"></select></div>
 <div style="margin-top:12px">Durum: <span id="a_du"></span></div>`;
   if(!r&&pl)$("#a_ar").value=pl;
-  const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(istEtiket(A.konum)||"—"):"";
-    $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(istEtiket(a.konum)||"—")}</option>`).join("")};
+  const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(aracKonum(A)||"—"):"";
+    $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(aracKonum(a)||"—")}</option>`).join("")};
   const du=()=>{$("#a_du").innerHTML=arRozet(arDurum($("#a_bs").value,$("#a_bt").value))};
+  konumEkipBagla($("#a_tk"),$("#a_te"),"MERKEZ 10 NOLU ASHİ (C TİP)","TEKNİK BİRİM");
   yd();du();$("#a_ar").onchange=yd;$("#a_bs").onchange=$("#a_bt").onchange=du;
   document.querySelectorAll("input[name=a_dg]").forEach(e=>e.onchange=()=>$("#a_yd").classList.toggle("hide",$("input[name=a_dg]:checked").value!=="1"));
   $("#arModal").classList.add("open");
 }
 const arKapat=()=>$("#arModal").classList.remove("open");
 /* Araç değişimi (Access ile aynı): yeni arızada arızalı araç TEKNİK BİRİM'e, yedek araç arızalının konumuna; kapatmada tersi. */
-async function arDegisim(a,y,yeni,hedef){
+async function arDegisim(a,y,yeni,hedefK,hedefE){
   const A=D.find(x=>x.id===a),Y=D.find(x=>x.id===y);if(!A||!Y)return "Kaydedildi; araç bulunamadı.";
-  const tk=(hedef||"").trim()||TEK;
-  const ka=yeni?tk:Y.konum,ky=yeni?A.konum:tk;
-  const u=await Promise.all([db.from("gb_araclar").update({konum:ka}).eq("id",a).select("id"),db.from("gb_araclar").update({konum:ky}).eq("id",y).select("id")]);
+  const tk=(hedefK||"").trim()||"MERKEZ 10 NOLU ASHİ (C TİP)",te=(hedefE||"").trim()||"TEKNİK BİRİM";
+  const ka=yeni?tk:(Y.konum||null),ea=yeni?te:(Y.konum_ekip||null);
+  const ky=yeni?(A.konum||null):tk,ey=yeni?(A.konum_ekip||null):te;
+  const u=await Promise.all([
+    db.from("gb_araclar").update({konum:ka,konum_ekip:ea}).eq("id",a).select("id"),
+    db.from("gb_araclar").update({konum:ky,konum_ekip:ey}).eq("id",y).select("id")
+  ]);
   if(u.some(x=>x.error||!x.data||!x.data.length))return "Arıza kaydedildi ancak araç konumları güncellenemedi (yetki: arizalar_kurulum.sql BÖLÜM 3).";
-  return yeni?`Kaydedildi. ${A.plaka} → ${tk}; ${Y.plaka} → ${ky||"—"} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${ka||"—"}; ${Y.plaka} → ${tk}.`;
+  const lbl=(k,e)=>k&&e&&sade(k)!==sade(e)?k+" - "+e:(k||e||"—");
+  return yeni?`Kaydedildi. ${A.plaka} → ${lbl(ka,ea)}; ${Y.plaka} → ${lbl(ky,ey)} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${lbl(ka,ea)}; ${Y.plaka} → ${lbl(ky,ey)}.`;
 }
 $("#arForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
@@ -788,12 +818,12 @@ $("#arForm").addEventListener("submit",async ev=>{
   if(bt&&bt<bs){toast("Bitiş tarihi başlama tarihinden önce olamaz.");return}
   const dg=$("input[name=a_dg]:checked").value==="1",ya=dg?Number($("#a_ya").value):0;
   if(dg&&!ya){toast("Araç değişimi için ambulans seçiniz.");return}
-  const km=$("#a_km").value,rec={arac_id:id,ariza_grubu:$("#a_gr").value||null,ariza_tanimi:$("#a_tn").value.trim()||null,ariza_baslama_tarihi:bs,ariza_bitis_tarihi:bt||null,durumu:arDurum(bs,bt),aciklama:$("#a_ac").value.trim()||null,ariza_km:km===""?null:Number(km)};
+  const rec={arac_id:id,ariza_grubu:$("#a_gr").value||null,ariza_tanimi:$("#a_tn").value.trim()||null,ariza_baslama_tarihi:bs,ariza_bitis_tarihi:bt||null,durumu:arDurum(bs,bt),aciklama:$("#a_ac").value.trim()||null};
   const b=$("#arKaydet");b.disabled=true;
   const r=await(arEd?db.from("amb_ariza").update(rec).eq("id",arEd.id).select("id"):db.from("amb_ariza").insert(rec).select("id"));
   if(r.error&&/column/i.test(r.error.message||"")){b.disabled=false;toast("Sütunlar eksik: arizalar_kurulum.sql BÖLÜM 1 çalıştırılmalı.");return}
   if(r.error||!r.data||!r.data.length){b.disabled=false;toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
-  const m=dg?await arDegisim(id,ya,!arEd,$("#a_tk")?.value):"Kaydedildi.";
+  const m=dg?await arDegisim(id,ya,!arEd,$("#a_tk")?.value,$("#a_te")?.value):"Kaydedildi.";
   b.disabled=false;arKapat();toast(m);await Promise.all([arYukle(),yukle()]);arCiz();
 });
 $("#arSil").onclick=async()=>{
@@ -813,7 +843,7 @@ $("#arTemiz").onclick=()=>{$("#arQ").value="";$("#arAmb").value="";$("#arDur").v
 $("#arYeni").onclick=()=>arAc(null);
 $("#arXlsx").onclick=()=>{
   if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
-  excelAoa([["Plaka","Marka / Model","Tür","Arıza grubu","Arıza tanımı","Başlama","Bitiş","Gün","Durum","KM","Açıklama"],...arSatir().map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return[a.plaka||"?",[a.marka,a.model].filter(Boolean).join(" "),a.tur||"",r.ariza_grubu||"",r.ariza_tanimi||"",fmt(r.ariza_baslama_tarihi),fmt(r.ariza_bitis_tarihi),arGun(r),arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi),r.ariza_km??"",r.aciklama||""]})],"ARIZALAR","Arızalar");
+  excelAoa([["Plaka","Marka / Model","Tür","Arıza grubu","Arıza tanımı","Başlama","Bitiş","Gün","Durum","Açıklama"],...arSatir().map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return[a.plaka||"?",[a.marka,a.model].filter(Boolean).join(" "),a.tur||"",r.ariza_grubu||"",r.ariza_tanimi||"",fmt(r.ariza_baslama_tarihi),fmt(r.ariza_bitis_tarihi),arGun(r),arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi),r.aciklama||""]})],"ARIZALAR","Arızalar");
 };
 $("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
 $("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
@@ -862,7 +892,7 @@ function adAc(r){
     const v=$("#ad_ar").value;
     if(v==="DIS_KURUM"){$("#ad_is").value="DIŞ KURUM";syncKmReq();return}
     const a=D.find(k=>k.id===Number(v));
-    if(a&&(!adEd||!$("#ad_is").value.trim()))$("#ad_is").value=istEtiket(a.konum)||"";
+    if(a&&(!adEd||!$("#ad_is").value.trim()))$("#ad_is").value=aracKonum(a)||"";
     syncKmReq();
   };
   if(!r)syncIst(); else syncKmReq();
@@ -870,7 +900,7 @@ function adAc(r){
     const v=$("#ad_ar").value;
     if(v==="DIS_KURUM"){$("#ad_is").value="DIŞ KURUM";syncKmReq();return}
     const a=D.find(k=>k.id===Number(v));
-    if(a)$("#ad_is").value=istEtiket(a.konum)||"";
+    if(a)$("#ad_is").value=aracKonum(a)||"";
     syncKmReq();
   };
   $("#adModal").classList.add("open");
@@ -1188,7 +1218,7 @@ function buildKm112Data(){
       markaModel:[a.marka||r.marka,a.model||r.model].filter(Boolean).join(" "),
       modelYili:a.model_yili||r.modelYili||"",
       tur:a.tur||"",
-      konum:a.konum||""
+      konum:aracKonum(a)
     });
   }
   const dahilSet=new Set(dahil.map(x=>kmNormPlaka(x.plaka)));
@@ -1233,7 +1263,7 @@ function renderKmReports(){
   $("#kmListeMsg").textContent="";
   $("#kmListeTablo").innerHTML=liste.length
     ? `<table><thead><tr><th>#</th><th>Plaka</th><th style="text-align:right">Son Km</th><th>Marka / Model</th><th>Konum</th></tr></thead><tbody>`+
-      liste.map((x,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(x.plaka)}</b></td><td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${x.sonKm.toLocaleString("tr-TR")}</td><td>${esc(x.markaModel)}${x.modelYili?" ("+esc(x.modelYili)+")":""}</td><td>${esc(istEtiket(x.konum)||"—")}</td></tr>`).join("")+
+      liste.map((x,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(x.plaka)}</b></td><td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${x.sonKm.toLocaleString("tr-TR")}</td><td>${esc(x.markaModel)}${x.modelYili?" ("+esc(x.modelYili)+")":""}</td><td>${esc(x.konum||"—")}</td></tr>`).join("")+
       `</tbody></table>`
     : `<div class="empty">Bu filtrede araç yok ✓</div>`;
 }
@@ -1324,19 +1354,21 @@ const kdKapat=()=>$("#kdModal").classList.remove("open");
 function kdCiz(){
   const mod=$("input[name=kd_mod]:checked").value;
   const istOpts=konumOpts();
-  const aracOpts=arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(istEtiket(a.konum)||"Konum yok")}</option>`).join("");
+  const aracOpts=arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(aracKonum(a)||"Konum yok")}</option>`).join("");
   if(mod==="tek"){
     $("#kdAlan").innerHTML=`<label for="kd_a1">Araç Seç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <div class="note" id="kd_n1" style="margin-top:4px"></div>
-<label for="kd_yeni">Yeni Konum / İstasyon</label><input id="kd_yeni" list="dl_kd_ist" placeholder="İstasyon seçin veya yazın…" required><datalist id="dl_kd_ist">${istOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
-    $("#kd_a1").onchange=()=>{const a=D.find(x=>x.id===Number($("#kd_a1").value));$("#kd_n1").textContent=a?"Mevcut konum: "+(istEtiket(a.konum)||"—"):""};
+<label for="kd_yeni">Yeni Konum (İstasyon)</label><select id="kd_yeni" required></select>
+<label for="kd_ekip">Konum Ekip</label><select id="kd_ekip"></select>`;
+    konumEkipBagla($("#kd_yeni"),$("#kd_ekip"),"","");
+    $("#kd_a1").onchange=()=>{const a=D.find(x=>x.id===Number($("#kd_a1").value));$("#kd_n1").textContent=a?"Mevcut konum: "+(aracKonum(a)||"—"):""};
   }else{
     $("#kdAlan").innerHTML=`<label for="kd_a1">1. Araç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <label for="kd_a2">2. Araç</label><select id="kd_a2" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <div class="info-sum" id="kd_ozet" style="display:none;margin-top:10px"></div>`;
     const gunc=()=>{
       const a1=D.find(x=>x.id===Number($("#kd_a1").value)),a2=D.find(x=>x.id===Number($("#kd_a2").value)),bx=$("#kd_ozet");
-      if(a1&&a2&&a1.id!==a2.id){bx.style.display="block";bx.innerHTML=`<b>${esc(a1.plaka)}</b> → ${esc(istEtiket(a2.konum)||"—")}<br><b>${esc(a2.plaka)}</b> → ${esc(istEtiket(a1.konum)||"—")}`;}
+      if(a1&&a2&&a1.id!==a2.id){bx.style.display="block";bx.innerHTML=`<b>${esc(a1.plaka)}</b> → ${esc(aracKonum(a2)||"—")}<br><b>${esc(a2.plaka)}</b> → ${esc(aracKonum(a1)||"—")}`;}
       else bx.style.display="none";
     };
     $("#kd_a1").onchange=gunc;$("#kd_a2").onchange=gunc;
@@ -1350,13 +1382,13 @@ $("#kdForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const mod=$("input[name=kd_mod]:checked").value,b=$("#kdKaydet");
   if(mod==="tek"){
-    const id=Number($("#kd_a1").value),yeni=$("#kd_yeni").value.trim();
+    const id=Number($("#kd_a1").value),yeni=$("#kd_yeni").value.trim(),ekip=$("#kd_ekip").value.trim()||null;
     if(!id||!yeni){toast("Araç ve yeni konum seçiniz.");return}
     b.disabled=true;
-    const r=await db.from("gb_araclar").update({konum:yeni}).eq("id",id).select("id");
+    const r=await db.from("gb_araclar").update({konum:yeni,konum_ekip:ekip}).eq("id",id).select("id");
     b.disabled=false;
     if(r.error||!r.data||!r.data.length){toast("Güncellenemedi: "+(r.error?.message||"Yetkiniz olmayabilir."));return}
-    kdKapat();toast(`${arPl(id)} → ${yeni} konumuna alındı.`);yukle();
+    kdKapat();toast(`${arPl(id)} → ${yeni}${ekip&&sade(ekip)!==sade(yeni)?" - "+ekip:""} konumuna alındı.`);yukle();
   }else{
     const id1=Number($("#kd_a1").value),id2=Number($("#kd_a2").value);
     if(!id1||!id2||id1===id2){toast("İki farklı araç seçiniz.");return}
@@ -1364,8 +1396,8 @@ $("#kdForm").addEventListener("submit",async ev=>{
     if(!a1||!a2)return;
     b.disabled=true;
     const u=await Promise.all([
-      db.from("gb_araclar").update({konum:a2.konum||null}).eq("id",id1).select("id"),
-      db.from("gb_araclar").update({konum:a1.konum||null}).eq("id",id2).select("id")
+      db.from("gb_araclar").update({konum:a2.konum||null,konum_ekip:a2.konum_ekip||null}).eq("id",id1).select("id"),
+      db.from("gb_araclar").update({konum:a1.konum||null,konum_ekip:a1.konum_ekip||null}).eq("id",id2).select("id")
     ]);
     b.disabled=false;
     if(u.some(x=>x.error||!x.data||!x.data.length)){toast("Konumlar güncellenemedi.");return}
