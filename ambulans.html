@@ -375,7 +375,7 @@
       </div>
       <div class="chips" id="ambChips"></div>
       <div style="overflow:auto;max-height:70vh;margin-top:10px" id="ambTablo"></div>
-      <div class="note" style="margin-top:8px">Yeni araç ➕ ile eklenir; plaka, marka gibi temel bilgiler Genel Bilgiler sayfasından da düzenlenir. Konum, sigorta, kasko, muayene, EK-C ve bakım KM bilgileri burada ✏️ ile girilir. Kırmızı: süresi geçmiş, turuncu: 30 gün içinde bitecek.</div>
+      <div class="note" style="margin-top:8px">Yeni araç ➕ ile eklenir; plaka, marka gibi temel bilgiler Genel Bilgiler sayfasından da düzenlenir. Konum, konum ekip, sigorta, kasko, muayene, EK-C ve bakım KM bilgileri burada ✏️ ile girilir. Kırmızı: süresi geçmiş, turuncu: 30 gün içinde bitecek.</div>
     </section>
   </div>
   <div id="w_ariza" class="hide"><section class="panel-box">
@@ -529,13 +529,13 @@ const sade=s=>String(s??"").toLocaleLowerCase("tr-TR");
 const fmt=s=>s?String(s).split("-").reverse().join("."):"";
 const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 /* gb_araclar'a eklenen sütunlar (arac_ek_sutunlar.sql). Yeni sütun için buraya bir satır eklemek yeterli. */
-const EK=[{k:"konum",t:"Konum",type:"text"},{k:"sigorta_bitis",t:"Sigorta bitiş",type:"date"},{k:"kasko_bitis",t:"Kasko bitiş",type:"date"},{k:"muayene_bitis",t:"Muayene bitiş",type:"date"},{k:"ek_c_bitis",t:"EK-C bitiş",type:"date"},{k:"bakim_km",t:"Bakım KM",type:"number"}];
+const EK=[{k:"konum",t:"Konum",type:"text"},{k:"konum_ekip",t:"Konum Ekip",type:"text"},{k:"sigorta_bitis",t:"Sigorta bitiş",type:"date"},{k:"kasko_bitis",t:"Kasko bitiş",type:"date"},{k:"muayene_bitis",t:"Muayene bitiş",type:"date"},{k:"ek_c_bitis",t:"EK-C bitiş",type:"date"},{k:"bakim_km",t:"Bakım KM",type:"number"},{k:"gelecek_bakim_km",t:"Gelecek Bakım KM",type:"number"}];
 const SURE=EK.filter(x=>x.type==="date");
 const dsr=v=>{if(!v)return"";const t=bugun(),l=new Date(Date.parse(t)+30*864e5).toISOString().slice(0,10);return v<t?"ar":v<=l?"uy":""};
 let db,ambProfile=null,D=[],ed=null,yeniArac=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),4500)}
-const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(x.k==="konum"?istEtiket(r[x.k]):r[x.k]);
-const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(x.k==="konum"?istEtiket(r[x.k]):(r[x.k]??""));
+const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:(x.type==="number"&&r[x.k]!=null&&r[x.k]!==""?Number(r[x.k]).toLocaleString("tr-TR"):esc(r[x.k]));
+const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
 const kulSira=v=>{
   const u=String(v??"").trim().toLocaleUpperCase("tr-TR");
   if(u==="ASHİ"||u==="ASHI"||u.includes("ASHİ")||u==="112")return 0;
@@ -545,16 +545,16 @@ const kulSira=v=>{
 function rows(){
   const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,kn=$("#fKon").value,s=$("#fSure").value;
   return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!kn||r.konum===kn)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
-    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum].join(" ")).includes(q)))
+    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum,r.konum_ekip].join(" ")).includes(q)))
     .sort((a,b)=>kulSira(a.kullanim)-kulSira(b.kullanim)||String(a.kullanim??"").localeCompare(String(b.kullanim??""),"tr")||String(a.plaka??"").localeCompare(String(b.plaka??""),"tr"));
 }
 function draw(){
   [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"],["#fKon","konum","Konum"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
-    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option value="${esc(o)}">${esc(k==="konum"?istEtiket(o):o)}</option>`).join("");e.value=v});
+    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");e.value=v});
   const l=rows(),ar=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="ar")).length,uy=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="uy")).length;
   $("#ambStat").textContent=l.length+(l.length!==D.length?" / "+D.length:"")+" araç";
   $("#ambChips").innerHTML=`<span class="chip">Toplam ${D.length}</span><span class="chip dt-ar">Süresi geçen ${ar}</span><span class="chip dt-uy">30 gün içinde ${uy}</span>`;
-  $("#ambUyari").style.display=D.length&&(!("sigorta_bitis" in D[0])||!("ek_c_bitis" in D[0]))?"block":"none";
+  $("#ambUyari").style.display=D.length&&(!("sigorta_bitis" in D[0])||!("ek_c_bitis" in D[0])||!("konum_ekip" in D[0]))?"block":"none";
   $("#ambUyari").textContent="⚠️ Sigorta/kasko/muayene/EK-C/bakım KM sütunları bulunamadı: SQL güncellemesi Supabase'de çalıştırıldı mı?";
   $("#ambTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Marka / Model</th><th>Model yılı</th><th>Tür</th><th>Görev</th><th>Kullanım</th>${EK.map(x=>`<th>${x.t}</th>`).join("")}<th></th></tr></thead><tbody>${l.map(r=>`<tr><td><b>${esc(r.plaka)}</b></td><td>${esc([r.marka,r.model].filter(Boolean).join(" "))}</td><td>${esc(r.model_yili)}</td><td>${esc(r.tur)}</td><td>${esc(r.gorev)}</td><td>${esc(r.kullanim)}</td>${EK.map(x=>`<td>${cell(x,r)}</td>`).join("")}<td><button type="button" data-ed="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||`<tr><td colspan="${EK.length+7}" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>`}</tbody></table>`;
   dash();
@@ -638,13 +638,17 @@ $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
   const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;yeniArac=false;
   $("#ekTitle").textContent="✏️ "+r.plaka+(r.marka?" — "+[r.marka,r.model].filter(Boolean).join(" "):"");
-  $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.k==="konum"?' list="dl_konum"':""}${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("")+`<datalist id="dl_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","DIŞ KURUM","UMKE",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.k==="konum"?' list="dl_konum"':x.k==="konum_ekip"?' list="dl_konum_ekip"':""}${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("")+`<datalist id="dl_konum">${kAdOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist><datalist id="dl_konum_ekip">${kEkOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
   $("#ekModal").classList.add("open");
 });
 $("#btnAracEkle").onclick=()=>{
   yeniArac=true;ed=null;$("#ekTitle").textContent="➕ Yeni ambulans / araç";
-  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim","konum"];
-  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${(k==="konum"?konumOpts():[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"))).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
+  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim","konum","konum_ekip"];
+  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","DIŞ KURUM","UMKE",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${(k==="konum"?kAdOpts:k==="konum_ekip"?kEkOpts:[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"))).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
   $("#ekModal").classList.add("open");
 };
 const kapat=()=>$("#ekModal").classList.remove("open");
