@@ -9,6 +9,7 @@
     asos:['asos.html','📊 ASOS','ASOS'],
     ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
     kalite:['kalite.html','✅ Kalite','Kalite'],
+    personel:['personel.html','👥 Personel','Personel'],
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
@@ -20,6 +21,7 @@
     asos:p=>p.rol==='admin',
     ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
     kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
+    personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
     skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ')
   };
   const ALT='Çanakkale İASB © 2026 • Agonya V2.6';
