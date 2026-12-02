@@ -372,7 +372,7 @@
       <div id="nbDrop" class="kal-drop">
         <strong>Personel Nöbet Listesi Excel dosyasını buraya bırak ya da tıkla</strong>
         <span>.xls / .xlsx dosyası – İstasyon bazında mesai harici nöbetçiler okunur. Kişisel veriler internete gönderilmez.</span>
-        <span><b>Kontrol kuralı:</b> Mesai harici personellerde <b>1 Ekip Sorumlusu</b>, <b>1 Yardımcı Sağlık Personeli</b> ve <b>1 Sürücü</b> olmalıdır (eksik veya fazla ise uyarı verir). <b>Gökçeada 2 Nolu, Merkez 6 Nolu ve ÖAS</b> hesaba dahil edilmez.</span>
+        <span><b>Kontrol kuralı:</b> Mesai harici personellerde <b>1 Ekip Sorumlusu</b>, <b>1 Yardımcı Sağlık Personeli</b> ve <b>1 Sürücü</b> olmalıdır (çakışmadan 24 saati tamamlayan 12+12 gibi parçalı nöbetler tek görev sayılır; eksik, çakışan veya fazla ise uyarı verir). <b>Gökçeada 2 Nolu, Merkez 6 Nolu, ÖAS, SKKM ve SAKOM</b> hesaba dahil edilmez.</span>
         <input id="nbFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
       <div id="nbWarn" class="kal-warn"></div>
@@ -397,9 +397,7 @@
 
         <div class="bar">
           <input id="nbQ" type="search" placeholder="İstasyon, personel, görev veya uyarı ara…" style="min-width:250px" autocomplete="off">
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;user-select:none">
-            <input type="checkbox" id="nbHaricSkkm"> SKKM / SAKOM gizle
-          </label>
+
           <button type="button" class="okbtn" id="btnNbCopy" style="margin-left:auto">Kopyala</button>
           <button type="button" id="btnNbXlsx">📗 Excel'e aktar</button>
           <span class="note" id="nbMsg"></span>
@@ -456,18 +454,45 @@ function cellText(c) {
 }
 
 const isMesai = m => tr(m) === "MESAİ" || tr(m) === "MESAI";
-const isSkkmSakom = ist => {
-  const u = tr(ist);
-  return u.includes("KOMUTA KONTROL") || u === "SKKM" || u === "SAKOM";
-};
 const isHaricIstasyon = ist => {
   const u = tr(ist);
   return u.includes("GÖKÇEADA 2 NOLU") || u.includes("GOKCEADA 2 NOLU") ||
     u.includes("MERKEZ 6 NOLU") || u.includes("HELİKOPTER") || u.includes("HELIKOPTER") ||
+    u.includes("KOMUTA KONTROL") || u === "SKKM" || u === "SAKOM" ||
     u.includes("ÖAS") || u.includes("OAS") || u.includes("ÖZEL") || u.includes("OZEL") ||
     u.startsWith("AMB-") || u.startsWith("BEL-") || u.startsWith("HAST-") || u.startsWith("İŞL-") || u.startsWith("ISL-");
 };
 let nbHaricList = [];
+
+function parseDtMs(s) {
+  const m = String(s ?? "").trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return null;
+  return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+}
+
+/* Aynı görevdeki personellerin saat aralıkları çakışmadan 24 saati (1440 dk) tamamlıyorsa (ör. 12+12 saat) 1 tam nöbet sayılır */
+function rolDurumu(list) {
+  const n = list.length;
+  if (n === 0) return { ok: false, durum: "yok", n: 0, parcali: false };
+  if (n === 1) return { ok: true, durum: "ok", n: 1, parcali: false };
+  const araliklar = list.map(p => ({ s: parseDtMs(p.baslangic), e: parseDtMs(p.bitis) }));
+  if (araliklar.some(a => a.s === null || a.e === null || a.e <= a.s)) {
+    return { ok: false, durum: "fazla", n, parcali: false };
+  }
+  araliklar.sort((a, b) => a.s - b.s || a.e - b.e);
+  let toplamDk = 0;
+  for (let i = 0; i < araliklar.length; i++) {
+    if (i > 0 && araliklar[i].s < araliklar[i - 1].e) {
+      return { ok: false, durum: "cakisan", n, parcali: false };
+    }
+    toplamDk += (araliklar[i].e - araliklar[i].s) / 60000;
+  }
+  const kesintisiz = araliklar.every((a, i) => i === 0 || a.s === araliklar[i - 1].e);
+  if (kesintisiz && Math.abs(toplamDk - 1440) <= 5) {
+    return { ok: true, durum: "ok", n, parcali: true };
+  }
+  return { ok: false, durum: "fazla", n, parcali: false };
+}
 
 function gorevTipi(g) {
   const u = tr(g);
@@ -489,33 +514,36 @@ function analizEt() {
     if (isHaricIstasyon(istasyon)) { nbHaricList.push(istasyon); continue; }
     const nobetciler = list.filter(x => !isMesai(x.mesai));
     const mesailer = list.filter(x => isMesai(x.mesai));
-    let es = 0, ysp = 0, sur = 0;
+    const esList = [], yspList = [], surList = [];
     const digerMap = new Map();
     for (const p of nobetciler) {
       const tip = gorevTipi(p.gorev);
-      if (tip === "es") es++;
-      else if (tip === "ysp") ysp++;
-      else if (tip === "sur") sur++;
+      if (tip === "es") esList.push(p);
+      else if (tip === "ysp") yspList.push(p);
+      else if (tip === "sur") surList.push(p);
       else digerMap.set(p.gorev || "(boş)", (digerMap.get(p.gorev || "(boş)") || 0) + 1);
     }
+    const esR = rolDurumu(esList), yspR = rolDurumu(yspList), surR = rolDurumu(surList);
     const uyarilar = [];
-    if (es === 0) uyarilar.push("Ekip Sorumlusu yok (0)");
-    else if (es > 1) uyarilar.push("Ekip Sorumlusu fazla (" + es + ")");
-
-    if (ysp === 0) uyarilar.push("Yardımcı Sağlık Personeli yok (0)");
-    else if (ysp > 1) uyarilar.push("Yardımcı Sağlık Personeli fazla (" + ysp + ")");
-
-    if (sur === 0) uyarilar.push("Sürücü yok (0)");
-    else if (sur > 1) uyarilar.push("Sürücü fazla (" + sur + ")");
+    const rolEkle = (ad, r) => {
+      if (r.ok) return;
+      if (r.durum === "yok") uyarilar.push(ad + " yok (0)");
+      else if (r.durum === "cakisan") uyarilar.push(ad + " çakışan/fazla (" + r.n + ")");
+      else uyarilar.push(ad + " fazla (" + r.n + ")");
+    };
+    rolEkle("Ekip Sorumlusu", esR);
+    rolEkle("Yardımcı Sağlık Personeli", yspR);
+    rolEkle("Sürücü", surR);
 
     for (const [ad, n] of digerMap.entries()) {
       uyarilar.push("Farklı görev: " + ad + " (" + n + ")");
     }
     const uygun = uyarilar.length === 0;
+    const parcaliNot = [esR.parcali ? "ES" : "", yspR.parcali ? "YSP" : "", surR.parcali ? "Sürücü" : ""].filter(Boolean);
     out.push({
       istasyon,
-      skkm: isSkkmSakom(istasyon),
-      es, ysp, sur,
+      es: esR.n, ysp: yspR.n, sur: surR.n,
+      esR, yspR, surR,
       digerSayi: [...digerMap.values()].reduce((a, b) => a + b, 0),
       nobetSayi: nobetciler.length,
       mesaiSayi: mesailer.length,
@@ -524,7 +552,9 @@ function analizEt() {
       uyarilar,
       uygun,
       durum: uygun ? "UYGUN" : "UYARI",
-      uyariMetin: uygun ? "Eksiksiz (1 ES · 1 YSP · 1 Sürücü)" : uyarilar.join(" · ")
+      uyariMetin: uygun
+        ? (parcaliNot.length ? "Eksiksiz (24 saate tamamlanan: " + parcaliNot.join(", ") + ")" : "Eksiksiz (1 ES · 1 YSP · 1 Sürücü)")
+        : uyarilar.join(" · ")
     });
   }
   nbStations = out;
@@ -630,10 +660,11 @@ async function handleNbFile(file) {
   }
 }
 
-function cntHtml(n) {
-  if (n === 0) return '<span class="nb-cnt-0">0</span>';
-  if (n === 1) return '<span class="nb-cnt-1">1</span>';
-  return '<span class="nb-cnt-hi">' + n + '</span>';
+function cntHtml(r) {
+  if (r.n === 0) return '<span class="nb-cnt-0">0</span>';
+  if (r.ok && r.parcali) return '<span class="nb-cnt-1" title="Saatler çakışmadan 24 saati tamamlıyor">' + r.n + ' (24s)</span>';
+  if (r.ok) return '<span class="nb-cnt-1">1</span>';
+  return '<span class="nb-cnt-hi">' + r.n + '</span>';
 }
 
 function renderNb() {
@@ -642,8 +673,7 @@ function renderNb() {
   $("#nbTarihBilgi").textContent = nbRaporTarihi ? "· " + nbRaporTarihi : "";
   $("#nbMsg").textContent = "";
 
-  const haricSkkm = $("#nbHaricSkkm").checked;
-  const baseSt = haricSkkm ? nbStations.filter(s => !s.skkm) : nbStations;
+  const baseSt = nbStations;
   const nUyari = baseSt.filter(s => !s.uygun).length;
   const nUygun = baseSt.filter(s => s.uygun).length;
   const nNobet = baseSt.reduce((a, s) => a + s.nobetSayi, 0);
@@ -706,9 +736,9 @@ function renderNb() {
       '<td class="rn">' + (i + 1) + '</td>' +
       '<td><b>' + esc(s.istasyon) + '</b></td>' +
       '<td><span class="' + (s.uygun ? "nb-ok" : "nb-bad") + '">' + esc(s.durum) + '</span></td>' +
-      '<td style="text-align:center">' + cntHtml(s.es) + '</td>' +
-      '<td style="text-align:center">' + cntHtml(s.ysp) + '</td>' +
-      '<td style="text-align:center">' + cntHtml(s.sur) + '</td>' +
+      '<td style="text-align:center">' + cntHtml(s.esR) + '</td>' +
+      '<td style="text-align:center">' + cntHtml(s.yspR) + '</td>' +
+      '<td style="text-align:center">' + cntHtml(s.surR) + '</td>' +
       '<td style="text-align:center">' + (s.mesaiSayi ? s.mesaiSayi : '<span class="note">·</span>') + '</td>' +
       '<td class="wrap-cell">' + (s.uygun ? '<span class="note">Eksiksiz ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
       '<td class="nb-pers-list">' + s.nobetciler.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev) + '<span class="nb-mesai-tag">' + esc(p.mesai) + '</span></span>').join("") + '</td>' +
@@ -790,7 +820,6 @@ $("#nbSubTabs").addEventListener("click", ev => {
   nbView = b.dataset.st; renderNb();
 });
 $("#nbQ").addEventListener("input", renderNb);
-$("#nbHaricSkkm").addEventListener("change", renderNb);
 $("#btnNbCopy").onclick = () => { if (nbLastAoa.length > 1) kopyalaAoa(nbLastAoa, $("#nbMsg")); };
 $("#btnNbXlsx").onclick = () => {
   if (nbLastAoa.length <= 1) { alert("Aktarılacak veri yok."); return; }
