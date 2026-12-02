@@ -637,13 +637,13 @@ $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
   const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;yeniArac=false;
   $("#ekTitle").textContent="✏️ "+r.plaka+(r.marka?" — "+[r.marka,r.model].filter(Boolean).join(" "):"");
-  $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("");
+  $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.k==="konum"?' list="dl_konum"':""}${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("")+`<datalist id="dl_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
   $("#ekModal").classList.add("open");
 });
 $("#btnAracEkle").onclick=()=>{
   yeniArac=true;ed=null;$("#ekTitle").textContent="➕ Yeni ambulans / araç";
-  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim"];
-  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr")).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
+  const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim","konum"];
+  $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${(k==="konum"?konumOpts():[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"))).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
   $("#ekModal").classList.add("open");
 };
 const kapat=()=>$("#ekModal").classList.remove("open");
@@ -675,6 +675,7 @@ function dash(){
 }
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
 const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
+const konumOpts=()=>[...new Set([TEK,...IST.map(i=>i.istasyon),...IST.filter(i=>sade(i.kod).includes("teknik")).map(i=>i.kod),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
 let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
@@ -716,7 +717,7 @@ function arAc(r){
 <label for="a_bt">Bitiş tarihi (boş = devam ediyor)</label><input id="a_bt" type="date" value="${esc(x.ariza_bitis_tarihi??"")}">
 <label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
 <label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
-<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select></div>
+<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><input id="a_tk" type="text" list="dl_ar_konum" value="${esc(TEK)}"><datalist id="dl_ar_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
 <div style="margin-top:12px">Durum: <span id="a_du"></span></div>`;
   if(!r&&pl)$("#a_ar").value=pl;
   const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(A.konum||"—"):"";
@@ -728,12 +729,13 @@ function arAc(r){
 }
 const arKapat=()=>$("#arModal").classList.remove("open");
 /* Araç değişimi (Access ile aynı): yeni arızada arızalı araç TEKNİK BİRİM'e, yedek araç arızalının konumuna; kapatmada tersi. */
-async function arDegisim(a,y,yeni){
+async function arDegisim(a,y,yeni,hedef){
   const A=D.find(x=>x.id===a),Y=D.find(x=>x.id===y);if(!A||!Y)return "Kaydedildi; araç bulunamadı.";
-  const ka=yeni?TEK:Y.konum,ky=yeni?A.konum:TEK;
+  const tk=(hedef||"").trim()||TEK;
+  const ka=yeni?tk:Y.konum,ky=yeni?A.konum:tk;
   const u=await Promise.all([db.from("gb_araclar").update({konum:ka}).eq("id",a).select("id"),db.from("gb_araclar").update({konum:ky}).eq("id",y).select("id")]);
   if(u.some(x=>x.error||!x.data||!x.data.length))return "Arıza kaydedildi ancak araç konumları güncellenemedi (yetki: arizalar_kurulum.sql BÖLÜM 3).";
-  return yeni?`Kaydedildi. ${A.plaka} → ${TEK}; ${Y.plaka} → ${ky||"—"} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${ka||"—"}; ${Y.plaka} → ${TEK}.`;
+  return yeni?`Kaydedildi. ${A.plaka} → ${tk}; ${Y.plaka} → ${ky||"—"} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${ka||"—"}; ${Y.plaka} → ${tk}.`;
 }
 $("#arForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
@@ -748,7 +750,7 @@ $("#arForm").addEventListener("submit",async ev=>{
   const r=await(arEd?db.from("amb_ariza").update(rec).eq("id",arEd.id).select("id"):db.from("amb_ariza").insert(rec).select("id"));
   if(r.error&&/column/i.test(r.error.message||"")){b.disabled=false;toast("Sütunlar eksik: arizalar_kurulum.sql BÖLÜM 1 çalıştırılmalı.");return}
   if(r.error||!r.data||!r.data.length){b.disabled=false;toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
-  const m=dg?await arDegisim(id,ya,!arEd):"Kaydedildi.";
+  const m=dg?await arDegisim(id,ya,!arEd,$("#a_tk")?.value):"Kaydedildi.";
   b.disabled=false;arKapat();toast(m);await Promise.all([arYukle(),yukle()]);arCiz();
 });
 $("#arSil").onclick=async()=>{
@@ -1230,7 +1232,7 @@ window.addEventListener("pagehide",()=>{try{resetKmData(true)}catch(e){}});
 const kdKapat=()=>$("#kdModal").classList.remove("open");
 function kdCiz(){
   const mod=$("input[name=kd_mod]:checked").value;
-  const istOpts=[...new Set(IST.map(i=>i.istasyon).filter(Boolean).concat(D.map(a=>a.konum).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,"tr"));
+  const istOpts=konumOpts();
   const aracOpts=arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(a.konum||"Konum yok")}</option>`).join("");
   if(mod==="tek"){
     $("#kdAlan").innerHTML=`<label for="kd_a1">Araç Seç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
