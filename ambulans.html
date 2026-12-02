@@ -538,10 +538,35 @@ const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])
 const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
 const kulSira=v=>{
   const u=String(v??"").trim().toLocaleUpperCase("tr-TR");
-  if(u==="ASHİ"||u==="ASHI"||u.includes("ASHİ")||u==="112")return 0;
-  if(u==="UMKE"||u.includes("UMKE"))return 1;
-  return 2;
+  if(u==="112"||u==="ASHİ"||u==="ASHI"||u.includes("ASHİ"))return 0;
+  if(u==="ÖAS"||u==="OAS"||u.includes("ÖAS")||u.includes("ÖZEL"))return 1;
+  if(u==="UMKE"||u.includes("UMKE"))return 2;
+  if(u.includes("DIŞ KURUM")||u.includes("DIS KURUM")||u.includes("KURUM DIŞI")||u.includes("KURUM DISI"))return 3;
+  return 4;
 };
+const kurumGrup=kr=>{
+  const u=String(kr??"").trim().toLocaleUpperCase("tr-TR");
+  if(u==="112"||u==="ASHİ"||u==="ASHI")return 0;
+  if(u==="ÖAS"||u==="OAS")return 1;
+  if(u==="UMKE")return 2;
+  if(u.includes("DIŞ KURUM")||u.includes("DIS KURUM")||u.includes("KURUM DIŞI")||u.includes("KURUM DISI"))return 3;
+  return -1;
+};
+const konumGrupNo=v=>{
+  const t=String(v??"").trim(),u=t.toLocaleUpperCase("tr-TR");
+  if(!u)return 9;
+  const hit=IST.find(i=>{
+    const ist=String(i.istasyon??"").trim().toLocaleUpperCase("tr-TR");
+    const kod=String(i.kod??"").trim().toLocaleUpperCase("tr-TR");
+    return u===ist||u===kod||(ist&&kod&&u===ist+" - "+kod);
+  });
+  if(hit){const g=kurumGrup(hit.kurum);if(g>=0)return g;}
+  if(u.includes("DIŞ KURUM")||u.includes("DIS KURUM")||u.includes("KURUM DIŞI")||u.includes("KURUM DISI"))return 3;
+  if(u==="UMKE"||(u.includes("UMKE")&&!u.includes("ASHİ")&&!u.includes("ASHI")))return 2;
+  if(u.includes("ÖAS")||u.includes("OAS")||u.includes("ÖZEL")||u.includes("OZEL")||u.startsWith("AMB-")||u.startsWith("BEL-")||u.startsWith("HAST-")||u.startsWith("İŞL-")||u.startsWith("ISL-"))return 1;
+  return 0;
+};
+const konumCmp=(a,b)=>konumGrupNo(a)-konumGrupNo(b)||String(a??"").localeCompare(String(b??""),"tr",{numeric:true});
 function rows(){
   const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,kn=$("#fKon").value,s=$("#fSure").value;
   return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!kn||r.konum===kn)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
@@ -550,7 +575,8 @@ function rows(){
 }
 function draw(){
   [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"],["#fKon","konum","Konum"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
-    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");e.value=v});
+    const cmpFn=k==="konum"?konumCmp:k==="kullanim"?(a,b)=>kulSira(a)-kulSira(b)||a.localeCompare(b,"tr"):(a,b)=>a.localeCompare(b,"tr");
+    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort(cmpFn).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");e.value=v});
   const l=rows(),ar=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="ar")).length,uy=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="uy")).length;
   $("#ambStat").textContent=l.length+(l.length!==D.length?" / "+D.length:"")+" araç";
   $("#ambChips").innerHTML=`<span class="chip">Toplam ${D.length}</span><span class="chip dt-ar">Süresi geçen ${ar}</span><span class="chip dt-uy">30 gün içinde ${uy}</span>`;
@@ -638,16 +664,16 @@ $("#ambTablo").addEventListener("click",ev=>{
   const b=ev.target.closest("button[data-ed]");if(!b)return;
   const r=D.find(x=>String(x.id)===b.dataset.ed);if(!r)return;ed=r;yeniArac=false;
   $("#ekTitle").textContent="✏️ "+r.plaka+(r.marka?" — "+[r.marka,r.model].filter(Boolean).join(" "):"");
-  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
-  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","DIŞ KURUM","UMKE",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort(konumCmp);
+  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","UMKE","DIŞ KURUM",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort(konumCmp);
   $("#ekAlan").innerHTML=EK.map(x=>`<label for="e_${x.k}">${x.t}</label><input id="e_${x.k}" type="${x.type}"${x.k==="konum"?' list="dl_konum"':x.k==="konum_ekip"?' list="dl_konum_ekip"':""}${x.type==="number"?' step="1" min="0"':""} value="${esc(r[x.k]??"")}">`).join("")+`<datalist id="dl_konum">${kAdOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist><datalist id="dl_konum_ekip">${kEkOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
   $("#ekModal").classList.add("open");
 });
 $("#btnAracEkle").onclick=()=>{
   yeniArac=true;ed=null;$("#ekTitle").textContent="➕ Yeni ambulans / araç";
   const T=[["plaka","Plaka","text",1],["model_yili","Model yılı","number"],["marka","Marka","text"],["model","Model","text"],["gorev","Görev","text"],["tur","Tür","text"],["kullanim","Kullanım","text"],["aciklama","Açıklama","text"],...EK.map(x=>[x.k,x.t,x.type])],DL=["marka","model","gorev","tur","kullanim","konum","konum_ekip"];
-  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
-  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","DIŞ KURUM","UMKE",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  const kAdOpts=[...new Set([...IST.map(i=>i.istasyon),...D.map(a=>a.konum)].filter(Boolean))].sort(konumCmp);
+  const kEkOpts=[...new Set(["TEKNİK BİRİM","MESAİ","MOTOLANS","UMKE","DIŞ KURUM",...IST.map(i=>i.kod),...D.map(a=>a.konum_ekip)].filter(Boolean))].sort(konumCmp);
   $("#ekAlan").innerHTML=T.map(([k,t,ty,rq])=>`<label for="e_${k}">${t}</label><input id="e_${k}" type="${ty}"${rq?" required":""}${DL.includes(k)?` list="dl_${k}"`:""}${ty==="number"?' step="1" min="0"':""}>`).join("")+DL.map(k=>`<datalist id="dl_${k}">${(k==="konum"?kAdOpts:k==="konum_ekip"?kEkOpts:[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"))).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`).join("");
   $("#ekModal").classList.add("open");
 };
@@ -692,7 +718,7 @@ const istEtiket=v=>{
   if(byIst.length>1){const k=[...new Set(byIst.map(i=>i.kod).filter(Boolean))];return k.length?byIst[0].istasyon+" - "+k.join(", "):t;}
   return t;
 };
-const konumOpts=()=>[...new Set([istEtiket(TEK),...IST.map(i=>i.istasyon?(i.kod?i.istasyon+" - "+i.kod:i.istasyon):i.kod),...D.map(a=>istEtiket(a.konum))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+const konumOpts=()=>[...new Set([istEtiket(TEK),...IST.map(i=>i.istasyon?(i.kod?i.istasyon+" - "+i.kod:i.istasyon):i.kod),...D.map(a=>istEtiket(a.konum))].filter(Boolean))].sort(konumCmp);
 let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
@@ -902,8 +928,14 @@ let IST=[],OK=[],okHazir=false,okLim=300,okEd=null;
 const simdiSaat=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const istBul=id=>IST.find(x=>x.id===id)||null;
 async function istYukle(){
-  const{data,error}=await db.from("gb_istasyonlar").select("id,kod,istasyon,aktif").order("kod").limit(2000);
-  if(!error)IST=(data||[]).filter(x=>x.kod);
+  const{data,error}=await db.from("gb_istasyonlar").select("id,kod,istasyon,kurum,tur,aktif").order("kod").limit(2000);
+  if(!error){
+    IST=(data||[]).filter(x=>x.kod);
+    IST.sort((a,b)=>{
+      const ga=kurumGrup(a.kurum),gb=kurumGrup(b.kurum);
+      return (ga<0?9:ga)-(gb<0?9:gb)||String(a.istasyon??"").localeCompare(String(b.istasyon??""),"tr",{numeric:true})||String(a.kod??"").localeCompare(String(b.kod??""),"tr",{numeric:true});
+    });
+  }
   draw();if(arHazir)arCiz();if(adHazir)adCiz();if(okHazir)okCiz();if(kmRawRows.length)renderKmReports();
 }
 async function okYukle(){
