@@ -1250,7 +1250,7 @@ function xlsxStilUygula(ws, aoa, merges) {
     const isHdr = (!isBanner && (R === 0 || (ikiSatirHdr && R === 1) || sonrakiHdr));
     sonrakiHdr = isBanner;
     const isOrt = !isHdr && ilk.startsWith("VAKA BAŞI");
-    const isGun = !isHdr && ilk.startsWith("GÜNLÜK ORTALAMA");
+    const isGun = !isHdr && (ilk.startsWith("GÜNLÜK ORTALAMA") || ilk.startsWith("İSTASYON BAŞI"));
     const isSum = !isHdr && !isOrt && !isGun && (ilk === "TOPLAM" || ilk.includes("TOPLAM") || ilk.startsWith("12 TEMEL FORM"));
     rowsMeta.push({ hpt: isHdr ? 26 : isBanner ? 22 : (isSum || isOrt || isGun) ? 20 : 18 });
     for (let C = 0; C < maxC; C++) {
@@ -1663,23 +1663,24 @@ const SURE_GRUPLAR = [
 const sureSaniye = v => { const m = String(v ?? "").match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) : null; };
 const sureGun = v => { const m = String(v ?? "").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/); return m ? Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000) : null; };
 const gunMetin = g => { const d = new Date(g * 86400000), pd = n => String(n).padStart(2, "0"); return pd(d.getUTCDate()) + "." + pd(d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); };
-/* Vakaya Çıkış (BU/BV) → Hastaneden Ayrılış (CE/CF) arası saniye; tarih varsa gece yarısını aşan vakalar doğru hesaplanır */
+/* Vakaya Çıkış Saati (BV) → Hastaneden Ayrılış Saati (CF) arası saat farkı (Excel MOD(CF-BV;1) mantığı: 24 saat içi) */
 function sureGecen(r) {
   const t0 = sureSaniye(r[X.BV]), t1 = sureSaniye(r[X.CF]);
   if (t0 === null || t1 === null) return null;
+  let d = (t1 - t0) % 86400;
+  if (d < 0) d += 86400;
+  let as24 = false;
   let g0 = X.BU ? sureGun(r[X.BU]) : null; if (g0 === null) g0 = sureGun(r[X.BV]);
   let g1 = X.CE ? sureGun(r[X.CE]) : null; if (g1 === null) g1 = sureGun(r[X.CF]);
-  let d;
-  if (g0 !== null && g1 !== null) d = (g1 - g0) * 86400 + t1 - t0;
-  else { d = t1 - t0; if (d < 0) d += 86400; }
-  return d >= 0 ? d : null;
+  if (g0 !== null && g1 !== null && ((g1 - g0) * 86400 + t1 - t0) >= 86400) as24 = true;
+  return { sn: d, as24 };
 }
 const sureSayi = v => { const t = String(v ?? "").trim(); if (t === "") return null; const n = Number(t.replace(",", ".")); return isFinite(n) ? n : null; };
 
 function buildSurePivot() {
   const liste = new Map();
   VERI.ekipler.forEach((e, i) => liste.set(tr(String(e[0]).trim()), { tur: veriBuyuk(e[1]), kurum: veriBuyuk(e[2]), sira: i }));
-  const gr = new Map(); let belirsiz = 0;
+  const gr = new Map(); let belirsiz = 0, as24Count = 0;
   let minGun = null, maxGun = null;
   const bos = () => ({ vk: 0, vr: 0, hk: 0, hr: 0, uk: 0, ur: 0, mk: 0, mr: 0, sk: 0, sr: 0, gk: 0, gr: 0, ht: 0, kmk: 0, kmr: 0 });
   for (const r of statRecords) {
@@ -1710,7 +1711,7 @@ function buildSurePivot() {
     a["v" + s]++;
     const snc = String(r[X.AT] ?? "").trim();
     const hast = SURE_HASTANE_SONUC.some(x => eq(x, snc));
-    if (hast) { a["h" + s]++; const gc = sureGecen(r); if (gc !== null) a["g" + s] += gc / 60; }
+    if (hast) { a["h" + s]++; const gc = sureGecen(r); if (gc !== null) { a["g" + s] += gc.sn / 60; if (gc.as24) as24Count++; } }
     const u = sureSayi(r[X.CL]), m = sureSayi(r[X.CM]), me = sureSayi(r[X.CO]);
     if (u !== null) a["u" + s] += u / 60;
     if (m !== null) a["m" + s] += m / 60;
@@ -1749,6 +1750,8 @@ function buildSurePivot() {
     bol(t.ht, htTop),
     bol(t.kmk, t.vk), bol(t.kmr, t.vr), bol(t.kmk + t.kmr, vt)
   ]);
+  const istSayisi = arr.length || 1;
+  const gunIst = gunSayisi * istSayisi;
   const gunluk = ["GÜNLÜK ORTALAMA", gunSayisi + " gün"].concat([
     bol(t.vk, gunSayisi), bol(t.vr, gunSayisi), bol(vt, gunSayisi),
     bol(t.hk, gunSayisi), bol(t.hr, gunSayisi), bol(htTop, gunSayisi),
@@ -1759,6 +1762,16 @@ function buildSurePivot() {
     bol(t.ht, gunSayisi),
     bol(t.kmk, gunSayisi), bol(t.kmr, gunSayisi), bol(t.kmk + t.kmr, gunSayisi)
   ]);
+  const istasyonGunluk = ["İSTASYON BAŞI GÜNLÜK ORT.", gunSayisi + " gün · " + istSayisi + " ist."].concat([
+    bol(t.vk, gunIst), bol(t.vr, gunIst), bol(vt, gunIst),
+    bol(t.hk, gunIst), bol(t.hr, gunIst), bol(htTop, gunIst),
+    bol(t.uk, gunIst), bol(t.ur, gunIst), bol(t.uk + t.ur, gunIst),
+    bol(t.mk, gunIst), bol(t.mr, gunIst), bol(t.mk + t.mr, gunIst),
+    bol(t.sk, gunIst), bol(t.sr, gunIst), bol(t.sk + t.sr, gunIst),
+    bol(t.gk, gunIst), bol(t.gr, gunIst), bol(t.gk + t.gr, gunIst),
+    bol(t.ht, gunIst),
+    bol(t.kmk, gunIst), bol(t.kmr, gunIst), bol(t.kmk + t.kmr, gunIst)
+  ]);
   const r1h = ["İstasyon", "Ekip"], r2h = ["", ""], merges = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }, { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }];
   let c0 = 2;
   SURE_GRUPLAR.forEach(gp => {
@@ -1768,15 +1781,15 @@ function buildSurePivot() {
     c0 += gp.alt.length;
   });
   return {
-    satirlar, toplam, vakaBasi, gunluk, gunSayisi, ilkTarih, sonTarih,
-    aoa: [r1h, r2h, toplam, vakaBasi, gunluk].concat(satirlar),
-    merges, belirsiz, nEkip: arr.length
+    satirlar, toplam, vakaBasi, gunluk, istasyonGunluk, gunSayisi, ilkTarih, sonTarih,
+    aoa: [r1h, r2h, toplam, vakaBasi, gunluk, istasyonGunluk].concat(satirlar),
+    merges, belirsiz, as24Count, nEkip: arr.length
   };
 }
 
 function renderSureRapor(def, body, hazir, ts) {
   const beklenenLen = 2 + SURE_GRUPLAR.reduce((t, g) => t + g.alt.length, 0);
-  if (hazir && ((hazir.toplam || []).length !== beklenenLen || !hazir.vakaBasi || !hazir.gunluk)) { body.innerHTML = veriYokNot; return; }   /* eski sürümden kalan kayıtlı tablo */
+  if (hazir && ((hazir.toplam || []).length !== beklenenLen || !hazir.vakaBasi || !hazir.gunluk || !hazir.istasyonGunluk)) { body.innerHTML = veriYokNot; return; }   /* eski sürümden kalan kayıtlı tablo */
   const pv = hazir || buildSurePivot();
   $("#statStats").textContent = (pv.toplam[4] || 0).toLocaleString("tr-TR") + " vaka · " + pv.nEkip + " ekip" + (pv.gunSayisi ? " · " + pv.gunSayisi + " gün" : "");
   const f = (v, i, tip) => {
@@ -1795,12 +1808,16 @@ function renderSureRapor(def, body, hazir, ts) {
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">ASHİ ekipleri (<b>' + SURE_TUR.join(" + ") + '</b>; özeller, deniz ve hava hariç)' + tarihNot + '.<br>' +
     '• <b>ASHİ TOPLAM:</b> Tüm ekiplerin Kentsel, Kırsal ve Toplam değerleri (süreler dk = sn ÷ 60; km = Dönüş km − Çıkış km).<br>' +
     '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
-    '• <b>GÜNLÜK ORTALAMA:</b> Toplam değerler listedeki ilk ve son tarih arasındaki <b>' + pv.gunSayisi + ' güne</b> bölünür.' +
+    '• <b>GÜNLÜK ORTALAMA:</b> Toplam değerler listedeki ilk ve son tarih arasındaki <b>' + pv.gunSayisi + ' güne</b> bölünür.<br>' +
+    '• <b>İSTASYON BAŞI GÜNLÜK ORT.:</b> Günlük ortalama, aktif <b>' + pv.nEkip + ' istasyona</b> bölünür (Toplam ÷ ' + pv.gunSayisi + ' gün ÷ ' + pv.nEkip + ' istasyon).<br>' +
+    '• <b>Hastaneye Giden Meşguliyet:</b> Hastaneden Ayrılış Saati − Vakaya Çıkış Saati farkı 24 saat (MOD) mantığıyla hesaplanır.' +
+    (pv.as24Count ? ' <b style="color:#c9490f">(⚠️ 24 saati aşan ' + pv.as24Count + ' kayıt MOD mantığıyla 24 saat içine indirgendi.)</b>' : "") +
     (pv.belirsiz ? '<br><b>' + pv.belirsiz + '</b> kaydın Kentsel/Kırsal bilgisi boş veya farklı olduğu için hastane teslim süresi dışındaki hesaplara katılmadı.' : "") + "</div>" +
     '<div class="tw"><table><thead><tr>' + th1 + "</tr><tr>" + th2 + "</tr></thead><tbody>" +
     sat(pv.toplam, "background:#dce8ff;font-weight:700", "top") +
     sat(pv.vakaBasi, "background:#eef7f2;font-weight:700", "ort") +
-    sat(pv.gunluk, "background:#fff7e6;font-weight:700;border-bottom:2px solid #b8c7e0", "ort") +
+    sat(pv.gunluk, "background:#fff7e6;font-weight:700", "ort") +
+    sat(pv.istasyonGunluk, "background:#fdeee6;font-weight:700;border-bottom:2px solid #b8c7e0", "ort") +
     pv.satirlar.map(r => sat(r, "", "top")).join("") + "</tbody></table></div>";
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_ASHI_SURE", def.title, pv.merges);
