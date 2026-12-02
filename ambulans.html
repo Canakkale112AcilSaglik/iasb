@@ -533,8 +533,8 @@ const SURE=EK.filter(x=>x.type==="date");
 const dsr=v=>{if(!v)return"";const t=bugun(),l=new Date(Date.parse(t)+30*864e5).toISOString().slice(0,10);return v<t?"ar":v<=l?"uy":""};
 let db,D=[],ed=null,yeniArac=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),4500)}
-const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(r[x.k]);
-const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(r[x.k]??"");
+const cell=(x,r)=>x.type==="date"?`<span class="dt-${dsr(r[x.k])}">${fmt(r[x.k])}</span>`:esc(x.k==="konum"?istEtiket(r[x.k]):r[x.k]);
+const val=(x,r)=>x.type==="date"?fmt(r[x.k]):(x.k==="konum"?istEtiket(r[x.k]):(r[x.k]??""));
 const kulSira=v=>{
   const u=String(v??"").trim().toLocaleUpperCase("tr-TR");
   if(u==="ASHİ"||u==="ASHI"||u.includes("ASHİ")||u==="112")return 0;
@@ -549,7 +549,7 @@ function rows(){
 }
 function draw(){
   [["#fKul","kullanim","Kullanım"],["#fTur","tur","Tür"],["#fKon","konum","Konum"]].forEach(([id,k,ad])=>{const e=$(id),v=e.value;
-    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option>${esc(o)}</option>`).join("");e.value=v});
+    e.innerHTML=`<option value="">${ad}: tümü</option>`+[...new Set(D.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr")).map(o=>`<option value="${esc(o)}">${esc(k==="konum"?istEtiket(o):o)}</option>`).join("");e.value=v});
   const l=rows(),ar=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="ar")).length,uy=D.filter(r=>SURE.some(x=>dsr(r[x.k])==="uy")).length;
   $("#ambStat").textContent=l.length+(l.length!==D.length?" / "+D.length:"")+" araç";
   $("#ambChips").innerHTML=`<span class="chip">Toplam ${D.length}</span><span class="chip dt-ar">Süresi geçen ${ar}</span><span class="chip dt-uy">30 gün içinde ${uy}</span>`;
@@ -671,11 +671,23 @@ function dash(){
   $("#dsTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Belge</th><th>Bitiş</th><th>Kalan</th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.p)}</b></td><td>${esc(o.t)}</td><td>${fmt(o.v)}</td><td class="dt-${o.k<0?"ar":"uy"}">${o.k<0?-o.k+" gün geçti":o.k===0?"bugün":o.k+" gün kaldı"}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Süresi yaklaşan belge yok</td></tr>'}</tbody></table>`;
   const G=AR.filter(r=>!r.ariza_bitis_tarihi).sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1);
   $("#dgN").textContent=arHazir?new Set(G.map(r=>r.arac_id)).size:"";
-  $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(a.konum)}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
+  $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(istEtiket(a.konum))}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
 }
 /* ===== ARIZA SEKMESİ (amb_ariza) ===== */
-const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="TEKNİK BİRİM";
-const konumOpts=()=>[...new Set([TEK,...IST.map(i=>i.kod)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba","Diğer"],TEK="MERKEZ 10 NOLU ASHİ (TEKNİK BİRİM)";
+const istEtiket=v=>{
+  const t=String(v??"").trim();if(!t)return"";
+  const s=sade(t);
+  if(s==="teknik birim")return TEK+" - TEKNİK BİRİM";
+  if(IST.some(i=>i.istasyon&&i.kod&&sade(i.istasyon+" - "+i.kod)===s))return t;
+  const byKod=IST.find(i=>i.kod&&sade(i.kod)===s);
+  if(byKod)return byKod.istasyon?byKod.istasyon+" - "+byKod.kod:byKod.kod;
+  const byIst=IST.filter(i=>i.istasyon&&sade(i.istasyon)===s);
+  if(byIst.length===1&&byIst[0].kod)return byIst[0].istasyon+" - "+byIst[0].kod;
+  if(byIst.length>1){const k=[...new Set(byIst.map(i=>i.kod).filter(Boolean))];return k.length?byIst[0].istasyon+" - "+k.join(", "):t;}
+  return t;
+};
+const konumOpts=()=>[...new Set([istEtiket(TEK),...IST.map(i=>i.istasyon?(i.kod?i.istasyon+" - "+i.kod:i.istasyon):i.kod),...D.map(a=>istEtiket(a.konum))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
 let AR=[],arHazir=false,arOk=false,arLim=300,arEd=null;
 const arPl=id=>(D.find(x=>x.id===id)||{}).plaka||"?";
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
@@ -703,7 +715,7 @@ function arCiz(){
   $("#arStat").textContent=l.length+(l.length!==AR.length?" / "+AR.length:"")+" arıza";
   $("#arChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip dt-uy">Devam eden ${ac.length}</span><span class="chip dt-ar">Gayri faal araç ${new Set(ac.map(r=>r.arac_id)).size}</span>`;
   const bi=$("#arBilgi");bi.style.display=A?"block":"none";
-  if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(A.konum||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
+  if(A)bi.innerHTML=esc([A.model_yili&&A.model_yili+" model",A.marka,A.model,A.tur,"Ambulans"].filter(Boolean).join(" "))+`<br>Konumu: <b>${esc(istEtiket(A.konum)||"—")}</b> · Durumu: ${arRozet(ac.some(r=>r.arac_id===A.id)?"GAYRİ FAAL":"FAAL")}`;
   $("#arTablo").innerHTML=`<table><thead><tr><th>#</th><th>Plaka</th><th>Grup</th><th>Arıza tanımı</th><th>Başlama</th><th>Bitiş</th><th>Gün</th><th>Durum</th><th>Açıklama</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(arPl(r.arac_id))}</b></td><td>${esc(r.ariza_grubu||"—")}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td>${fmt(r.ariza_bitis_tarihi)}</td><td>${arGun(r)}</td><td>${arRozet(arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi))}</td><td class="wrap-cell">${esc(r.aciklama)}</td><td class="no-print"><button type="button" data-ar="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok'+(AR.length?"":" (veritabanından hiç arıza kaydı gelmedi: kayıtlar aktarılmamış ya da yetki yok)")+'</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="arDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function arAc(r){
@@ -717,11 +729,11 @@ function arAc(r){
 <label for="a_bt">Bitiş tarihi (boş = devam ediyor)</label><input id="a_bt" type="date" value="${esc(x.ariza_bitis_tarihi??"")}">
 <label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
 <label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
-<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><input id="a_tk" type="text" list="dl_ar_konum" value="${esc(TEK)}"><datalist id="dl_ar_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
+<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><input id="a_tk" type="text" list="dl_ar_konum" value="${esc(istEtiket(TEK))}"><datalist id="dl_ar_konum">${konumOpts().map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>
 <div style="margin-top:12px">Durum: <span id="a_du"></span></div>`;
   if(!r&&pl)$("#a_ar").value=pl;
-  const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(A.konum||"—"):"";
-    $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(a.konum||"—")}</option>`).join("")};
+  const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(istEtiket(A.konum)||"—"):"";
+    $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(istEtiket(a.konum)||"—")}</option>`).join("")};
   const du=()=>{$("#a_du").innerHTML=arRozet(arDurum($("#a_bs").value,$("#a_bt").value))};
   yd();du();$("#a_ar").onchange=yd;$("#a_bs").onchange=$("#a_bt").onchange=du;
   document.querySelectorAll("input[name=a_dg]").forEach(e=>e.onchange=()=>$("#a_yd").classList.toggle("hide",$("input[name=a_dg]:checked").value!=="1"));
@@ -798,7 +810,7 @@ function adCiz(){
   const l=adSatir(),g=l.slice(0,adLim),topLt=l.reduce((s,r)=>s+(Number(r.miktar)||0),0);
   $("#adStat").textContent=l.length+(l.length!==AD.length?" / "+AD.length:"")+" kayıt";
   $("#adChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">Toplam ${topLt.toLocaleString("tr-TR")} L</span>`;
-  $("#adTablo").innerHTML=`<table><thead><tr><th>#</th><th>İstasyon</th><th>Plaka</th><th>KM</th><th>Miktar (L)</th><th>Tarih</th><th>Teslim Eden</th><th>Teslim Alan</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td>${esc(r.istasyon||"—")}</td><td><b>${esc(adPlTxt(r))}</b></td><td>${r.km!=null?Number(r.km).toLocaleString("tr-TR"):"—"}</td><td><b>${r.miktar!=null?Number(r.miktar).toLocaleString("tr-TR"):"—"}</b></td><td>${fmt(r.tarih)}</td><td>${esc(r.teslim_eden||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td class="no-print"><button type="button" data-ad="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="9" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="adDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+  $("#adTablo").innerHTML=`<table><thead><tr><th>#</th><th>İstasyon</th><th>Plaka</th><th>KM</th><th>Miktar (L)</th><th>Tarih</th><th>Teslim Eden</th><th>Teslim Alan</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td>${esc(istEtiket(r.istasyon)||"—")}</td><td><b>${esc(adPlTxt(r))}</b></td><td>${r.km!=null?Number(r.km).toLocaleString("tr-TR"):"—"}</td><td><b>${r.miktar!=null?Number(r.miktar).toLocaleString("tr-TR"):"—"}</b></td><td>${fmt(r.tarih)}</td><td>${esc(r.teslim_eden||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td class="no-print"><button type="button" data-ad="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="9" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="adDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function adAc(r){
   adEd=r||null;const x=r||{tarih:bugun()},pl=r?(r.arac_id||"DIS_KURUM"):$("#adAmb").value;
@@ -819,7 +831,7 @@ function adAc(r){
     const v=$("#ad_ar").value;
     if(v==="DIS_KURUM"){$("#ad_is").value="DIŞ KURUM";syncKmReq();return}
     const a=D.find(k=>k.id===Number(v));
-    if(a&&(!adEd||!$("#ad_is").value.trim()))$("#ad_is").value=a.konum||"";
+    if(a&&(!adEd||!$("#ad_is").value.trim()))$("#ad_is").value=istEtiket(a.konum)||"";
     syncKmReq();
   };
   if(!r)syncIst(); else syncKmReq();
@@ -827,7 +839,7 @@ function adAc(r){
     const v=$("#ad_ar").value;
     if(v==="DIS_KURUM"){$("#ad_is").value="DIŞ KURUM";syncKmReq();return}
     const a=D.find(k=>k.id===Number(v));
-    if(a)$("#ad_is").value=a.konum||"";
+    if(a)$("#ad_is").value=istEtiket(a.konum)||"";
     syncKmReq();
   };
   $("#adModal").classList.add("open");
@@ -887,7 +899,7 @@ const istBul=id=>IST.find(x=>x.id===id)||null;
 async function istYukle(){
   const{data,error}=await db.from("gb_istasyonlar").select("id,kod,istasyon,aktif").order("kod").limit(2000);
   if(!error)IST=(data||[]).filter(x=>x.kod);
-  if(okHazir)okCiz();
+  draw();if(arHazir)arCiz();if(adHazir)adCiz();if(okHazir)okCiz();if(kmRawRows.length)renderKmReports();
 }
 async function okYukle(){
   let all=[],f=0;
@@ -904,19 +916,19 @@ function okSatir(){
 }
 function okCiz(){
   const sel=$("#okEkip"),v=sel.value;
-  sel.innerHTML='<option value="">Ekip: tümü</option>'+IST.map(x=>`<option value="${esc(x.id)}">${esc(x.kod)}${x.istasyon?" — "+esc(x.istasyon):""}</option>`).join("");sel.value=v;
+  sel.innerHTML='<option value="">Ekip: tümü</option>'+IST.map(x=>`<option value="${esc(x.id)}">${esc(x.istasyon?x.istasyon+" - "+x.kod:x.kod)}</option>`).join("");sel.value=v;
   const l=okSatir(),g=l.slice(0,okLim);
   const sum=k=>l.reduce((s,r)=>s+(Number(r[k])||0),0);
   $("#okStat").textContent=l.length+(l.length!==OK.length?" / "+OK.length:"")+" kayıt";
   $("#okChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">1L: ${sum("bos_1")} boş / ${sum("dolu_1")} dolu</span><span class="chip">2L: ${sum("bos_2")} boş / ${sum("dolu_2")} dolu</span><span class="chip">10L: ${sum("bos_10")} boş / ${sum("dolu_10")} dolu</span>`;
-  $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>Ekip</th><th>İstasyon</th><th>Tarih</th><th>Saat</th><th>Teslim Alan</th><th>Teslim Eden</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${esc(r.istasyon||istBul(r.istasyon_id)?.istasyon||"—")}</td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+  $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>Ekip</th><th>İstasyon</th><th>Tarih</th><th>Saat</th><th>Teslim Alan</th><th>Teslim Eden</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${esc(istEtiket(r.istasyon||istBul(r.istasyon_id)?.istasyon||r.ekip)||"—")}</td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function okAc(r){
   okEd=r||null;const x=r||{tarih:bugun(),saat:simdiSaat(),bos_1:0,dolu_1:0,bos_2:0,dolu_2:0,bos_10:0,dolu_10:0};
   const secIst=r?r.istasyon_id:$("#okEkip").value;
   $("#okMT").textContent=r?"✏️ Oksijen kaydı — "+esc(r.ekip||istBul(r.istasyon_id)?.kod||""):"➕ Yeni Oksijen kaydı";
   $("#okSil").classList.toggle("hide",!r);
-  $("#okAlan").innerHTML=`<label for="ok_ek">Ekip</label><select id="ok_ek" required><option value="">Seçiniz…</option>${IST.map(i=>`<option value="${esc(i.id)}">${esc(i.kod)}${i.istasyon?" — "+esc(i.istasyon):""}</option>`).join("")}</select>
+  $("#okAlan").innerHTML=`<label for="ok_ek">Ekip</label><select id="ok_ek" required><option value="">Seçiniz…</option>${IST.map(i=>`<option value="${esc(i.id)}">${esc(i.istasyon?i.istasyon+" - "+i.kod:i.kod)}</option>`).join("")}</select>
 <label for="ok_is">İstasyon</label><input id="ok_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Ekip seçilince otomatik dolar">
 <div class="ar-g2"><div><label for="ok_tr">Tarih</label><input id="ok_tr" type="date" value="${esc(x.tarih||bugun())}" required></div><div><label for="ok_sa">Saat</label><input id="ok_sa" type="time" value="${esc(String(x.saat||simdiSaat()).slice(0,5))}" required></div></div>
 <div class="ar-g2"><div><label for="ok_ta">Teslim Alan</label><input id="ok_ta" type="text" value="${esc(x.teslim_alan??"")}"></div><div><label for="ok_te">Teslim Eden</label><input id="ok_te" type="text" value="${esc(x.teslim_eden??"")}"></div></div>
@@ -924,7 +936,7 @@ function okAc(r){
 <div class="ar-g2"><div><label for="ok_2b">BOŞ 2 Litre</label><input id="ok_2b" type="number" min="0" step="1" value="${x.bos_2??0}"></div><div><label for="ok_2d">DOLU 2 Litre</label><input id="ok_2d" type="number" min="0" step="1" value="${x.dolu_2??0}"></div></div>
 <div class="ar-g2"><div><label for="ok_10b">BOŞ 10 Litre</label><input id="ok_10b" type="number" min="0" step="1" value="${x.bos_10??0}"></div><div><label for="ok_10d">DOLU 10 Litre</label><input id="ok_10d" type="number" min="0" step="1" value="${x.dolu_10??0}"></div></div>`;
   if(secIst)$("#ok_ek").value=secIst;
-  const syncEk=()=>{const i=istBul(Number($("#ok_ek").value));if(i)$("#ok_is").value=i.istasyon||""};
+  const syncEk=()=>{const i=istBul(Number($("#ok_ek").value));if(i)$("#ok_is").value=i.istasyon?(i.istasyon+" - "+i.kod):i.kod};
   if(!r&&secIst)syncEk();
   $("#ok_ek").onchange=syncEk;
   $("#okModal").classList.add("open");
@@ -1184,7 +1196,7 @@ function renderKmReports(){
   $("#kmListeMsg").textContent="";
   $("#kmListeTablo").innerHTML=liste.length
     ? `<table><thead><tr><th>#</th><th>Plaka</th><th style="text-align:right">Son Km</th><th>Marka / Model</th><th>Konum</th></tr></thead><tbody>`+
-      liste.map((x,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(x.plaka)}</b></td><td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${x.sonKm.toLocaleString("tr-TR")}</td><td>${esc(x.markaModel)}${x.modelYili?" ("+esc(x.modelYili)+")":""}</td><td>${esc(x.konum||"—")}</td></tr>`).join("")+
+      liste.map((x,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(x.plaka)}</b></td><td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums">${x.sonKm.toLocaleString("tr-TR")}</td><td>${esc(x.markaModel)}${x.modelYili?" ("+esc(x.modelYili)+")":""}</td><td>${esc(istEtiket(x.konum)||"—")}</td></tr>`).join("")+
       `</tbody></table>`
     : `<div class="empty">Bu filtrede araç yok ✓</div>`;
 }
@@ -1233,19 +1245,19 @@ const kdKapat=()=>$("#kdModal").classList.remove("open");
 function kdCiz(){
   const mod=$("input[name=kd_mod]:checked").value;
   const istOpts=konumOpts();
-  const aracOpts=arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(a.konum||"Konum yok")}</option>`).join("");
+  const aracOpts=arPlk().map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(istEtiket(a.konum)||"Konum yok")}</option>`).join("");
   if(mod==="tek"){
     $("#kdAlan").innerHTML=`<label for="kd_a1">Araç Seç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <div class="note" id="kd_n1" style="margin-top:4px"></div>
-<label for="kd_yeni">Yeni Konum (Ekip Kodu)</label><input id="kd_yeni" list="dl_kd_ist" placeholder="Ekip kodu seçin veya yazın…" required><datalist id="dl_kd_ist">${istOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
-    $("#kd_a1").onchange=()=>{const a=D.find(x=>x.id===Number($("#kd_a1").value));$("#kd_n1").textContent=a?"Mevcut konum: "+(a.konum||"—"):""};
+<label for="kd_yeni">Yeni Konum / İstasyon</label><input id="kd_yeni" list="dl_kd_ist" placeholder="İstasyon seçin veya yazın…" required><datalist id="dl_kd_ist">${istOpts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`;
+    $("#kd_a1").onchange=()=>{const a=D.find(x=>x.id===Number($("#kd_a1").value));$("#kd_n1").textContent=a?"Mevcut konum: "+(istEtiket(a.konum)||"—"):""};
   }else{
     $("#kdAlan").innerHTML=`<label for="kd_a1">1. Araç</label><select id="kd_a1" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <label for="kd_a2">2. Araç</label><select id="kd_a2" required><option value="">Seçiniz…</option>${aracOpts}</select>
 <div class="info-sum" id="kd_ozet" style="display:none;margin-top:10px"></div>`;
     const gunc=()=>{
       const a1=D.find(x=>x.id===Number($("#kd_a1").value)),a2=D.find(x=>x.id===Number($("#kd_a2").value)),bx=$("#kd_ozet");
-      if(a1&&a2&&a1.id!==a2.id){bx.style.display="block";bx.innerHTML=`<b>${esc(a1.plaka)}</b> → ${esc(a2.konum||"—")}<br><b>${esc(a2.plaka)}</b> → ${esc(a1.konum||"—")}`;}
+      if(a1&&a2&&a1.id!==a2.id){bx.style.display="block";bx.innerHTML=`<b>${esc(a1.plaka)}</b> → ${esc(istEtiket(a2.konum)||"—")}<br><b>${esc(a2.plaka)}</b> → ${esc(istEtiket(a1.konum)||"—")}`;}
       else bx.style.display="none";
     };
     $("#kd_a1").onchange=gunc;$("#kd_a2").onchange=gunc;

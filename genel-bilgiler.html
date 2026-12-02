@@ -129,7 +129,7 @@ const fmt=s=>s?String(s).split('-').reverse().join('.'):'';
 const yil=new Date().getFullYear();
 const CFG={
  ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'kurum',t:'Kurum',f:1,req:1},{k:'tur',t:'Tür',f:1,req:1},{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'aktif',t:'Aktif',f:1,req:1,def:'Aktif',opts:['Aktif','Pasif']},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
- arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'kullanim',t:'Kullanım',f:1},{k:'konum',t:'Konum',f:1},{k:'aciklama',t:'Açıklama'}]}
+ arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]}
 };
 const D={ist:[],arac:[]},ST={};let admin=false,ed=null;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),4500)}
@@ -217,7 +217,7 @@ function openEdit(key,id){
     if(x.opts)return`<label for="g_${x.k}">${x.t}</label><select id="g_${x.k}"${x.req?' required':''}>${x.opts.map(o=>`<option value="${esc(o)}"${String(val)===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
     return`<label for="g_${x.k}">${x.t}</label><input id="g_${x.k}" type="${x.type||'text'}"${x.req?' required':''}${x.f||x.dl?` list="dl_${x.k}"`:''} value="${esc(val)}">`;
   }).join('')
-    +c.cols.filter(x=>(x.f||x.dl)&&!x.opts).map(x=>`<datalist id="dl_${x.k}">${(key==='arac'&&x.k==='konum'?uniq('ist','kod'):uniq(key,x.k)).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
+    +c.cols.filter(x=>(x.f||x.dl)&&!x.opts).map(x=>`<datalist id="dl_${x.k}">${uniq(key,x.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
   $('gdel').classList.toggle('hide',!id);$('gdlg').showModal();
 }
 document.addEventListener('click',e=>{
