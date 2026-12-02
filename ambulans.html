@@ -784,13 +784,12 @@ function arAc(r){
 <label for="a_bt">Bitiş tarihi (boş = devam ediyor)</label><input id="a_bt" type="date" value="${esc(x.ariza_bitis_tarihi??"")}">
 <label for="a_ac">Açıklama</label><textarea id="a_ac" rows="2">${esc(x.aciklama??"")}</textarea>
 <label>Araç değişimi yapıldı mı?</label><div><label class="rd"><input type="radio" name="a_dg" value="0" checked> Hayır</label><label class="rd"><input type="radio" name="a_dg" value="1"> Evet</label></div>
-<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><label for="a_tk">${r?"Yedek aracın döneceği konum":"Arızalı aracın alınacağı konum"}</label><select id="a_tk"></select><label for="a_te">Konum Ekip</label><select id="a_te"></select></div>
+<div id="a_yd" class="hide"><label for="a_ya">Teslim edilecek ambulans</label><select id="a_ya"></select><div class="note" style="margin-top:8px">ℹ️ ${r?"Yedek araç":"Arızalı araç"} otomatik olarak <b>MERKEZ 10 NOLU ASHİ (C TİP) - TEKNİK BİRİM</b> konumuna alınacaktır.</div></div>
 <div style="margin-top:12px">Durum: <span id="a_du"></span></div>`;
   if(!r&&pl)$("#a_ar").value=pl;
   const yd=()=>{const id=r?r.arac_id:Number($("#a_ar").value),A=D.find(a=>a.id===id);$("#a_kn").textContent=A?"Mevcut konum: "+(aracKonum(A)||"—"):"";
     $("#a_ya").innerHTML='<option value="">Seçiniz…</option>'+arPlk().filter(a=>a.id!==id).map(a=>`<option value="${esc(a.id)}">${esc(a.plaka)} — ${esc(aracKonum(a)||"—")}</option>`).join("")};
   const du=()=>{$("#a_du").innerHTML=arRozet(arDurum($("#a_bs").value,$("#a_bt").value))};
-  konumEkipBagla($("#a_tk"),$("#a_te"),"MERKEZ 10 NOLU ASHİ (C TİP)","TEKNİK BİRİM");
   yd();du();$("#a_ar").onchange=yd;$("#a_bs").onchange=$("#a_bt").onchange=du;
   document.querySelectorAll("input[name=a_dg]").forEach(e=>e.onchange=()=>$("#a_yd").classList.toggle("hide",$("input[name=a_dg]:checked").value!=="1"));
   $("#arModal").classList.add("open");
@@ -823,7 +822,7 @@ $("#arForm").addEventListener("submit",async ev=>{
   const r=await(arEd?db.from("amb_ariza").update(rec).eq("id",arEd.id).select("id"):db.from("amb_ariza").insert(rec).select("id"));
   if(r.error&&/column/i.test(r.error.message||"")){b.disabled=false;toast("Sütunlar eksik: arizalar_kurulum.sql BÖLÜM 1 çalıştırılmalı.");return}
   if(r.error||!r.data||!r.data.length){b.disabled=false;toast("Kaydedilemedi. Yetkiniz olmayabilir.");return}
-  const m=dg?await arDegisim(id,ya,!arEd,$("#a_tk")?.value,$("#a_te")?.value):"Kaydedildi.";
+  const m=dg?await arDegisim(id,ya,!arEd):"Kaydedildi.";
   b.disabled=false;arKapat();toast(m);await Promise.all([arYukle(),yukle()]);arCiz();
 });
 $("#arSil").onclick=async()=>{
