@@ -496,6 +496,7 @@
           <span class="note" id="bltStats"></span>
         </div>
         <div class="bar">
+          <button type="button" class="pri" id="btnBltGonder">📤 Bültene Gönder</button>
           <button type="button" class="okbtn" id="btnBltCopyAll">Kopyala</button>
           <button type="button" id="btnBltXlsx">📗 Excel’e aktar</button>
           <span class="note" id="bltMsg"></span>
@@ -3215,12 +3216,15 @@ window.addEventListener("beforeunload", () => { try { clearStatSnap(); } catch (
 
 buildCfg();
 applyTabVisibility();
+let asosDb = null, asosProfile = null;
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
   const db = window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
+  asosDb = db;
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.href = "index.html"; return; }
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  asosProfile = p;
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;
   $("#app").classList.remove("hide");
@@ -3520,6 +3524,7 @@ function buildBultenData() {
   const ashiSet = new Set(VERI.ekipler.filter(e => veriBuyuk(e[2]) === "ASHİ").map(e => veriBuyuk(e[0])));
   const ilIciHast = new Set(VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => veriBuyuk(h[0])));
   const isAshi = r => ashiSet.has(veriBuyuk(r[X.E]));
+  const ashiRecs = statRecords.filter(isAshi);
   const isGiptal = r => eq(r[X.AT], "Görev İptali");
   const icHast = v => ilIciHast.has(veriBuyuk(v));
   const disHast = v => notBlankZero(String(v ?? "").trim()) && !ilIciHast.has(veriBuyuk(v));
@@ -3536,17 +3541,18 @@ function buildBultenData() {
     { ad: "Askeri Helikopter", test: r => veriBuyuk(r[X.E]) === "H-ASKERİ" }
   ];
 
-  const cTipVaka = cTipKeys.map(k => [k.ad, statRecords.filter(r => !isGiptal(r) && k.test(r)).length]);
-  const cTipIptal = cTipKeys.map(k => [k.ad, statRecords.filter(r => isGiptal(r) && k.test(r)).length]);
+  /* Tüm detay kalemleri yalnızca ASHİ ekiplerinden hesaplanır; ÖAS sadece “ÖAS Vaka” ve “Toplam Vaka” satırlarında yer alır */
+  const cTipVaka = cTipKeys.map(k => [k.ad, ashiRecs.filter(r => !isGiptal(r) && k.test(r)).length]);
+  const cTipIptal = cTipKeys.map(k => [k.ad, ashiRecs.filter(r => isGiptal(r) && k.test(r)).length]);
 
-  const nakilRed = statRecords.filter(r => eq(r[X.AT], "Nakil - Red")).length;
-  const nakilEve = statRecords.filter(r => eq(r[X.AT], "Nakil - Eve")).length;
-  const ilIciNakil = statRecords.filter(r =>
+  const nakilRed = ashiRecs.filter(r => eq(r[X.AT], "Nakil - Red")).length;
+  const nakilEve = ashiRecs.filter(r => eq(r[X.AT], "Nakil - Eve")).length;
+  const ilIciNakil = ashiRecs.filter(r =>
     (eq(r[X.AT], "Nakil - hastaneler arası") || (eq(r[X.AT], "Nakil - Diğer") && X.AU && NAKIL_HD_DETAY.some(x => eq(x, r[X.AU])))) &&
     icHast(r[X.AX]) && icHast(r[X.AZ])
   ).length;
-  const ilDisiNakil = statRecords.filter(r => ilDisiNakilMi(r) && icHast(r[X.AX]) && digerTrIliMi(r[X.AY])).length;
-  const ashiVaka = statRecords.filter(isAshi).length;
+  const ilDisiNakil = ashiRecs.filter(r => ilDisiNakilMi(r) && icHast(r[X.AX]) && digerTrIliMi(r[X.AY])).length;
+  const ashiVaka = ashiRecs.length;
   const oasVaka = statRecords.length - ashiVaka;
   const toplamVaka = statRecords.length;
 
@@ -3593,7 +3599,7 @@ function renderBulten() {
     tblCard("ctip_vaka", "C Tip (Vaka)", d.cTipVaka) +
     tblCard("ctip_iptal", "C Tip (Görev İptali)", d.cTipIptal) +
     '</div>' +
-    '<div class="note" style="margin-top:10px">• <b>C Tip (Vaka):</b> Görev İptali dışındaki deniz/hava vakaları · <b>C Tip (Görev İptali):</b> Sonucu “Görev İptali” olan deniz/hava vakaları.<br>• <b>Hava17 (dış hat):</b> 1706 ekibinin Sevk Eden Hastanesi Çanakkale dışı olan nakilleri.<br>• <b>İl içi Nakil:</b> Sevk Eden ve Sevk Edilen Hastanesi Çanakkale hastanelerinden biri olan nakiller · <b>İl Dışı Nakil:</b> Çanakkale hastanelerinden diğer Türkiye illerine yapılan nakiller.</div>';
+    '<div class="note" style="margin-top:10px">• <b>ÖAS Hariç Kuralı:</b> ÖAS ekipleri yalnızca <b>ÖAS Vaka</b> ve <b>Toplam Vaka</b> satırlarına dahil edilir; diğer tüm satırlar yalnızca <b>ASHİ</b> ekiplerinden hesaplanır.<br>• <b>C Tip (Vaka):</b> Görev İptali dışındaki deniz/hava vakaları · <b>C Tip (Görev İptali):</b> Sonucu “Görev İptali” olan deniz/hava vakaları.<br>• <b>Hava17 (dış hat):</b> 1706 ekibinin Sevk Eden Hastanesi Çanakkale dışı olan nakilleri.<br>• <b>İl içi Nakil:</b> Sevk Eden ve Sevk Edilen Hastanesi Çanakkale hastanelerinden biri olan nakiller · <b>İl Dışı Nakil:</b> Çanakkale hastanelerinden diğer Türkiye illerine yapılan nakiller.</div>';
 
   const allAoa = [
     ["Vaka", "Bu Hafta"], ...d.vaka, [],
@@ -3610,6 +3616,50 @@ function renderBulten() {
   });
   $("#btnBltCopyAll").onclick = () => kopyalaAoa(allAoa, $("#bltMsg"));
   $("#btnBltXlsx").onclick = () => excelAoa(allAoa, "BULTEN_VAKA_SAYILARI", "Bülten Vaka");
+  $("#btnBltGonder").onclick = () => bulteneGonder(d);
+}
+
+const bltIsoWeek = (d = new Date()) => {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const n = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - n);
+  const y = t.getUTCFullYear();
+  return y + "-" + String(Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)).padStart(2, "0");
+};
+
+async function bulteneGonder(d) {
+  const msg = $("#bltMsg"), btn = $("#btnBltGonder");
+  if (!asosDb) { msg.textContent = "Veritabanı bağlantısı yok."; return; }
+  btn.disabled = true;
+  msg.textContent = "Aktif bülten dönemi kontrol ediliyor…";
+  try {
+    const { data: cfgRow } = await asosDb.from("bulten_kayit").select("data").eq("week", "_config").eq("unit", "_meta").maybeSingle();
+    const week = (cfgRow && cfgRow.data && cfgRow.data.week) ? cfgRow.data.week : bltIsoWeek();
+    const rangeTxt = (cfgRow && cfgRow.data && cfgRow.data.range) ? " (" + cfgRow.data.range + ")" : "";
+    if (!confirm("Hesaplanan vaka sayıları Bülten → Bilgi Sistemleri Birimi (" + week + rangeTxt + ") “Bu Hafta” sütununa gönderilsin mi?\n(Diğer slayt ve metin notları korunur.)")) {
+      btn.disabled = false; msg.textContent = ""; return;
+    }
+    const unit = "Bilgi Sistemleri Birimi";
+    const { data: curRow, error: errGet } = await asosDb.from("bulten_kayit").select("*").eq("week", week).eq("unit", unit).maybeSingle();
+    if (errGet) throw errGet;
+    const merged = Object.assign({}, (curRow && curRow.data) || {});
+    /* Slayt 13: Tablo 0 = C Tip (Vaka), Tablo 1 = Vaka, Tablo 2 = C Tip (Görev İptali); Sütun 2 = Bu Hafta */
+    d.cTipVaka.forEach(([, val], i) => { merged["13|0|" + (i + 1) + "|2"] = String(val); });
+    d.vaka.forEach(([, val], i) => { merged["13|1|" + (i + 1) + "|2"] = String(val); });
+    d.cTipIptal.forEach(([, val], i) => { merged["13|2|" + (i + 1) + "|2"] = String(val); });
+    const now = new Date().toISOString();
+    merged._by = (asosProfile && asosProfile.adsoyad) || "ASOS";
+    merged._at = now;
+    if (!merged._cby) { merged._cby = merged._by; merged._cat = now; }
+    const payload = { week, unit, data: merged, status: (curRow && curRow.status) || "draft", updated_at: now };
+    const { error: errUp } = await asosDb.from("bulten_kayit").upsert(payload, { onConflict: "week,unit" });
+    if (errUp) throw errUp;
+    msg.innerHTML = '<b style="color:var(--ok)">Bültene gönderildi ✓</b> (' + esc(week) + esc(rangeTxt) + ' — <a href="bulten.html" style="color:var(--acc);font-weight:600">Bülteni Aç</a>)';
+  } catch (e) {
+    msg.innerHTML = '<b style="color:var(--warn)">Gönderilemedi:</b> ' + esc(e.message || e);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 const bltDrop = $("#bltDrop"), bltFi = $("#bltFile");
