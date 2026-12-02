@@ -1464,7 +1464,7 @@ const STAT_DEFS = [
 /* Hesaplanan istatistik tabloları (yalnızca ekip/istasyon bazlı toplam sayılar; hasta bilgisi içermez)
    tarayıcıda saklanır, sayfa yenilenince kaybolmaz. Yeni Excel yüklenince güncellenir. */
 const STAT_KEY = "gva_stat_snap";
-const statGerek = def => (def.kind === "hast" || def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste" || def.kind === "ildisi_iller" || def.kind === "ekip_sunu") ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AU", "AY", "AZ"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
+const statGerek = def => (def.kind === "hast" || def.kind === "ildisi_liste" || def.kind === "diger_ildisi_liste" || def.kind === "ildisi_iller" || def.kind === "ekip_sunu") ? def.cols : def.kind === "sure" ? ["D", "E", "AO", "AT", "CL", "CM", "AJ", "CO", "CP", "CS", "BV", "CF"] : def.kind === "nakil" ? ["D", "E", "AT", "AU", "AX", "AY"] : def.kind === "ashi" ? ["D", "E", def.col] : [def.row, def.col];
 const statHesapla = def => def.id === "hast_vaka" ? buildHastanePivot() : def.id === "hast_triaj" ? buildTriajPivot() : def.id === "hast_ildisi" ? buildHastaneIlDisiPivot() : def.kind === "ekip_sunu" ? buildEkipSunuPivot() : def.kind === "sure" ? buildSurePivot() : def.kind === "nakil" ? buildNakilPivot() : def.kind === "ashi" ? buildAshiPivot(def) : buildPivot(def);
 function saveStatSnap() {
   /* İstatistikler tarayıcı deposunda saklanmaz; sayfa yenilendiğinde veya çıkışta otomatik temizlenir */
@@ -1572,7 +1572,7 @@ const NK_DIG = "DİĞERLERİ", NK_ILD = "İL DIŞI (TOPLAM)";
 const kisaHastane = h => String(h ?? "").replace(/^T\.?\s*C\.?\s+SA[ĞG]LIK\s+BAKANLI[ĞG][Iİ]\s+/i, "");
 
 function buildNakilPivot() {
-  const si = X.D, ei = X.E, ti = X.AT, di = X.AU, yi = X.AY, hi = X.AZ;
+  const si = X.D, ei = X.E, ti = X.AT, di = X.AU, yi = X.AY, hi = X.AX;
   const hList = VERI.hastaneler.filter(h => veriBuyuk(h[1]) === "ÇANAKKALE").map(h => String(h[0]).trim());
   const hKey = hList.map(h => tr(h));
   const liste = new Map();
@@ -1636,7 +1636,7 @@ function renderNakilRapor(def, body, hazir, ts) {
   const tum = [];
   pv.blocks.forEach((b, i) => { if (i) tum.push(pad([])); tum.push(pad([b.title])); b.aoa.forEach(r => tum.push(pad(r))); });
   body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
-    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> (veya <b>Nakil - Diğer</b> + <b>Deniz / Helikopter / Askeri Helikopterle Nakil</b>) ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar: Çanakkale hastaneleri listesindeki (kayıt olan) hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> (veya <b>Nakil - Diğer</b> + <b>Deniz / Helikopter / Askeri Helikopterle Nakil</b>) ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar <b>Sevk Eden Hastane</b> (hastanın alındığı hastane) baz alınarak gruplanır: Çanakkale hastaneleri listesindeki hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
     yokNot(pv) + pv.blocks.map(tablo).join("");
   $("#btnStatCopy").onclick = () => kopyalaAoa(tum, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(tum, "ISTATISTIK_EKIP_NAKIL", def.title);
