@@ -1663,17 +1663,20 @@ const SURE_GRUPLAR = [
 const sureSaniye = v => { const m = String(v ?? "").match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) : null; };
 const sureGun = v => { const m = String(v ?? "").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/); return m ? Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000) : null; };
 const gunMetin = g => { const d = new Date(g * 86400000), pd = n => String(n).padStart(2, "0"); return pd(d.getUTCDate()) + "." + pd(d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); };
-/* Vakaya Çıkış Saati (BV) → Hastaneden Ayrılış Saati (CF) arası saat farkı (Excel MOD(CF-BV;1) mantığı: 24 saat içi) */
+/* (Hastaneden Ayrılış Tarihi CE + Saati CF) − (Vakaya Çıkış Tarihi BU + Saati BV) arası tam saniye */
 function sureGecen(r) {
   const t0 = sureSaniye(r[X.BV]), t1 = sureSaniye(r[X.CF]);
   if (t0 === null || t1 === null) return null;
-  let d = (t1 - t0) % 86400;
-  if (d < 0) d += 86400;
-  let as24 = false;
   let g0 = X.BU ? sureGun(r[X.BU]) : null; if (g0 === null) g0 = sureGun(r[X.BV]);
   let g1 = X.CE ? sureGun(r[X.CE]) : null; if (g1 === null) g1 = sureGun(r[X.CF]);
-  if (g0 !== null && g1 !== null && ((g1 - g0) * 86400 + t1 - t0) >= 86400) as24 = true;
-  return { sn: d, as24 };
+  let d;
+  if (g0 !== null && g1 !== null) {
+    d = (g1 - g0) * 86400 + (t1 - t0);
+  } else {
+    d = t1 - t0;
+    if (d < 0) d += 86400;
+  }
+  return d >= 0 ? { sn: d, as24: d >= 86400 } : null;
 }
 const sureSayi = v => { const t = String(v ?? "").trim(); if (t === "") return null; const n = Number(t.replace(",", ".")); return isFinite(n) ? n : null; };
 
@@ -1809,8 +1812,8 @@ function renderSureRapor(def, body, hazir, ts) {
     '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
     '• <b>GÜNLÜK ORTALAMA:</b> Toplam değerler listedeki ilk ve son tarih arasındaki <b>' + pv.gunSayisi + ' güne</b> bölünür.<br>' +
     '• <b>İSTASYON BAŞI ORTALAMA:</b> Toplam değerler, aktif <b>' + pv.nEkip + ' istasyona</b> bölünür (Toplam ÷ ' + pv.nEkip + ' istasyon).<br>' +
-    '• <b>Hastaneye Giden Meşguliyet:</b> Hastaneden Ayrılış Saati − Vakaya Çıkış Saati farkı 24 saat (MOD) mantığıyla hesaplanır.' +
-    (pv.as24Count ? ' <b style="color:#c9490f">(⚠️ 24 saati aşan ' + pv.as24Count + ' kayıt MOD mantığıyla 24 saat içine indirgendi.)</b>' : "") +
+    '• <b>Hastaneye Giden Meşguliyet:</b> (Hastaneden Ayrılış Tarihi + Saati) − (Vakaya Çıkış Tarihi + Saati) farkı (BU/BV → CE/CF) olarak hesaplanır.' +
+    (pv.as24Count ? ' <b style="color:#c9490f">(ℹ️ 24 saati aşan ' + pv.as24Count + ' kayıt tam tarih+saat farkıyla dahil edildi.)</b>' : "") +
     (pv.belirsiz ? '<br><b>' + pv.belirsiz + '</b> kaydın Kentsel/Kırsal bilgisi boş veya farklı olduğu için hastane teslim süresi dışındaki hesaplara katılmadı.' : "") + "</div>" +
     '<div class="tw"><table><thead><tr>' + th1 + "</tr><tr>" + th2 + "</tr></thead><tbody>" +
     sat(pv.toplam, "background:#dce8ff;font-weight:700", "top") +
