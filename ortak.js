@@ -70,6 +70,7 @@
 .ort-menu a.on,.ort-dd-btn.on{color:#1e2f4f;border-bottom-color:#1e2f4f}
 .ort-menu a.hide,.ort-dd.hide{display:none}
 .ort-dd{position:relative;display:inline-flex;align-items:center}
+.ort-sag{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 .ort-dd-ok{font-size:10px;opacity:.75;transition:transform .15s}
 .ort-dd.open .ort-dd-ok{transform:rotate(180deg)}
 .ort-dd-list{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:#fff;border:1px solid #dbe4f3;border-radius:14px;box-shadow:0 14px 32px rgba(15,23,42,.18);padding:6px;z-index:60;flex-direction:column;gap:2px}
@@ -129,12 +130,12 @@ ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
 <div class="ort-menu"><div class="ort-ic">${(()=>{
-    const BIRIM_KEYS=['ambulans','asos','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
-    const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`;
+    const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+    const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
     const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
-    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div>`+link('genel',SAYFALAR.genel);
+    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('genel',SAYFALAR.genel)}</div>`;
   })()}</div></div>`;
 
   const dd=$('ortBirimDd'),ddBtn=$('ortBirimBtn');
