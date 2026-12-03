@@ -7,10 +7,10 @@
     bildirim:['bildirim.html','🔔 Bildirim','Bildirim'],
     bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
-    ana_depo:['ana-depo.html','📦 Ana Depo','Ana Depo'],
     asos:['asos.html','📊 ASOS','ASOS'],
     ayniyat:['ayniyat.html','🏷️ Ayniyat','Ayniyat'],
     bilgi_sistemleri:['bilgi-sistemleri.html','💻 Bilgi Sistemleri','Bilgi Sistemleri'],
+    depo:['depo.html','📦 Depo','Depo'],
     disiplin:['disiplin.html','⚖️ Disiplin','Disiplin'],
     kalite:['kalite.html','✅ Kalite','Kalite'],
     personel:['personel.html','👥 Personel','Personel'],
@@ -26,10 +26,10 @@
   const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
   const YETKI={
     ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
-    ana_depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ','ANA DEPO BİRİMİ'),
     asos:p=>p.rol==='admin',
     ayniyat:p=>p.rol==='admin'||birimde(p,'AYNİYAT BİRİMİ'),
     bilgi_sistemleri:p=>p.rol==='admin'||birimde(p,'BİLGİ SİSTEMLERİ BİRİMİ'),
+    depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ'),
     disiplin:p=>p.rol==='admin'||birimde(p,'DİSİPLİN BİRİMİ'),
     kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
     personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
@@ -127,7 +127,7 @@ ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
 <div class="ort-menu"><div class="ort-ic">${(()=>{
-    const BIRIM_KEYS=['ambulans','ana_depo','asos','ayniyat','bilgi_sistemleri','disiplin','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+    const BIRIM_KEYS=['ambulans','asos','ayniyat','bilgi_sistemleri','depo','disiplin','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
     const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`;
     const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
