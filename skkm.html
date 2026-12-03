@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://adylgqlzumwnzgehqjwf.supabase.co; img-src 'self' data:; base-uri 'none'">
 <link rel="manifest" href="manifest.json">
@@ -11,103 +11,281 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="112 İASB">
-<title>SKKM · Çanakkale 112 İASB</title>
 <meta name="theme-color" content="#1e2f4f">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<title>SKKM · Çanakkale 112 İASB</title>
 <style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
+  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  header h1{margin:0;font-size:18px;font-weight:600}
+  header p{margin:0;color:#b9c6dc;font-size:12px}
+  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .hdr-btn.on{background:#fff;color:#12233f}
+  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .hide{display:none!important}
+  #app{display:flex;flex-direction:column;min-height:100vh}
+  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
-:root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5}
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#1e293b;font:14px/1.45 "Segoe UI",Tahoma,Geneva,Verdana,sans-serif;min-height:100vh}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0}
-.hide{display:none!important}
-.b{background:var(--c);color:#fff;border-radius:12px;padding:8px 14px;font-weight:600;font-size:12px;text-decoration:none;display:inline-block}
-.b:hover{background:var(--d)}.b.g{background:#f1f5f9;color:#334155}.b.g:hover{background:#e2e8f0}
-.b.bl{background:rgba(0,0,0,.2)}.b.em{background:#3b6b4c}.b:disabled{opacity:.6}
-label{display:block;font-size:11px;font-weight:700;color:#64748b;margin:10px 0 4px;text-transform:uppercase}
-label.ck{display:flex;gap:6px;align-items:center;text-transform:none;font-size:12px;font-weight:500;color:#334155;margin:3px 0}
-input,select,textarea{width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
-.ck input{width:auto}textarea{min-height:80px;resize:vertical}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px}
-header.top{background:var(--c);color:#fff;padding:14px 16px}
-.hi{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
-header h1{font-size:21px;margin:0}
-.ub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:rgba(0,0,0,.12);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:8px 14px}
-nav{background:#fff;border-bottom:1px solid #e2e8f0}
-nav div{max-width:1200px;margin:0 auto;display:flex;gap:6px;padding:0 16px;overflow-x:auto}
-nav a{padding:12px 16px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none}
-nav a:hover{color:#1e293b}nav a.on{color:var(--c);border-bottom-color:var(--c)}
-main{max-width:1200px;margin:0 auto;padding:16px}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.kp .card b{display:block;font-size:28px;color:var(--c)}.kp .card span{color:#64748b;font-size:12px}
-.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
-.tb{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}
-.tb h2{font-size:16px;margin:0}
-.pl{display:block;text-decoration:none;color:inherit;border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.pl:hover{background:var(--l);border-color:var(--c)}
-.pl.ok{background:#eef6f0;border-color:#b7d7c3}.pl.ip{background:#fbeff0;border-color:#efc3c9}
-.pl .r1{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.pl .m{font-size:12px;color:#64748b}.pl p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.chip{font-size:11px;border-radius:99px;padding:1px 9px;background:#e2e8f0;color:#334155;font-weight:600}
-.emp{color:#94a3b8;text-align:center;padding:16px}
-.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
-.bar i{display:block;height:12px;background:var(--c);border-radius:6px;min-width:2px}
-.bar span:first-child{width:170px;flex:none}
-table{border-collapse:collapse;width:100%;font-size:12px}
-th,td{border:1px solid #e2e8f0;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f8fafc}
-.sc{overflow:auto;max-height:420px}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px}
-dialog{border:0;border-radius:16px;padding:22px;width:min(480px,94vw);box-shadow:0 20px 40px rgba(15,23,42,.35)}
-dialog::backdrop{background:rgba(15,23,42,.6)}
-dialog h2{margin:0 0 6px;font-size:17px}
-.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
+  .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+  .kal-drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s;flex:1 1 380px;min-width:0}
+  .kal-drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  .kal-drop.compact strong{font-size:13.5px}
+  .kal-drop.compact span{margin-top:0;font-size:12px}
+  .kal-drop.over{border-color:var(--acc);background:#eef4ff}
+  .kal-drop strong{font-size:15px}
+  .kal-drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  .kal-warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto;background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;display:none;font-size:12px}
+  .kal-warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
 
-#adm{width:min(780px,96vw);max-height:92vh}
-dialog h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#475569;margin:16px 0 8px}
-.g3{display:grid;gap:10px;grid-template-columns:1.3fr 1fr 1fr}
-.ubx{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px}
-.btns .b{flex:1;padding:10px}
-.pn{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
-.ur{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:12px}
-.ur small{display:block;color:#64748b}.ua{display:flex;gap:6px;flex-shrink:0}
-.b.am{background:#a16207}.b.ro{background:#e11d48}
-.chip.pas{background:#fee2e2;color:#b91c1c}
-.atab{display:flex;gap:6px;border-bottom:1px solid #e2e8f0;margin:12px 0}
-.atab button{background:none;padding:9px 14px;font-weight:600;color:#64748b;border-bottom:3px solid transparent}
-.atab button.on{color:var(--c);border-bottom-color:var(--c)}
-@media(max-width:700px){.g3{grid-template-columns:1fr}.ur{flex-direction:column;align-items:flex-start}}
-@media print{header,nav,.noprint{display:none!important}body{background:#fff}.sc{max-height:none;overflow:visible}}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
+  button.danger:hover{background:var(--warnbg)}
+  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
+  button.hdr-btn:hover{background:#27467a}
+  button:disabled{opacity:.45;cursor:default}
 
-.sc th{position:sticky;top:0;z-index:1}
-#t_ist{max-height:none}
-td button{padding:2px 8px;border-radius:8px;background:#f1f5f9;color:#334155}
-.panel{margin-bottom:14px}
-.row select{min-width:130px}
-#app{display:flex;flex-direction:column;min-height:100vh}
-main{max-width:1400px;width:100%;flex:1}
+  .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 10px;align-items:center}
+  .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .mtab:hover{border-color:var(--acc);color:var(--acc)}
+  .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
+
+  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
+  .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
+  .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+  input[type="search"],input[type="text"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  .tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
+  tr:hover td{background:#f7faff}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .note{color:var(--mut);font-size:12px}
+  .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
+
+  /* ===== TEMA (portal görünümü) ===== */
+  @media screen{
+  body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed;min-height:100vh}
+  header{position:relative;overflow:hidden;padding:20px 20px 22px;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);box-shadow:0 10px 30px rgba(11,20,40,.28)}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
+  header>*{position:relative;z-index:1}
+  .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
+  .ort-amblem{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);font-style:normal}
+  .ort-amblem svg{width:40px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  header h1{font-size:21px}
+  header h1 small{display:block;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2;margin-top:3px}
+  header p{max-width:560px;margin-top:6px}
+  .hd-nabiz{position:absolute!important;left:44%;bottom:6px;width:26%;height:46px;fill:none;stroke:#fb7185;stroke-width:2;opacity:.33;pointer-events:none;z-index:0!important}
+  button.hdr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
+  button.hdr-btn:hover{background:rgba(255,255,255,.18)}
+  button.hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .role-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 12px}
+  .panel-box{border-radius:18px;border-color:#dbe4f3;box-shadow:0 10px 28px rgba(30,47,79,.09)}
+  .main-tabs{gap:6px;padding:8px;background:rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);border:0}
+  .mtab{border-radius:12px;border-color:transparent;background:transparent}
+  .mtab:hover{background:#e8eef8}
+  .mtab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
+  button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
+  button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
+  button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
+  th{background:#e6edf9;color:#14213b}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
+  .ort-alt{text-align:center;padding:18px;font-size:11px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
+  @media(max-width:760px){.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
+  }
+  @media print{header,.ort-alt{display:none!important}}
 </style>
 </head>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="skkm"></div>
 <script src="ortak.js?v=9"></script>
- <main>
-  <div class="card panel"><div class="tb"><h2>SKKM</h2></div><div class="emp">🛠️ SKKM bölümü hazırlanıyor.</div></div>
- </main>
- <footer class="ort-alt" data-ort-alt></footer>
+<main>
+  <div id="wrapSkkm">
+    <div class="main-tabs" id="skkmTabs">
+      <button type="button" class="mtab active" data-stab="nva">Nakil Vaka Araştırma</button>
+      <button type="button" class="mtab" data-stab="nvi">Nakil Vaka İstatistik</button>
+      <button type="button" class="mtab" data-stab="nvt">Nakil Vaka Talepleri</button>
+      <button type="button" class="mtab" data-stab="ngb">Nakil Görüşme Bilgileri</button>
+      <button type="button" class="mtab" data-stab="kgi">Komuta Görüşme İstatistikleri</button>
+      <button type="button" class="mtab" data-stab="pgi">Personel Görüşme İstatistiği</button>
+      <button type="button" class="danger" id="btnSkkmTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="SKKM bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
+    </div>
+    <div id="skkmViews"></div>
+  </div>
+</main>
+<footer class="ort-alt" data-ort-alt></footer>
 </div>
+<div id="toast" class="hide"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
-const db=supabase.createClient('https://adylgqlzumwnzgehqjwf.supabase.co','sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4');
-(async()=>{
-  const{data:{user}}=await db.auth.getUser();
-  if(!user){location.href='index.html';return}
-  const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(!p||!p.aktif){location.href='index.html';return}
-  if(!ortakKullanici(p))return;            // yetki (admin / SKKM Birimi) ortak.js içinde denetlenir
-  document.getElementById('app').classList.remove('hide');
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const SKKM_MODS = [
+  { id: "nva", ad: "Nakil Vaka Araştırma" },
+  { id: "nvi", ad: "Nakil Vaka İstatistik" },
+  { id: "nvt", ad: "Nakil Vaka Talepleri" },
+  { id: "ngb", ad: "Nakil Görüşme Bilgileri" },
+  { id: "kgi", ad: "Komuta Görüşme İstatistikleri" },
+  { id: "pgi", ad: "Personel Görüşme İstatistiği" }
+];
+
+const skkmState = {};
+let skkmActiveTab = "nva";
+
+function buildSkkmViews() {
+  const wrap = $("#skkmViews");
+  wrap.innerHTML = SKKM_MODS.map((m, idx) => `
+    <div id="view_${m.id}"${idx > 0 ? ' style="display:none"' : ""}>
+      <div class="upl-row">
+        <div id="drop_${m.id}" class="kal-drop" data-drop="${m.id}">
+          <strong>${esc(m.ad)} Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <input id="file_${m.id}" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+        </div>
+        <div id="warn_${m.id}" class="kal-warn"></div>
+      </div>
+      <div id="status_${m.id}" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+      <div id="sum_${m.id}" style="display:none"></div>
+      <section id="sec_${m.id}" class="panel-box" style="display:none">
+        <div class="d-head">
+          <h3 class="sec" style="font-size:15px;margin:0">📊 ${esc(m.ad)}</h3>
+          <span class="note" id="stats_${m.id}"></span>
+        </div>
+        <div id="body_${m.id}"></div>
+      </section>
+    </div>`).join("");
+
+  SKKM_MODS.forEach(m => {
+    skkmState[m.id] = { rows: [], headers: [], fileName: "", sheetName: "" };
+    const drop = $("#drop_" + m.id), fi = $("#file_" + m.id);
+    drop.addEventListener("click", () => fi.click());
+    fi.addEventListener("change", () => { if (fi.files[0]) handleSkkmFile(m.id, fi.files[0]); fi.value = ""; });
+    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleSkkmFile(m.id, f); });
+  });
+}
+
+function setSkkmStatus(id, msg, err) {
+  const el = $("#status_" + id);
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = err ? "var(--warn)" : "var(--mut)";
+}
+
+async function handleSkkmFile(id, file) {
+  try {
+    if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
+    const wEl = $("#warn_" + id);
+    wEl.style.display = "none";
+    setSkkmStatus(id, "Dosya okunuyor…");
+    await new Promise(r => setTimeout(r, 25));
+
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const wbInfo = XLSX.read(buf, { type: "array", bookSheets: true });
+    const sheetName = wbInfo.SheetNames[0];
+    const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
+    const ws = wb.Sheets[sheetName];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    if (!aoa.length) throw new Error("Sayfada veri bulunamadı.");
+
+    const hdrRow = aoa.findIndex(r => r.some(c => String(c ?? "").trim() !== ""));
+    if (hdrRow < 0) throw new Error("Başlık satırı bulunamadı.");
+    const headers = aoa[hdrRow].map(c => String(c ?? "").trim());
+    const rows = aoa.slice(hdrRow + 1).filter(r => r.some(c => String(c ?? "").trim() !== ""));
+
+    skkmState[id] = { rows, headers, fileName: file.name, sheetName };
+    $("#drop_" + id).classList.add("compact");
+    wEl.style.display = "block";
+    wEl.className = "kal-warn ok";
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + headers.filter(Boolean).length + " · <b>Satır:</b> " + rows.length.toLocaleString("tr-TR");
+    setSkkmStatus(id, rows.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + ").");
+    renderSkkmTab(id);
+  } catch (e) {
+    setSkkmStatus(id, "Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function renderSkkmTab(id) {
+  const st = skkmState[id];
+  const sec = $("#sec_" + id), body = $("#body_" + id), stats = $("#stats_" + id);
+  if (!st || !st.rows.length) {
+    sec.style.display = "none";
+    body.innerHTML = "";
+    stats.textContent = "";
+    return;
+  }
+  sec.style.display = "block";
+  stats.textContent = st.rows.length.toLocaleString("tr-TR") + " kayıt · " + st.fileName;
+  const cols = st.headers.filter(Boolean);
+  body.innerHTML = '<div class="note">Dosya yüklendi. Algılanan sütunlar (' + cols.length + '): <b>' + cols.map(esc).join(", ") + '</b></div>';
+}
+
+function resetSkkmOne(id, silent) {
+  skkmState[id] = { rows: [], headers: [], fileName: "", sheetName: "" };
+  $("#drop_" + id).classList.remove("compact");
+  $("#file_" + id).value = "";
+  $("#warn_" + id).style.display = "none"; $("#warn_" + id).innerHTML = "";
+  $("#sum_" + id).style.display = "none"; $("#sum_" + id).innerHTML = "";
+  $("#sec_" + id).style.display = "none"; $("#body_" + id).innerHTML = ""; $("#stats_" + id).textContent = "";
+  const mod = SKKM_MODS.find(m => m.id === id);
+  setSkkmStatus(id, silent ? "" : (mod ? mod.ad + " verileri temizlendi." : "Veriler temizlendi."));
+}
+
+function resetSkkmAll(silent) {
+  SKKM_MODS.forEach(m => resetSkkmOne(m.id, silent));
+}
+
+function switchSkkmTab(id) {
+  if (!skkmState[id]) id = "nva";
+  skkmActiveTab = id;
+  document.querySelectorAll("#skkmTabs .mtab").forEach(b => b.classList.toggle("active", b.dataset.stab === id));
+  SKKM_MODS.forEach(m => { $("#view_" + m.id).style.display = m.id === id ? "block" : "none"; });
+  renderSkkmTab(id);
+}
+
+buildSkkmViews();
+
+$("#skkmTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab"); if (!b) return;
+  switchSkkmTab(b.dataset.stab);
+});
+
+$("#btnSkkmTemizle").addEventListener("click", () => {
+  const hasAny = SKKM_MODS.some(m => skkmState[m.id].rows.length > 0);
+  if (!hasAny) {
+    setSkkmStatus(skkmActiveTab, "Temizlenecek yüklü veri yok.");
+    return;
+  }
+  if (!confirm("SKKM bölümüne yüklenen tüm Excel verileri temizlensin mi?")) return;
+  resetSkkmAll(false);
+});
+
+window.addEventListener("pagehide", () => { try { resetSkkmAll(true); } catch (e) {} });
+document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try { resetSkkmAll(true); } catch (e) {} } }, true);
+
+(async () => {
+  if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
+  const db = window.supabase.createClient("https://adylgqlzumwnzgehqjwf.supabase.co", "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4");
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) { location.href = "index.html"; return; }
+  const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (!p || !p.aktif) { location.href = "index.html"; return; }
+  if (!ortakKullanici(p)) return;           // yetki (admin / SKKM Birimi) ortak.js içinde denetlenir
+  $("#app").classList.remove("hide");
+  switchSkkmTab("nva");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
 </body>
