@@ -382,7 +382,7 @@
     <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🛠️ Arıza Kayıtları</h3><span class="note" id="arStat"></span></div>
     <div class="bar">
       <input id="arQ" type="search" placeholder="Ara: plaka, grup, tanım, açıklama…" style="min-width:260px" autocomplete="off">
-      <select id="arAmb"></select>
+      <select id="arAmb" style="width:290px;max-width:100%"></select>
       <select id="arDur"><option value="">Durum: tümü</option><option value="a">Devam eden arızalar</option><option value="k">Biten arızalar</option></select>
       <select id="arAD"><option value="">Araç durumu: tümü</option><option value="g">Gayri faal araçlar</option><option value="f">Faal araçlar</option></select>
       <button type="button" id="arTemiz">🧹 Temizle</button>
@@ -397,7 +397,8 @@
     <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">💧 AdBlue Teslim Kayıtları</h3><span class="note" id="adStat"></span></div>
     <div class="bar">
       <input id="adQ" type="search" placeholder="Ara: plaka, istasyon, teslim eden/alan…" style="min-width:250px" autocomplete="off">
-      <select id="adAmb"></select>
+      <select id="adAmb" style="width:290px;max-width:100%"></select>
+      <select id="adIst"></select>
       <button type="button" id="adTemiz">🧹 Temizle</button>
       <button type="button" id="adXlsx">📗 Excel'e aktar</button>
       <button type="button" id="adYeni" class="okbtn" style="margin-left:auto">➕ Yeni AdBlue</button>
@@ -786,7 +787,7 @@ function arSatir(){
 }
 function arCiz(){
   const sel=$("#arAmb"),v=sel.value;
-  sel.innerHTML='<option value="">Ambulans: tümü</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc(x.plaka)}</option>`).join("");sel.value=v;
+  sel.innerHTML='<option value="">Ambulans: tümü</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc([x.plaka,[x.marka,x.model].filter(Boolean).join(" "),x.tur].filter(Boolean).join(" — "))}</option>`).join("");sel.value=v;
   const l=arSatir(),g=l.slice(0,arLim),ac=AR.filter(r=>!r.ariza_bitis_tarihi),A=v&&D.find(x=>String(x.id)===v);
   $("#arStat").textContent=l.length+(l.length!==AR.length?" / "+AR.length:"")+" arıza";
   $("#arChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip dt-uy">Devam eden ${ac.length}</span><span class="chip dt-ar">Gayri faal araç ${new Set(ac.map(r=>r.arac_id)).size}</span>`;
@@ -881,13 +882,19 @@ async function adYukle(){
   AD=all;adHazir=true;adCiz();
 }
 const adPlTxt=r=>r.arac_id?arPl(r.arac_id):"DIŞ KURUM";
+const adIstKey=r=>{
+  const i=String(r.istasyon??"").trim(),e=String(r.ekip??"").trim();
+  return i&&e&&sade(i)!==sade(e)?i+" - "+e:(i||e);
+};
 function adSatir(){
-  const q=sade($("#adQ").value.trim()),a=$("#adAmb").value;
-  return AD.filter(r=>(!a||(a==="DIS_KURUM"?!r.arac_id:String(r.arac_id)===a))&&(!q||sade([adPlTxt(r),r.istasyon,r.ekip,r.teslim_eden,r.teslim_alan,r.km,r.miktar].join(" ")).includes(q)));
+  const q=sade($("#adQ").value.trim()),a=$("#adAmb").value,ist=$("#adIst").value;
+  return AD.filter(r=>(!a||(a==="DIS_KURUM"?!r.arac_id:String(r.arac_id)===a))&&(!ist||adIstKey(r)===ist)&&(!q||sade([adPlTxt(r),r.istasyon,r.ekip,r.teslim_eden,r.teslim_alan,r.km,r.miktar].join(" ")).includes(q)));
 }
 function adCiz(){
   const sel=$("#adAmb"),v=sel.value;
-  sel.innerHTML='<option value="">Ambulans: tümü</option><option value="DIS_KURUM">DIŞ KURUM (Plakasız)</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc(x.plaka)}</option>`).join("");sel.value=v;
+  sel.innerHTML='<option value="">Ambulans: tümü</option><option value="DIS_KURUM">DIŞ KURUM (Plakasız)</option>'+arPlk().map(x=>`<option value="${esc(x.id)}">${esc([x.plaka,[x.marka,x.model].filter(Boolean).join(" "),x.tur].filter(Boolean).join(" — "))}</option>`).join("");sel.value=v;
+  const selI=$("#adIst"),vi=selI.value;
+  selI.innerHTML='<option value="">İstasyon - Ekip: tümü</option>'+[...new Set(AD.map(adIstKey).filter(Boolean))].sort(konumCmp).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");selI.value=vi;
   const l=adSatir(),g=l.slice(0,adLim),topLt=l.reduce((s,r)=>s+(Number(r.miktar)||0),0);
   $("#adStat").textContent=l.length+(l.length!==AD.length?" / "+AD.length:"")+" kayıt";
   $("#adChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">Toplam ${topLt.toLocaleString("tr-TR")} L</span>`;
@@ -965,7 +972,8 @@ $("#adTablo").addEventListener("click",ev=>{
 });
 $("#adQ").addEventListener("input",()=>{adLim=300;adCiz()});
 $("#adAmb").addEventListener("change",()=>{adLim=300;adCiz()});
-$("#adTemiz").onclick=()=>{$("#adQ").value="";$("#adAmb").value="";adLim=300;adCiz()};
+$("#adIst").addEventListener("change",()=>{adLim=300;adCiz()});
+$("#adTemiz").onclick=()=>{$("#adQ").value="";$("#adAmb").value="";$("#adIst").value="";adLim=300;adCiz()};
 $("#adYeni").onclick=()=>adAc(null);
 $("#adXlsx").onclick=()=>{
   if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
