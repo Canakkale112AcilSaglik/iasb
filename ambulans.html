@@ -700,7 +700,6 @@ $("#btnAracEkle").onclick=()=>{
 };
 const kapat=()=>$("#ekModal").classList.remove("open");
 $("#ekKapat").onclick=kapat;$("#ekVazgec").onclick=kapat;
-$("#ekModal").addEventListener("click",ev=>{if(ev.target.id==="ekModal")kapat()});
 $("#ekForm").addEventListener("submit",async ev=>{
   ev.preventDefault();if(!ed&&!yeniArac)return;const b=$("#ekKaydet"),rec={};
   if(yeniArac){const pl=$("#e_plaka").value.replace(/\s+/g,"").toUpperCase();if(!pl){toast("Plaka giriniz.");return}
@@ -867,7 +866,6 @@ $("#arXlsx").onclick=()=>{
   excelAoa([["Plaka","Marka / Model","Tür","Arıza grubu","Arıza tanımı","Başlama","Bitiş","Gün","Durum","Açıklama"],...arSatir().map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return[a.plaka||"?",[a.marka,a.model].filter(Boolean).join(" "),a.tur||"",r.ariza_grubu||"",r.ariza_tanimi||"",fmt(r.ariza_baslama_tarihi),fmt(r.ariza_bitis_tarihi),arGun(r),arDurum(r.ariza_baslama_tarihi,r.ariza_bitis_tarihi),r.aciklama||""]})],"ARIZALAR","Arızalar");
 };
 $("#arKapat").onclick=arKapat;$("#arVazgec").onclick=arKapat;
-$("#arModal").addEventListener("click",ev=>{if(ev.target.id==="arModal")arKapat()});
 
 /* ===== ADBLUE SEKMESİ (amb_adblue) ===== */
 let AD=[],adHazir=false,adLim=300,adEd=null;
@@ -980,7 +978,6 @@ $("#adXlsx").onclick=()=>{
   excelAoa([["İstasyon","Ekip","Tarih","Plaka","KM","Miktar (L)","Teslim Eden","Teslim Alan"],...adSatir().map(r=>[r.istasyon||"",r.ekip||"",fmt(r.tarih),adPlTxt(r),r.km??"",r.miktar??"",r.teslim_eden||"",r.teslim_alan||""])],"ADBLUE","AdBlue");
 };
 $("#adKapat").onclick=adKapat;$("#adVazgec").onclick=adKapat;
-$("#adModal").addEventListener("click",ev=>{if(ev.target.id==="adModal")adKapat()});
 
 /* ===== OKSİJEN SEKMESİ (amb_oksijen + gb_istasyonlar) ===== */
 let IST=[],OK=[],okHazir=false,okLim=300,okEd=null;
@@ -1089,7 +1086,6 @@ $("#okXlsx").onclick=()=>{
   excelAoa([["İstasyon","Ekip","Tarih","Saat","1L Boş","1L Dolu","2L Boş","2L Dolu","10L Boş","10L Dolu","Teslim Alan","Teslim Eden"],...okSatir().map(r=>[okIstAd(r)||"",r.ekip||istBul(r.istasyon_id)?.kod||"",fmt(r.tarih),String(r.saat||"").slice(0,5),r.bos_1??0,r.dolu_1??0,r.bos_2??0,r.dolu_2??0,r.bos_10??0,r.dolu_10??0,r.teslim_alan||"",r.teslim_eden||""])],"OKSIJEN","Oksijen");
 };
 $("#okKapat").onclick=okKapat;$("#okVazgec").onclick=okKapat;
-$("#okModal").addEventListener("click",ev=>{if(ev.target.id==="okModal")okKapat()});
 
 
 /* ===== KM HESAPLAMA SEKMESİ (ASOS Ambulans Km Raporu - Yerel Excel) ===== */
@@ -1412,7 +1408,6 @@ function kdCiz(){
 $("#btnKonumDegis").onclick=()=>{document.querySelector('input[name=kd_mod][value="tek"]').checked=true;kdCiz();$("#kdModal").classList.add("open");};
 document.querySelectorAll("input[name=kd_mod]").forEach(r=>r.onchange=kdCiz);
 $("#kdKapat").onclick=kdKapat;$("#kdVazgec").onclick=kdKapat;
-$("#kdModal").addEventListener("click",ev=>{if(ev.target.id==="kdModal")kdKapat()});
 $("#kdForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const mod=$("input[name=kd_mod]:checked").value,b=$("#kdKaydet");

@@ -175,7 +175,18 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     const ortak=!!p.ortak||p.rol==='skkm';
     if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
-    const bdd=$('ortBirimDd');if(bdd){const varMi=!!bdd.querySelector('.ort-dd-list a:not(.hide)');bdd.classList.toggle('hide',!varMi)}
+    const bdd=$('ortBirimDd'),blist=$('ortBirimList');
+    if(bdd&&blist){
+      document.querySelectorAll('.ort-menu a[data-tek-birim]').forEach(a=>{a.removeAttribute('data-tek-birim');blist.appendChild(a)});
+      const acik=[...blist.querySelectorAll('a:not(.hide)')];
+      if(acik.length===1){
+        acik[0].setAttribute('data-tek-birim','1');
+        bdd.parentNode.insertBefore(acik[0],bdd);
+        bdd.classList.add('hide');
+      }else{
+        bdd.classList.toggle('hide',acik.length===0);
+      }
+    }
     if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
     const ek=p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
     try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
