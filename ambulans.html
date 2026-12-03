@@ -898,7 +898,7 @@ function adAc(r){
   $("#adMT").textContent=r?"✏️ AdBlue kaydı — "+adPlTxt(r):"➕ Yeni AdBlue kaydı";
   $("#adSil").classList.toggle("hide",!r);
   $("#adAlan").innerHTML=`<label for="ad_ar">Plaka</label><select id="ad_ar" required><option value="">Seçiniz…</option><option value="DIS_KURUM">DIŞ KURUM (Plakasız)</option>${arPlk().map(a=>`<option value="${esc(a.id)}">${esc([a.plaka,[a.marka,a.model].filter(Boolean).join(" "),a.tur].filter(Boolean).join(" — "))}</option>`).join("")}</select>
-<div class="ar-g2"><div><label for="ad_is">İstasyon (Konum)</label><input id="ad_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Plaka seçilince otomatik dolar"></div><div><label for="ad_ek">Ekip</label><input id="ad_ek" type="text" value="${esc(x.ekip??"")}" placeholder="Ekip kodu"></div></div>
+<div class="ar-g2"><div><label for="ad_is">İstasyon (Konum)</label><input id="ad_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Plaka seçilince otomatik dolar" readonly tabindex="-1" style="background:#f1f5f9;color:#475569;cursor:default"></div><div><label for="ad_ek">Ekip</label><input id="ad_ek" type="text" value="${esc(x.ekip??"")}" placeholder="Plaka seçilince otomatik dolar" readonly tabindex="-1" style="background:#f1f5f9;color:#475569;cursor:default"></div></div>
 <div class="ar-g2"><div><label for="ad_km">Kilometre (KM)</label><input id="ad_km" type="number" min="1" step="1" value="${esc(x.km??"")}"></div><div><label for="ad_mk">Miktar (Litre)</label><input id="ad_mk" type="number" min="1" step="0.5" list="dl_admk" value="${esc(x.miktar??"")}" required><datalist id="dl_admk">${AD_MIKTAR.map(m=>`<option value="${m}">`).join("")}</datalist></div></div>
 <label for="ad_tr">Tarih</label><input id="ad_tr" type="date" value="${esc(x.tarih||bugun())}" required>
 <div class="ar-g2"><div><label for="ad_te">Teslim Eden</label><input id="ad_te" type="text" value="${esc(x.teslim_eden??"")}"></div><div><label for="ad_ta">Teslim Alan</label><input id="ad_ta" type="text" value="${esc(x.teslim_alan??"")}"></div></div>`;
@@ -921,6 +921,7 @@ function adAc(r){
     if(v==="DIS_KURUM"){$("#ad_is").value="DIŞ KURUM";$("#ad_ek").value="DIŞ KURUM";syncKmReq();return}
     const a=D.find(k=>k.id===Number(v));
     if(a){$("#ad_is").value=a.konum||"";$("#ad_ek").value=a.konum_ekip||"";}
+    else{$("#ad_is").value="";$("#ad_ek").value="";}
     syncKmReq();
   };
   $("#adModal").classList.add("open");
