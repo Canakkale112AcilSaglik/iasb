@@ -1,6 +1,6 @@
 // Çanakkale 112 İASB portalı: önce ağ, çevrimdışıysa son önbellek. Sadece kendi dosyalarımız saklanır, veri saklanmaz.
-const V = 'iasb-v19';
-const DOSYALAR = ['./', 'index.html', 'ajanda.html', 'bulten.html', 'genel-bilgiler.html', 'bildirim.html', 'ambulans.html', 'arsiv.html', 'asos.html', 'ayniyat.html', 'bilgi-sistemleri.html', 'depo.html', 'disiplin.html', 'kalite.html', 'personel.html', 'tibbi-cihaz.html', 'skkm.html', 'sakom.html', 'bulten-app.js?v=10', 'bulten-config.js', 'ortak.js?v=9', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const V = 'iasb-v20';
+const DOSYALAR = ['./', 'index.html', 'ajanda.html', 'bulten.html', 'genel-bilgiler.html', 'bildirim.html', 'ambulans.html', 'arsiv.html', 'asos.html', 'ayniyat.html', 'bilgi-sistemleri.html', 'depo.html', 'disiplin.html', 'egitim.html', 'kalite.html', 'personel.html', 'tibbi-cihaz.html', 'skkm.html', 'sakom.html', 'bulten-app.js?v=10', 'bulten-config.js', 'ortak.js?v=9', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
 });

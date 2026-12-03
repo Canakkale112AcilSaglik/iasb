@@ -12,6 +12,7 @@
     bilgi_sistemleri:['bilgi-sistemleri.html','💻 Bilgi Sistemleri','Bilgi Sistemleri'],
     depo:['depo.html','📦 Depo','Depo'],
     disiplin:['disiplin.html','⚖️ Disiplin','Disiplin'],
+    egitim:['egitim.html','🎓 Eğitim','Eğitim'],
     kalite:['kalite.html','✅ Kalite','Kalite'],
     personel:['personel.html','👥 Personel','Personel'],
     tibbi_cihaz:['tibbi-cihaz.html','🩺 Tıbbi Cihaz','Tıbbi Cihaz'],
@@ -31,6 +32,7 @@
     bilgi_sistemleri:p=>p.rol==='admin'||birimde(p,'BİLGİ SİSTEMLERİ BİRİMİ'),
     depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ'),
     disiplin:p=>p.rol==='admin'||birimde(p,'DİSİPLİN BİRİMİ'),
+    egitim:p=>p.rol==='admin'||birimde(p,'EĞİTİM BİRİMİ'),
     kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
     personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
     tibbi_cihaz:p=>p.rol==='admin'||birimde(p,'TIBBİ CİHAZ BİRİMİ'),
@@ -127,7 +129,7 @@ ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
 <div class="ort-menu"><div class="ort-ic">${(()=>{
-    const BIRIM_KEYS=['ambulans','asos','ayniyat','bilgi_sistemleri','depo','disiplin','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+    const BIRIM_KEYS=['ambulans','asos','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
     const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`;
     const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
