@@ -339,6 +339,7 @@
     <div class="main-tabs" id="kaliteTabs">
       <button type="button" class="mtab active" id="kTabFormGiris" data-ktab="form_giris">Kontrol Form Giriş</button>
       <button type="button" class="mtab" id="kTabSorunlu" data-ktab="sorunlu">Sorunlu Formlar</button>
+      <button type="button" class="mtab" id="kTabKlinik" data-ktab="klinik">Klinik Danışmanlık</button>
       <button type="button" class="danger" id="btnKalTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Kalite bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
     </div>
 
@@ -381,6 +382,26 @@
           <span class="note" id="sorStats"></span>
         </div>
         <div id="sorBody"></div>
+      </section>
+    </div>
+
+    <div id="viewKaliteKlinik" style="display:none">
+      <div class="upl-row">
+        <div id="klnDrop" class="kal-drop">
+          <strong>Klinik Danışmanlık Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <input id="klnFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+        </div>
+        <div id="klnWarn" class="kal-warn"></div>
+      </div>
+      <div id="klnStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+      <div id="klnSummary" style="display:none"></div>
+      <section id="klnSection" class="panel-box" style="display:none">
+        <div class="d-head">
+          <h3 class="sec" style="font-size:15px;margin:0">🩺 Klinik Danışmanlık</h3>
+          <span class="note" id="klnStats"></span>
+        </div>
+        <div id="klnBody"></div>
       </section>
     </div>
   </div>
@@ -1120,9 +1141,71 @@ function resetSorunluData(silent) {
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
 }
 
+let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "";
+
+function setKlnStatus(msg, err) {
+  const el = $("#klnStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = err ? "var(--warn)" : "var(--mut)";
+}
+
+async function handleKlnFile(file) {
+  try {
+    if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
+    $("#klnWarn").style.display = "none";
+    setKlnStatus("Dosya okunuyor…");
+    await new Promise(r => setTimeout(r, 25));
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const wbInfo = XLSX.read(buf, { type: "array", bookSheets: true });
+    const sheetName = wbInfo.SheetNames[0];
+    const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
+    const ws = wb.Sheets[sheetName];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    if (!aoa.length) throw new Error("Sayfada veri bulunamadı.");
+
+    const hdrRow = aoa.findIndex(r => r.some(c => String(c ?? "").trim() !== ""));
+    if (hdrRow < 0) throw new Error("Başlık satırı bulunamadı.");
+    klnHeaders = aoa[hdrRow].map(c => String(c ?? "").trim());
+    klnRows = aoa.slice(hdrRow + 1).filter(r => r.some(c => String(c ?? "").trim() !== ""));
+    klnFileName = file.name;
+    klnSheetName = sheetName;
+
+    $("#klnDrop").classList.add("compact");
+    const wEl = $("#klnWarn");
+    wEl.style.display = "block";
+    wEl.className = "kal-warn ok";
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + klnHeaders.filter(Boolean).length + " · <b>Satır:</b> " + klnRows.length.toLocaleString("tr-TR");
+    setKlnStatus(klnRows.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + ").");
+    renderKln();
+  } catch (e) {
+    setKlnStatus("Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function renderKln() {
+  const sec = $("#klnSection"), body = $("#klnBody"), stats = $("#klnStats");
+  if (!klnRows.length) { sec.style.display = "none"; body.innerHTML = ""; return; }
+  sec.style.display = "block";
+  stats.textContent = klnRows.length.toLocaleString("tr-TR") + " kayıt · " + klnFileName;
+  const cols = klnHeaders.filter(Boolean);
+  body.innerHTML = '<div class="note" style="margin-bottom:8px">Dosya yüklendi. Algılanan sütunlar (' + cols.length + '): <b>' + cols.map(esc).join(", ") + '</b></div>';
+}
+
+function resetKlnData(silent) {
+  klnRows = []; klnHeaders = []; klnFileName = ""; klnSheetName = "";
+  $("#klnDrop").classList.remove("compact");
+  $("#klnFile").value = "";
+  $("#klnWarn").style.display = "none"; $("#klnWarn").innerHTML = "";
+  $("#klnSummary").style.display = "none"; $("#klnSummary").innerHTML = "";
+  $("#klnSection").style.display = "none"; $("#klnBody").innerHTML = ""; $("#klnStats").textContent = "";
+  setKlnStatus(silent ? "" : "Klinik Danışmanlık verileri temizlendi.");
+}
+
 function resetKaliteAll(silent) {
   resetKaliteData(silent);
   resetSorunluData(silent);
+  resetKlnData(silent);
 }
 
 const kalDrop = $("#kalDrop"), kalFi = $("#kalFile");
@@ -1139,6 +1222,13 @@ sorFi.addEventListener("change", () => { if (sorFi.files[0]) handleSorFile(sorFi
 ["dragleave", "drop"].forEach(e => sorDrop.addEventListener(e, ev => { ev.preventDefault(); sorDrop.classList.remove("over"); }));
 sorDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleSorFile(f); });
 
+const klnDrop = $("#klnDrop"), klnFi = $("#klnFile");
+klnDrop.addEventListener("click", () => klnFi.click());
+klnFi.addEventListener("change", () => { if (klnFi.files[0]) handleKlnFile(klnFi.files[0]); klnFi.value = ""; });
+["dragenter", "dragover"].forEach(e => klnDrop.addEventListener(e, ev => { ev.preventDefault(); klnDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => klnDrop.addEventListener(e, ev => { ev.preventDefault(); klnDrop.classList.remove("over"); }));
+klnDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleKlnFile(f); });
+
 $("#kfBody").addEventListener("click", ev => {
   const m = ev.target.closest("button[data-kfmod]");
   if (m) { kfMod = m.dataset.kfmod; renderKalFormGiris(); return; }
@@ -1147,18 +1237,20 @@ $("#kfBody").addEventListener("click", ev => {
 });
 
 $("#btnKalTemizle").addEventListener("click", () => {
-  if (!kalRecords.length && !sorRecords.length) {
+  if (!kalRecords.length && !sorRecords.length && !klnRows.length) {
     if (kalActiveTab === "sorunlu") setSorStatus("Temizlenecek yüklü veri yok.");
+    else if (kalActiveTab === "klinik") setKlnStatus("Temizlenecek yüklü veri yok.");
     else setKalStatus("Temizlenecek yüklü veri yok.");
     return;
   }
-  if (!confirm("Kalite bölümüne yüklenen tüm Excel verileri (Kontrol Form Giriş ve Sorunlu Formlar) temizlensin mi?")) return;
+  if (!confirm("Kalite bölümüne yüklenen tüm Excel verileri (Kontrol Form Giriş, Sorunlu Formlar ve Klinik Danışmanlık) temizlensin mi?")) return;
   resetKaliteAll(false);
 });
 
 const KALITE_TABS = {
   form_giris: ["#kTabFormGiris", "#viewKaliteFormGiris"],
-  sorunlu: ["#kTabSorunlu", "#viewKaliteSorunlu"]
+  sorunlu: ["#kTabSorunlu", "#viewKaliteSorunlu"],
+  klinik: ["#kTabKlinik", "#viewKaliteKlinik"]
 };
 function switchKaliteTab(tabName) {
   if (!KALITE_TABS[tabName]) tabName = "form_giris";
@@ -1170,6 +1262,7 @@ function switchKaliteTab(tabName) {
   try { localStorage.setItem("asos_kalite_tab", tabName); } catch (e) {}
   if (tabName === "form_giris") renderKalFormGiris();
   if (tabName === "sorunlu") renderSorPivot();
+  if (tabName === "klinik") renderKln();
 }
 
 $("#kaliteTabs").addEventListener("click", ev => {
