@@ -6,11 +6,16 @@
     ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
     bildirim:['bildirim.html','🔔 Bildirim','Bildirim'],
     bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
-    asos:['asos.html','📊 ASOS','ASOS'],
     ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
+    ana_depo:['ana-depo.html','📦 Ana Depo','Ana Depo'],
+    asos:['asos.html','📊 ASOS','ASOS'],
+    ayniyat:['ayniyat.html','🏷️ Ayniyat','Ayniyat'],
+    bilgi_sistemleri:['bilgi-sistemleri.html','💻 Bilgi Sistemleri','Bilgi Sistemleri'],
+    disiplin:['disiplin.html','⚖️ Disiplin','Disiplin'],
     kalite:['kalite.html','✅ Kalite','Kalite'],
     personel:['personel.html','👥 Personel','Personel'],
     tibbi_cihaz:['tibbi-cihaz.html','🩺 Tıbbi Cihaz','Tıbbi Cihaz'],
+    arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
@@ -20,15 +25,20 @@
   const BK=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
   const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
   const YETKI={
-    asos:p=>p.rol==='admin',
     ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
+    ana_depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ','ANA DEPO BİRİMİ'),
+    asos:p=>p.rol==='admin',
+    ayniyat:p=>p.rol==='admin'||birimde(p,'AYNİYAT BİRİMİ'),
+    bilgi_sistemleri:p=>p.rol==='admin'||birimde(p,'BİLGİ SİSTEMLERİ BİRİMİ'),
+    disiplin:p=>p.rol==='admin'||birimde(p,'DİSİPLİN BİRİMİ'),
     kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
     personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
     tibbi_cihaz:p=>p.rol==='admin'||birimde(p,'TIBBİ CİHAZ BİRİMİ'),
+    arsiv:p=>p.rol==='admin'||birimde(p,'ARŞİV BİRİMİ'),
     skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
     sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
   };
-  const ALT='Çanakkale İASB © 2026 • Agonya V2.6.17';
+  const ALT='Çanakkale İASB © 2026 • Agonya V2.6.11';
   const AMB='<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg>';
   const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
   const $=id=>document.getElementById(id);
@@ -117,7 +127,7 @@ ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
 <div class="ort-menu"><div class="ort-ic">${(()=>{
-    const BIRIM_KEYS=['asos','ambulans','kalite','personel','tibbi_cihaz','skkm','sakom'];
+    const BIRIM_KEYS=['ambulans','ana_depo','asos','ayniyat','bilgi_sistemleri','disiplin','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
     const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`;
     const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
