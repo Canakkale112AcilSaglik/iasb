@@ -359,7 +359,7 @@
   </div>
   <div id="w_arac">
     <div class="dash2">
-      <section class="panel-box"><div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⏰ Süresi yaklaşan / geçen belgeler <span class="chip" id="dsN"></span></h3></div><div class="tw" id="dsTablo" style="max-height:300px"></div></section>
+      <section class="panel-box"><div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">⏰ Süresi yaklaşan / geçen belgeler <span class="chip" id="dsN"></span></h3><select id="fDsTur" style="padding:3px 8px;font-size:12px"><option value="">Tümü</option><option value="sigorta">Sigorta</option><option value="kasko">Kasko</option><option value="muayene">Muayene</option><option value="bakim">Bakım</option><option value="ekc">EK-C</option></select></div><div class="tw" id="dsTablo" style="max-height:300px"></div></section>
       <section class="panel-box"><div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🛠️ Gayri faal araçlar <span class="chip" id="dgN"></span></h3></div><div class="tw" id="dgTablo" style="max-height:300px"></div></section>
     </div>
     <section class="panel-box">
@@ -590,7 +590,7 @@ async function yukle(){
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
   D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();if(kmRawRows.length)renderKmReports();
 }
-["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fKon","#fSure"].forEach(s=>$(s).addEventListener("change",draw));
+["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fKon","#fSure"].forEach(s=>$(s).addEventListener("change",draw));$("#fDsTur")?.addEventListener("change",dash);
 
 function xlsxStilUygula(ws, aoa, merges) {
   if (!ws || !aoa || !aoa.length) return;
@@ -714,12 +714,33 @@ $("#ekForm").addEventListener("submit",async ev=>{
   kapat();yeniArac=false;toast("Kaydedildi.");yukle();
 });
 /* ===== AMBULANSLAR ÜSTÜ PANO ===== */
+const kmKalan=r=>{
+  const g=Number(r.gelecek_bakim_km);
+  if(!g||!(g>0))return null;
+  const s=Number(r.bakim_km);
+  if(s>0&&s>=g)return{kalan:g-s,metin:(g-s).toLocaleString("tr-TR")+" km geçti",sinif:"ar"};
+  return null;
+};
 function dash(){
-  const t=Date.parse(bugun()),L=[];
-  D.forEach(r=>SURE.forEach(x=>{if(dsr(r[x.k]))L.push({p:r.plaka,t:x.t.replace(" bitiş",""),v:r[x.k],k:Math.round((Date.parse(r[x.k])-t)/864e5)})}));
-  L.sort((a,b)=>a.v<b.v?-1:a.v>b.v?1:a.p.localeCompare(b.p,"tr"));
+  const t=Date.parse(bugun()),fTur=$("#fDsTur")?.value||"",L=[];
+  D.forEach(r=>{
+    SURE.forEach(x=>{
+      const d=dsr(r[x.k]);
+      if(!d)return;
+      const ad=x.t.replace(" bitiş","");
+      const turKey=x.k==="sigorta_bitis"?"sigorta":x.k==="kasko_bitis"?"kasko":x.k==="muayene_bitis"?"muayene":x.k==="ek_c_bitis"?"ekc":"";
+      if(fTur&&fTur!==turKey)return;
+      const gun=Math.round((Date.parse(r[x.k])-t)/864e5);
+      L.push({p:r.plaka,t:ad,bitis:fmt(r[x.k]),kalan:gun<0?-gun+" gün geçti":gun===0?"bugün":gun+" gün kaldı",sinif:gun<0?"ar":"uy",sira:r[x.k]});
+    });
+    if(!fTur||fTur==="bakim"){
+      const b=kmKalan(r);
+      if(b)L.push({p:r.plaka,t:"Bakım KM",bitis:Number(r.gelecek_bakim_km).toLocaleString("tr-TR")+" km",kalan:b.metin,sinif:b.sinif,sira:"9999-99-99"});
+    }
+  });
+  L.sort((a,b)=>a.sira<b.sira?-1:a.sira>b.sira?1:a.p.localeCompare(b.p,"tr"));
   $("#dsN").textContent=L.length;
-  $("#dsTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Belge</th><th>Bitiş</th><th>Kalan</th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.p)}</b></td><td>${esc(o.t)}</td><td>${fmt(o.v)}</td><td class="dt-${o.k<0?"ar":"uy"}">${o.k<0?-o.k+" gün geçti":o.k===0?"bugün":o.k+" gün kaldı"}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Süresi yaklaşan belge yok</td></tr>'}</tbody></table>`;
+  $("#dsTablo").innerHTML=`<table><thead><tr><th>Plaka</th><th>Belge</th><th>Bitiş / Hedef</th><th>Durum</th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.p)}</b></td><td>${esc(o.t)}</td><td>${esc(o.bitis)}</td><td class="dt-${o.sinif}">${esc(o.kalan)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Uygun kayıt yok</td></tr>'}</tbody></table>`;
   const G=AR.filter(r=>!r.ariza_bitis_tarihi).sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1);
   $("#dgN").textContent=arHazir?new Set(G.map(r=>r.arac_id)).size:"";
   $("#dgTablo").innerHTML=arHazir?`<table><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${G.map(r=>{const a=D.find(x=>x.id===r.arac_id)||{};return`<tr><td><b>${esc(a.plaka||"?")}</b></td><td>${esc(aracKonum(a))}</td><td class="wrap-cell">${esc(r.ariza_tanimi)}</td><td>${fmt(r.ariza_baslama_tarihi)}</td><td class="dt-uy">${arGun(r)}</td></tr>`}).join("")||'<tr><td colspan="5" class="empty">Gayri faal araç yok</td></tr>'}</tbody></table>`:'<div class="note" style="padding:12px">Yükleniyor…</div>';
