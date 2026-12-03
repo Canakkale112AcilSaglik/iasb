@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://adylgqlzumwnzgehqjwf.supabase.co; img-src 'self' data:; base-uri 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="112 İASB">
+<meta name="theme-color" content="#1e2f4f">
+<title>SAKOM · Çanakkale 112 İASB</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
+  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  header h1{margin:0;font-size:18px;font-weight:600}
+  header p{margin:0;color:#b9c6dc;font-size:12px}
+  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .hdr-btn.on{background:#fff;color:#12233f}
+  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .hide{display:none!important}
+  #app{display:flex;flex-direction:column;min-height:100vh}
+  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
+
+  .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+  .kal-drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s;flex:1 1 380px;min-width:0}
+  .kal-drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  .kal-drop.compact strong{font-size:13.5px}
+  .kal-drop.compact span{margin-top:0;font-size:12px}
+  .kal-drop.over{border-color:var(--acc);background:#eef4ff}
+  .kal-drop strong{font-size:15px}
+  .kal-drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  .kal-warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto;background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;display:none;font-size:12px}
+  .kal-warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
+  button.danger:hover{background:var(--warnbg)}
+  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
+  button.hdr-btn:hover{background:#27467a}
+  button:disabled{opacity:.45;cursor:default}
+
+  .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 10px;align-items:center}
+  .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .mtab:hover{border-color:var(--acc);color:var(--acc)}
+  .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .stab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:10px;padding:6px 13px;font-size:12.5px;font-weight:600}
+  .stab:hover{border-color:var(--acc);color:var(--acc);background:#eef4ff}
+  .stab.active{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(30,47,79,.22)}
+
+  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
+  .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
+  .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+  input[type="search"],input[type="text"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  .tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
+  tr:hover td{background:#f7faff}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .note{color:var(--mut);font-size:12px}
+  .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
+
+  /* ===== TEMA (portal görünümü) ===== */
+  @media screen{
+  body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed;min-height:100vh}
+  header{position:relative;overflow:hidden;padding:20px 20px 22px;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);box-shadow:0 10px 30px rgba(11,20,40,.28)}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
+  header>*{position:relative;z-index:1}
+  .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
+  .ort-amblem{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);font-style:normal}
+  .ort-amblem svg{width:40px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  header h1{font-size:21px}
+  header h1 small{display:block;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2;margin-top:3px}
+  header p{max-width:560px;margin-top:6px}
+  .hd-nabiz{position:absolute!important;left:44%;bottom:6px;width:26%;height:46px;fill:none;stroke:#fb7185;stroke-width:2;opacity:.33;pointer-events:none;z-index:0!important}
+  button.hdr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
+  button.hdr-btn:hover{background:rgba(255,255,255,.18)}
+  button.hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
+  .role-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 12px}
+  .panel-box{border-radius:18px;border-color:#dbe4f3;box-shadow:0 10px 28px rgba(30,47,79,.09)}
+  .main-tabs{gap:6px;padding:8px;background:rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);border:0}
+  .mtab{border-radius:12px;border-color:transparent;background:transparent}
+  .mtab:hover{background:#e8eef8}
+  .mtab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
+  button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
+  button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
+  button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
+  th{background:#e6edf9;color:#14213b}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
+  .ort-alt{text-align:center;padding:18px;font-size:11px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
+  @media(max-width:760px){.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
+  }
+  @media print{header,.ort-alt{display:none!important}}
+</style>
+</head>
+<body>
+<div id="app" class="hide">
+<div id="ortak-ust" data-sayfa="sakom"></div>
+<script src="ortak.js?v=9"></script>
+<main>
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📡 SAKOM</h3></div>
+    <div class="note" style="padding:18px 4px">🛠️ SAKOM bölümü hazırlanıyor.</div>
+  </section>
+</main>
+<footer class="ort-alt" data-ort-alt></footer>
+</div>
+<div id="toast" class="hide"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+(async () => {
+  if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
+  const db = window.supabase.createClient("https://adylgqlzumwnzgehqjwf.supabase.co", "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4");
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) { location.href = "index.html"; return; }
+  const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (!p || !p.aktif) { location.href = "index.html"; return; }
+  if (!ortakKullanici(p)) return;
+  document.getElementById("app").classList.remove("hide");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
