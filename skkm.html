@@ -54,6 +54,10 @@
   .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
   .mtab:hover{border-color:var(--acc);color:var(--acc)}
   .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .stab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:10px;padding:6px 13px;font-size:12.5px;font-weight:600}
+  .stab:hover{border-color:var(--acc);color:var(--acc);background:#eef4ff}
+  .stab.active{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(30,47,79,.22)}
 
   .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
   .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
@@ -109,16 +113,21 @@
 <script src="ortak.js?v=9"></script>
 <main>
   <div id="wrapSkkm">
-    <div class="main-tabs" id="skkmTabs">
-      <button type="button" class="mtab active" data-stab="nva">Nakil Vaka Araştırma</button>
-      <button type="button" class="mtab" data-stab="nvi">Nakil Vaka İstatistik</button>
-      <button type="button" class="mtab" data-stab="nvt">Nakil Vaka Talepleri</button>
-      <button type="button" class="mtab" data-stab="ngb">Nakil Görüşme Bilgileri</button>
-      <button type="button" class="mtab" data-stab="kgi">Komuta Görüşme İstatistikleri</button>
-      <button type="button" class="mtab" data-stab="pgi">Personel Görüşme İstatistiği</button>
+    <div class="main-tabs" id="skkmMainTabs">
+      <button type="button" class="mtab active" data-mtab="hk">🏥 Hastane Koordinasyon</button>
       <button type="button" class="danger" id="btnSkkmTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="SKKM bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
     </div>
-    <div id="skkmViews"></div>
+    <div id="main_hk">
+      <div class="subtabs" id="skkmTabs">
+        <button type="button" class="stab active" data-stab="nva">Nakil Vaka Araştırma</button>
+        <button type="button" class="stab" data-stab="nvi">Nakil Vaka İstatistik</button>
+        <button type="button" class="stab" data-stab="nvt">Nakil Vaka Talepleri</button>
+        <button type="button" class="stab" data-stab="ngb">Nakil Görüşme Bilgileri</button>
+        <button type="button" class="stab" data-stab="kgi">Komuta Görüşme İstatistikleri</button>
+        <button type="button" class="stab" data-stab="pgi">Personel Görüşme İstatistiği</button>
+      </div>
+      <div id="skkmViews"></div>
+    </div>
   </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -247,18 +256,28 @@ function resetSkkmAll(silent) {
   SKKM_MODS.forEach(m => resetSkkmOne(m.id, silent));
 }
 
+function switchSkkmMainTab(mid) {
+  document.querySelectorAll("#skkmMainTabs .mtab").forEach(b => b.classList.toggle("active", b.dataset.mtab === mid));
+  document.querySelectorAll("#wrapSkkm > div[id^=main_]").forEach(v => { v.style.display = v.id === "main_" + mid ? "block" : "none"; });
+}
+
 function switchSkkmTab(id) {
   if (!skkmState[id]) id = "nva";
   skkmActiveTab = id;
-  document.querySelectorAll("#skkmTabs .mtab").forEach(b => b.classList.toggle("active", b.dataset.stab === id));
+  document.querySelectorAll("#skkmTabs .stab").forEach(b => b.classList.toggle("active", b.dataset.stab === id));
   SKKM_MODS.forEach(m => { $("#view_" + m.id).style.display = m.id === id ? "block" : "none"; });
   renderSkkmTab(id);
 }
 
 buildSkkmViews();
 
-$("#skkmTabs").addEventListener("click", ev => {
+$("#skkmMainTabs").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
+  switchSkkmMainTab(b.dataset.mtab);
+});
+
+$("#skkmTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".stab"); if (!b) return;
   switchSkkmTab(b.dataset.stab);
 });
 
