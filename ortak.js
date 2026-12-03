@@ -51,12 +51,20 @@
 .ort-b{background:rgba(0,0,0,.2);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:12px;padding:8px 14px;font:600 12px/1.45 "Segoe UI",Tahoma,Geneva,Verdana,sans-serif;text-decoration:none;cursor:pointer}
 .ort-b:hover{background:rgba(0,0,0,.32)}
 .ort-b.ort-am{background:#a16207;border-color:#a16207}.ort-b.ort-am:hover{background:#854d0e}
-.ort-menu{background:#fff;border-bottom:1px solid #e2e8f0}
-.ort-menu .ort-ic{justify-content:flex-start;flex-wrap:nowrap;gap:6px;padding:0 16px;overflow-x:auto}
-.ort-menu a{padding:12px 16px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none}
-.ort-menu a:hover{color:#1e293b}
-.ort-menu a.on{color:#1e2f4f;border-bottom-color:#1e2f4f}
-.ort-menu a.hide{display:none}
+.ort-menu{background:#fff;border-bottom:1px solid #e2e8f0;position:relative;z-index:30}
+.ort-menu .ort-ic{justify-content:flex-start;flex-wrap:wrap;gap:6px;padding:0 16px;overflow:visible}
+.ort-menu a,.ort-dd-btn{padding:12px 16px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer;font:600 13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif;display:inline-flex;align-items:center;gap:5px}
+.ort-menu a:hover,.ort-dd-btn:hover{color:#1e293b}
+.ort-menu a.on,.ort-dd-btn.on{color:#1e2f4f;border-bottom-color:#1e2f4f}
+.ort-menu a.hide,.ort-dd.hide{display:none}
+.ort-dd{position:relative;display:inline-flex;align-items:center}
+.ort-dd-ok{font-size:10px;opacity:.75;transition:transform .15s}
+.ort-dd.open .ort-dd-ok{transform:rotate(180deg)}
+.ort-dd-list{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:#fff;border:1px solid #dbe4f3;border-radius:14px;box-shadow:0 14px 32px rgba(15,23,42,.18);padding:6px;z-index:60;flex-direction:column;gap:2px}
+.ort-dd.open .ort-dd-list{display:flex}
+.ort-dd-list a{padding:9px 12px!important;border-radius:10px!important;border:0!important;display:flex;align-items:center;gap:8px;color:#334155}
+.ort-dd-list a:hover{background:#eef4ff;color:#12233f}
+.ort-dd-list a.on{color:#fff!important;background:linear-gradient(135deg,#2c4a80,#14213b)!important}
 .ort-alt{text-align:center;padding:14px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;background:#fff}
 .ort-giris{border-top:1px solid #f1f5f9;margin-top:8px;padding-top:12px;text-align:center;font-size:11px;color:#94a3b8}
 @media(max-width:700px){.ort-ust h1{font-size:17px}#clk{width:100%;border:0}.ort-menu .ort-ic{flex-wrap:wrap;gap:0;padding:0 8px}.ort-menu a{padding:10px 8px;font-size:12.5px}}
@@ -77,9 +85,9 @@ body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgb
 .ort-kul{background:rgba(255,255,255,.08);border-radius:16px;backdrop-filter:blur(6px)}
 .ort-menu{background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(30,47,79,.07)}
 .ort-menu .ort-ic{padding-top:8px;padding-bottom:8px}
-.ort-menu a{border:0;border-radius:12px;padding:9px 16px}
-.ort-menu a:hover{background:#e8eef8}
-.ort-menu a.on{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);box-shadow:0 6px 16px rgba(30,47,79,.3)}
+.ort-menu a,.ort-dd-btn{border:0;border-radius:12px;padding:9px 16px}
+.ort-menu a:hover,.ort-dd-btn:hover{background:#e8eef8}
+.ort-menu a.on,.ort-dd-btn.on{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);box-shadow:0 6px 16px rgba(30,47,79,.3)}
 .ort-alt{border:0;color:#bfd3f2;padding:18px;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
 .card,.tb:not(.card .tb),.cal{border-color:#dbe4f3;border-radius:20px;box-shadow:0 10px 28px rgba(30,47,79,.09)}
 .card .card{border-radius:14px;box-shadow:none}
@@ -108,7 +116,21 @@ dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
-<div class="ort-menu"><div class="ort-ic">${Object.entries(SAYFALAR).map(([k,s])=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`).join('')}</div></div>`;
+<div class="ort-menu"><div class="ort-ic">${(()=>{
+    const BIRIM_KEYS=['asos','ambulans','kalite','personel','tibbi_cihaz','skkm','sakom'];
+    const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}${k==='genel'?' style="margin-left:auto"':''}>${s[1]}</a>`;
+    const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
+    const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
+    const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
+    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div>`+link('genel',SAYFALAR.genel);
+  })()}</div></div>`;
+
+  const dd=$('ortBirimDd'),ddBtn=$('ortBirimBtn');
+  if(dd&&ddBtn){
+    ddBtn.onclick=ev=>{ev.stopPropagation();const ac=dd.classList.toggle('open');ddBtn.setAttribute('aria-expanded',ac?'true':'false')};
+    document.addEventListener('click',ev=>{if(!dd.contains(ev.target)){dd.classList.remove('open');ddBtn.setAttribute('aria-expanded','false')}});
+    document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){dd.classList.remove('open');ddBtn.setAttribute('aria-expanded','false')}});
+  }
 
   document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT);
   document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT));
@@ -140,6 +162,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     const ortak=!!p.ortak||p.rol==='skkm';
     if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
+    const bdd=$('ortBirimDd');if(bdd){const varMi=!!bdd.querySelector('.ort-dd-list a:not(.hide)');bdd.classList.toggle('hide',!varMi)}
     if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
     const ek=p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
     try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
