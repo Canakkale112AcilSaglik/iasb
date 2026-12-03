@@ -1002,6 +1002,14 @@ function okSatir(){
   const q=sade($("#okQ").value.trim()),e=$("#okEkip").value;
   return OK.filter(r=>(!e||String(r.istasyon_id)===e||r.ekip===e)&&(!q||sade([r.ekip,r.istasyon,r.teslim_alan,r.teslim_eden,r.tarih].join(" ")).includes(q)));
 }
+const okIstAd=r=>{
+  const i=istBul(r.istasyon_id);
+  if(i&&i.istasyon)return i.istasyon;
+  let t=String(r.istasyon??"").trim();
+  const ek=String(r.ekip??"").trim();
+  if(t&&ek&&sade(t).endsWith(" - "+sade(ek)))t=t.slice(0,-(ek.length+3)).trim();
+  return t;
+};
 function okCiz(){
   const sel=$("#okEkip"),v=sel.value;
   sel.innerHTML='<option value="">Ekip: tümü</option>'+IST.map(x=>`<option value="${esc(x.id)}">${esc(x.istasyon?x.istasyon+" - "+x.kod:x.kod)}</option>`).join("");sel.value=v;
@@ -1009,36 +1017,34 @@ function okCiz(){
   const sum=k=>l.reduce((s,r)=>s+(Number(r[k])||0),0);
   $("#okStat").textContent=l.length+(l.length!==OK.length?" / "+OK.length:"")+" kayıt";
   $("#okChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">1L: ${sum("bos_1")} boş / ${sum("dolu_1")} dolu</span><span class="chip">2L: ${sum("bos_2")} boş / ${sum("dolu_2")} dolu</span><span class="chip">10L: ${sum("bos_10")} boş / ${sum("dolu_10")} dolu</span>`;
-  $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>Ekip</th><th>İstasyon</th><th>Tarih</th><th>Saat</th><th>Teslim Alan</th><th>Teslim Eden</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${esc(istEtiket(r.istasyon||istBul(r.istasyon_id)?.istasyon||r.ekip)||"—")}</td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
+  $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>Ekip</th><th>İstasyon</th><th>Tarih</th><th>Saat</th><th>Teslim Alan</th><th>Teslim Eden</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${esc(okIstAd(r)||"—")}</td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function okAc(r){
   okEd=r||null;const x=r||{tarih:bugun(),saat:simdiSaat(),bos_1:0,dolu_1:0,bos_2:0,dolu_2:0,bos_10:0,dolu_10:0};
-  const secIst=r?r.istasyon_id:$("#okEkip").value;
-  $("#okMT").textContent=r?"✏️ Oksijen kaydı — "+esc(r.ekip||istBul(r.istasyon_id)?.kod||""):"➕ Yeni Oksijen kaydı";
+  const fObj=!r&&$("#okEkip").value?istBul(Number($("#okEkip").value)):null;
+  const mevIst=r?okIstAd(r):(fObj?.istasyon||"");
+  const mevEk=r?(r.ekip||istBul(r.istasyon_id)?.kod||""):(fObj?.kod||"");
+  $("#okMT").textContent=r?"✏️ Oksijen kaydı — "+esc(mevEk):"➕ Yeni Oksijen kaydı";
   $("#okSil").classList.toggle("hide",!r);
-  $("#okAlan").innerHTML=`<label for="ok_ek">Ekip</label><select id="ok_ek" required><option value="">Seçiniz…</option>${IST.map(i=>`<option value="${esc(i.id)}">${esc(i.istasyon?i.istasyon+" - "+i.kod:i.kod)}</option>`).join("")}</select>
-<label for="ok_is">İstasyon</label><input id="ok_is" type="text" value="${esc(x.istasyon??"")}" placeholder="Ekip seçilince otomatik dolar">
+  $("#okAlan").innerHTML=`<div class="ar-g2"><div><label for="ok_is">İstasyon</label><select id="ok_is" required></select></div><div><label for="ok_ek">Ekip</label><select id="ok_ek" required></select></div></div>
 <div class="ar-g2"><div><label for="ok_tr">Tarih</label><input id="ok_tr" type="date" value="${esc(x.tarih||bugun())}" required></div><div><label for="ok_sa">Saat</label><input id="ok_sa" type="time" value="${esc(String(x.saat||simdiSaat()).slice(0,5))}" required></div></div>
 <div class="ar-g2"><div><label for="ok_ta">Teslim Alan</label><input id="ok_ta" type="text" value="${esc(x.teslim_alan??"")}"></div><div><label for="ok_te">Teslim Eden</label><input id="ok_te" type="text" value="${esc(x.teslim_eden??"")}"></div></div>
 <div class="ar-g2"><div><label for="ok_1b">BOŞ 1 Litre</label><input id="ok_1b" type="number" min="0" step="1" value="${x.bos_1??0}"></div><div><label for="ok_1d">DOLU 1 Litre</label><input id="ok_1d" type="number" min="0" step="1" value="${x.dolu_1??0}"></div></div>
 <div class="ar-g2"><div><label for="ok_2b">BOŞ 2 Litre</label><input id="ok_2b" type="number" min="0" step="1" value="${x.bos_2??0}"></div><div><label for="ok_2d">DOLU 2 Litre</label><input id="ok_2d" type="number" min="0" step="1" value="${x.dolu_2??0}"></div></div>
 <div class="ar-g2"><div><label for="ok_10b">BOŞ 10 Litre</label><input id="ok_10b" type="number" min="0" step="1" value="${x.bos_10??0}"></div><div><label for="ok_10d">DOLU 10 Litre</label><input id="ok_10d" type="number" min="0" step="1" value="${x.dolu_10??0}"></div></div>`;
-  if(secIst)$("#ok_ek").value=secIst;
-  const syncEk=()=>{const i=istBul(Number($("#ok_ek").value));if(i)$("#ok_is").value=i.istasyon?(i.istasyon+" - "+i.kod):i.kod};
-  if(!r&&secIst)syncEk();
-  $("#ok_ek").onchange=syncEk;
+  konumEkipBagla($("#ok_is"),$("#ok_ek"),mevIst,mevEk);
   $("#okModal").classList.add("open");
 }
 const okKapat=()=>$("#okModal").classList.remove("open");
 $("#okForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
-  const istasyon_id=Number($("#ok_ek").value),tarih=$("#ok_tr").value,saat=$("#ok_sa").value;
-  if(!istasyon_id||!tarih||!saat){toast("Ekip, tarih ve saat kutuları boş bırakılamaz!");return}
-  const istObj=istBul(istasyon_id);
+  const istasyon=$("#ok_is").value.trim(),ekip=$("#ok_ek").value.trim(),tarih=$("#ok_tr").value,saat=$("#ok_sa").value;
+  if(!istasyon||!ekip||!tarih||!saat){toast("İstasyon, ekip, tarih ve saat kutuları boş bırakılamaz!");return}
+  const istObj=IST.find(i=>sade(i.istasyon)===sade(istasyon)&&sade(i.kod)===sade(ekip))||IST.find(i=>sade(i.kod)===sade(ekip));
   const rec={
-    istasyon_id,
-    ekip:istObj?istObj.kod:null,
-    istasyon:$("#ok_is").value.trim()||(istObj?istObj.istasyon:null),
+    istasyon_id:istObj?istObj.id:(okEd?.istasyon_id||null),
+    ekip,
+    istasyon,
     tarih,saat,
     teslim_alan:$("#ok_ta").value.trim()||null,
     teslim_eden:$("#ok_te").value.trim()||null,
@@ -1072,7 +1078,7 @@ $("#okTemiz").onclick=()=>{$("#okQ").value="";$("#okEkip").value="";okLim=300;ok
 $("#okYeni").onclick=()=>okAc(null);
 $("#okXlsx").onclick=()=>{
   if(!window.XLSX){toast("Excel kütüphanesi yüklenemedi.");return}
-  excelAoa([["Ekip","İstasyon","Tarih","Saat","Teslim Alan","Teslim Eden","1L Boş","1L Dolu","2L Boş","2L Dolu","10L Boş","10L Dolu"],...okSatir().map(r=>[r.ekip||istBul(r.istasyon_id)?.kod||"",r.istasyon||istBul(r.istasyon_id)?.istasyon||"",fmt(r.tarih),String(r.saat||"").slice(0,5),r.teslim_alan||"",r.teslim_eden||"",r.bos_1??0,r.dolu_1??0,r.bos_2??0,r.dolu_2??0,r.bos_10??0,r.dolu_10??0])],"OKSIJEN","Oksijen");
+  excelAoa([["Ekip","İstasyon","Tarih","Saat","Teslim Alan","Teslim Eden","1L Boş","1L Dolu","2L Boş","2L Dolu","10L Boş","10L Dolu"],...okSatir().map(r=>[r.ekip||istBul(r.istasyon_id)?.kod||"",okIstAd(r)||"",fmt(r.tarih),String(r.saat||"").slice(0,5),r.teslim_alan||"",r.teslim_eden||"",r.bos_1??0,r.dolu_1??0,r.bos_2??0,r.dolu_2??0,r.bos_10??0,r.dolu_10??0])],"OKSIJEN","Oksijen");
 };
 $("#okKapat").onclick=okKapat;$("#okVazgec").onclick=okKapat;
 $("#okModal").addEventListener("click",ev=>{if(ev.target.id==="okModal")okKapat()});
