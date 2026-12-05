@@ -81,7 +81,9 @@ dialog h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#47
 @media print{header,nav,.noprint{display:none!important}body{background:#fff}.sc{max-height:none;overflow:visible}}
 
 .sc th{position:sticky;top:0;z-index:1}
-#t_ist{max-height:none}
+#t_ist,#t_eposta{max-height:none}
+.info-not{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5}
+.info-not a{color:#1d4ed8;font-weight:700;text-decoration:underline}
 td button{padding:2px 8px;border-radius:8px;background:#f1f5f9;color:#334155}
 .panel{margin-bottom:14px}
 .row select{min-width:130px}
@@ -97,12 +99,16 @@ main{max-width:1400px;width:100%;flex:1}
   <div class="atab noprint" id="stab">
    <button type="button" data-s="ist" class="on">📍 İstasyonlar</button>
    <button type="button" data-s="arac">🚑 Ambulanslar / Araçlar</button>
+   <button type="button" data-s="eposta">📧 Birim E-Posta Adresleri</button>
   </div>
   <section id="s_ist">
    <div class="card panel" id="p_ist"></div>
   </section>
   <section id="s_arac" class="hide">
    <div class="card panel" id="p_arac"></div>
+  </section>
+  <section id="s_eposta" class="hide">
+   <div class="card panel" id="p_eposta"></div>
   </section>
  </main>
  <footer class="ort-alt" data-ort-alt></footer>
@@ -129,9 +135,10 @@ const fmt=s=>s?String(s).split('-').reverse().join('.'):'';
 const yil=new Date().getFullYear();
 const CFG={
  ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'kurum',t:'Kurum',f:1,req:1},{k:'tur',t:'Tür',f:1,req:1},{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'aktif',t:'Aktif',f:1,req:1,def:'Aktif',opts:['Aktif','Pasif']},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
- arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]}
+ arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]},
+ eposta:{table:'gb_eposta',title:'Birim E-Posta Adresleri',cols:[{k:'sira',t:'Sıra',type:'number'},{k:'birim',t:'Birim',f:1,req:1},{k:'eposta',t:'E-Posta Adresi',req:1},{k:'aciklama',t:'Açıklama'}]}
 };
-const D={ist:[],arac:[]},ST={};let admin=false,ed=null;
+const D={ist:[],arac:[],eposta:[]},ST={};let admin=false,ed=null;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),4500)}
 const cell=(x,r)=>x.type==='date'?fmt(r[x.k]):esc(r[x.k]);
 const uniq=(key,k)=>[...new Set(D[key].map(r=>r[k]).filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'tr'));
@@ -144,6 +151,7 @@ function buildPanel(key){
    <div id="st_${key}" style="margin-top:12px"></div>
    <div class="sc" id="t_${key}" style="margin-top:12px"></div>`;
   ST[key]={};
+  if(key==='eposta')$('st_eposta').innerHTML='<div class="info-not">ℹ️ Birim e-posta kullanıcılarını değiştirmek için <a href="http://yazilimdestek.saglik.gov.tr/" target="_blank" rel="noopener noreferrer">http://yazilimdestek.saglik.gov.tr/</a> adresine giriş yapıp destek talebi oluşturmanız gerekmektedir.</div>';
   $('q_'+key).oninput=()=>draw(key);
   c.cols.filter(x=>x.f).forEach(x=>$(`f_${key}_${x.k}`).onchange=()=>draw(key));
 }
@@ -185,7 +193,8 @@ function aracStats(rows){
 function draw(key){
   const c=CFG[key],rows=filtered(key);
   $('n_'+key).textContent=rows.length+(rows.length!==D[key].length?' / '+D[key].length:'');
-  $('t_'+key).innerHTML=`<table><thead><tr>${c.cols.map(x=>`<th>${x.t}</th>`).join('')}${admin?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr>${c.cols.map(x=>`<td>${cell(x,r)}</td>`).join('')}${admin?`<td><button data-edit="${key}:${r.id}">✏️</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${c.cols.length+1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
+  const tdHtml=(x,r)=>x.k==='eposta'&&r[x.k]?`<a href="mailto:${esc(r[x.k])}" style="color:#1d4ed8;font-weight:600;text-decoration:none">${esc(r[x.k])}</a>`:cell(x,r);
+  $('t_'+key).innerHTML=`<table><thead><tr>${c.cols.map(x=>`<th>${x.t}</th>`).join('')}${admin?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr>${c.cols.map(x=>`<td>${tdHtml(x,r)}</td>`).join('')}${admin?`<td><button data-edit="${key}:${r.id}">✏️</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${c.cols.length+1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
   if(key==='arac')aracStats(rows);
   if(key==='ist')istStats(rows);
 }
@@ -210,14 +219,15 @@ const istSiraCmp=(a,b)=>
   (a.id??0)-(b.id??0);
 async function load(key){
   const{data,error}=await db.from(CFG[key].table).select('*').order('id').limit(5000);
-  if(error){$('t_'+key).innerHTML='<div class="emp">Liste alınamadı. genel_bilgiler_kurulum.sql çalıştırıldı mı?</div>';return}
+  if(error){$('t_'+key).innerHTML=`<div class="emp">Liste alınamadı. ${key==='eposta'?'gb_eposta_kurulum.sql':'genel_bilgiler_kurulum.sql'} çalıştırıldı mı?</div>`;return}
   D[key]=data||[];
   if(key==='ist')D[key].sort(istSiraCmp);
+  if(key==='eposta')D[key].sort((a,b)=>(a.sira??9999)-(b.sira??9999)||(a.id??0)-(b.id??0));
   refill(key);draw(key);
 }
 $('stab').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;
   document.querySelectorAll('#stab button').forEach(x=>x.classList.toggle('on',x===b));
-  $('s_ist').classList.toggle('hide',b.dataset.s!=='ist');$('s_arac').classList.toggle('hide',b.dataset.s!=='arac')};
+  Object.keys(CFG).forEach(k=>$('s_'+k).classList.toggle('hide',b.dataset.s!==k))};
 function csv(key){
   const c=CFG[key],rows=filtered(key),q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const m='\ufeff'+c.cols.map(x=>q(x.t)).join(';')+'\r\n'+rows.map(r=>c.cols.map(x=>q(cell(x,r).replace(/&amp;/g,'&'))).join(';')).join('\r\n');
