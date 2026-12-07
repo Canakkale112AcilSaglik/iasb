@@ -1330,7 +1330,7 @@ const UL_FIELDS = {
 };
 
 let ulRecords = [], ulFileName = "", ulSheetName = "";
-let ulActiveMod = "kentsel", ulSearch = "", ulIncEkip = "", ulIncSadeceGec = true;
+let ulActiveMod = "kentsel", ulSearch = "", ulIncEkip = "";
 
 const ulColLetter = idx => {
   let n = idx + 1, s = "";
@@ -1543,8 +1543,8 @@ function buildUlasimCalc() {
     tot.dusuk = tot.top > 0 && tot.oran < UL_HEDEF_ORAN;
     const dusukIst = rows.filter(s => s.dusuk);
     const dusukSet = new Set(dusukIst.map(s => s.kodK));
-    const incVakalar = vakalar.filter(v => dusukSet.has(v.ekipK));
-    const incGecSayi = incVakalar.filter(v => v.gec).length;
+    const incVakalar = vakalar.filter(v => dusukSet.has(v.ekipK) && v.gec);
+    const incGecSayi = incVakalar.length;
     return { rows, tot, dusukIst, incVakalar, incGecSayi };
   };
 
@@ -1624,7 +1624,7 @@ function ulExportExcel(calc, mode) {
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd);
   };
   const ekleInc = (mod, sayfaAd, liste) => {
-    const src = liste || (ulIncSadeceGec ? calc[mod].incVakalar.filter(v => v.gec) : calc[mod].incVakalar);
+    const src = liste || calc[mod].incVakalar;
     const sorted = src.slice().sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }) || (b.sn - a.sn));
     const aoa = buildUlIncAoa(sorted, true);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -1645,12 +1645,6 @@ function ulExportExcel(calc, mode) {
     ekleOzet("kentsel", "KENTSEL");
     ekleOzet("kirsal", "KIRSAL");
     ad += "_KENTSEL_KIRSAL";
-  } else if (mode === "both_all") {
-    ekleOzet("kentsel", "KENTSEL");
-    ekleOzet("kirsal", "KIRSAL");
-    ekleInc("kentsel", "KENTSEL İNCELEME");
-    ekleInc("kirsal", "KIRSAL İNCELEME");
-    ad += "_TUMU";
   } else if (mode === "kentsel" || mode === "kirsal") {
     ekleOzet(mode, mode === "kentsel" ? "KENTSEL" : "KIRSAL");
     ad += "_" + (mode === "kentsel" ? "KENTSEL" : "KIRSAL");
@@ -1682,8 +1676,10 @@ function renderUlasim() {
       '<span class="note">' + esc(ulFileName) + ' · ' + esc(calc.kaynak) + '</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
         '<div class="card"><div class="t">Dahil Edilen Toplam Vaka</div><div class="n" style="color:var(--acc)">' + dahilTop.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (kTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '"><div class="t">Kentsel Hedef Oranı (≤ 10 dk)<br><span style="font-weight:500;color:var(--mut)">' + kTot.hedef.toLocaleString("tr-TR") + ' / ' + kTot.top.toLocaleString("tr-TR") + ' · Ort: ' + kTot.ortDk + ' · &lt;%95: ' + calc.kentsel.dusukIst.length + ' ist.</span></div><div class="n">' + (kTot.top ? fmtYuzde(kTot.oran) : "—") + '</div></div>' +
-        '<div class="card ' + (rTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '"><div class="t">Kırsal Hedef Oranı (≤ 30 dk)<br><span style="font-weight:500;color:var(--mut)">' + rTot.hedef.toLocaleString("tr-TR") + ' / ' + rTot.top.toLocaleString("tr-TR") + ' · Ort: ' + rTot.ortDk + ' · &lt;%95: ' + calc.kirsal.dusukIst.length + ' ist.</span></div><div class="n">' + (rTot.top ? fmtYuzde(rTot.oran) : "—") + '</div></div>' +
+        '<div class="card ' + (kTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '" data-ulcard="kentsel" title="Kentsel sekmesine geç"><div class="t">Kentsel Hedef Oranı (≤ 10 dk)<br><span style="font-weight:500;color:var(--mut)">' + kTot.hedef.toLocaleString("tr-TR") + ' / ' + kTot.top.toLocaleString("tr-TR") + ' · Ort: ' + kTot.ortDk + '</span></div><div class="n">' + (kTot.top ? fmtYuzde(kTot.oran) : "—") + '</div></div>' +
+        '<div class="card ' + (rTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '" data-ulcard="kirsal" title="Kırsal sekmesine geç"><div class="t">Kırsal Hedef Oranı (≤ 30 dk)<br><span style="font-weight:500;color:var(--mut)">' + rTot.hedef.toLocaleString("tr-TR") + ' / ' + rTot.top.toLocaleString("tr-TR") + ' · Ort: ' + rTot.ortDk + '</span></div><div class="n">' + (rTot.top ? fmtYuzde(rTot.oran) : "—") + '</div></div>' +
+        '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme sekmesine geç"><div class="t">🔍 Kentsel İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme sekmesine geç"><div class="t">🔍 Kırsal İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card blk"><div class="t">Kapsam Dışı / Hariç Kayıt<br><span style="font-weight:500;color:var(--mut)">İstasyon: ' + calc.haricEkip + ' · Sonuç: ' + calc.haricSonuc + (calc.haricBolge ? ' · Bölge: ' + calc.haricBolge : '') + (calc.bosSn ? ' · Boş sn: ' + calc.bosSn : '') + '</span></div><div class="n">' + haricTop.toLocaleString("tr-TR") + '</div></div>' +
       '</div>' +
     '</section>';
@@ -1802,11 +1798,11 @@ function renderUlasim() {
     return;
   }
 
-  /* ===== KENTSEL İNCELEME / KIRSAL İNCELEME (%95 ALTI İSTASYONLARIN VAKA LİSTESİ) ===== */
+  /* ===== KENTSEL İNCELEME / KIRSAL İNCELEME (%95 ALTI İSTASYONLARIN HEDEFİ AŞAN VAKALARI) ===== */
   const hedefStr = isKent ? "10:00 dk" : "30:00 dk";
   $("#ulSecTitle").textContent = isKent
-    ? "🔍 Kentsel İnceleme — %95 Altı İstasyonların Vaka Listesi"
-    : "🔍 Kırsal İnceleme — %95 Altı İstasyonların Vaka Listesi";
+    ? "🔍 Kentsel İnceleme — %95 Altı İstasyonların Hedefi Aşan Vakaları (> 10:00 dk)"
+    : "🔍 Kırsal İnceleme — %95 Altı İstasyonların Hedefi Aşan Vakaları (> 30:00 dk)";
 
   if (!res.dusukIst.length) {
     $("#ulStats").textContent = "0 düşük oranlı istasyon";
@@ -1819,15 +1815,12 @@ function renderUlasim() {
   if (ulIncEkip && !dusukMap.has(ulIncEkip)) ulIncEkip = "";
 
   const baseList = res.incVakalar.filter(v => !ulIncEkip || v.kod === ulIncEkip);
-  const gecCountBase = baseList.filter(v => v.gec).length;
-  const tumCountBase = baseList.length;
-
   const q = tr(ulSearch.trim());
   const filtered = baseList
-    .filter(v => (!ulIncSadeceGec || v.gec) && (!q || tr([v.kod, v.istAd, v.protokol, v.sorumlu, v.kisiler, v.sonuc, ulFmtMmSs(v.sn)].join(" ")).includes(q)))
+    .filter(v => !q || tr([v.kod, v.istAd, v.protokol, v.sorumlu, v.kisiler, v.sonuc, ulFmtMmSs(v.sn)].join(" ")).includes(q))
     .sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }) || (b.sn - a.sn));
 
-  $("#ulStats").textContent = res.dusukIst.length + " düşük oranlı istasyon (< %95) · " + filtered.length.toLocaleString("tr-TR") + " vaka listeleniyor";
+  $("#ulStats").textContent = res.dusukIst.length + " düşük oranlı istasyon (< %95) · " + filtered.length.toLocaleString("tr-TR") + " hedefi aşan vaka (> " + hedefStr + ")";
 
   const slicerHtml = '<div class="sor-slicer" id="ulIncSlicer">' +
     '<button type="button" class="sor-ek-btn' + (ulIncEkip === "" ? " active" : "") + '" data-ulek="">Tümü<span class="c">(' + res.dusukIst.length + ' ist.)</span></button>' +
@@ -1841,23 +1834,18 @@ function renderUlasim() {
 
   let html =
     '<div class="dil-note" style="background:#fff4d6;border-color:#f0d9a0;color:#6b4700">' +
-      '<b>' + P + ' İnceleme:</b> ' + P + ' hedef ulaşım oranı <b>%95’in altında</b> kalan <b>' + res.dusukIst.length + '</b> istasyonun vaka listesi gösterilir. Aşağıdan istasyon koduna tıklayarak tek istasyona filtreleyebilirsiniz.' +
+      '<b>' + P + ' İnceleme:</b> ' + P + ' hedef ulaşım oranı <b>%95’in altında</b> kalan <b>' + res.dusukIst.length + '</b> istasyonun yalnızca hedef süreyi (<b>&gt; ' + hedefStr + '</b>) aşan vakaları listelenir. Aşağıdan istasyon koduna tıklayarak tek istasyona filtreleyebilirsiniz.' +
     '</div>' +
     slicerHtml +
     '<div class="bar">' +
-      '<div class="subtabs" style="margin:0">' +
-        '<button type="button" class="stab' + (ulIncSadeceGec ? " active" : "") + '" data-ulgec="1">⏱️ Hedefi Aşanlar (&gt; ' + hedefStr + ')<span class="c">(' + gecCountBase.toLocaleString("tr-TR") + ')</span></button>' +
-        '<button type="button" class="stab' + (!ulIncSadeceGec ? " active" : "") + '" data-ulgec="0">📋 Tüm Vakalar<span class="c">(' + tumCountBase.toLocaleString("tr-TR") + ')</span></button>' +
-      '</div>' +
-      '<input type="search" id="ulSearchInp" placeholder="Ekip, protokol, sorumlu, kişi veya sonuç ara…" value="' + esc(ulSearch) + '" style="min-width:240px">' +
+      '<input type="search" id="ulSearchInp" placeholder="Ekip, protokol, sorumlu, kişi veya sonuç ara…" value="' + esc(ulSearch) + '" style="min-width:260px">' +
       '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" id="btnUlXlsxTek">📗 Excel (' + P + ' İnceleme)</button>' +
-      '<button type="button" class="pri" id="btnUlXlsxTumu">📗 Excel (Tümü 4 Sayfa)</button>' +
+      '<button type="button" class="pri" id="btnUlXlsxTek">📗 Excel (' + P + ' İnceleme)</button>' +
       '<span class="note" id="ulMsg"></span>' +
     '</div>';
 
   if (!filtered.length) {
-    html += '<div class="empty">Bu filtrede listelenecek vaka bulunamadı ✓</div>';
+    html += '<div class="empty">Bu filtrede hedefi aşan vaka bulunamadı ✓</div>';
   } else {
     html += '<div class="tw"><table class="kf-tbl"><thead><tr>' +
       '<th>#</th>' +
@@ -1870,11 +1858,8 @@ function renderUlasim() {
       '<th class="ul-num">Ulaşım Süresi (DK)</th>' +
       '<th class="ul-num">Ulaşım Süresi (SN)</th>' +
       '</tr></thead><tbody>' +
-      filtered.slice(0, LIM).map((v, i) => {
-        const sureHtml = v.gec
-          ? '<span class="ul-oran-bad">' + esc(ulFmtMmSs(v.sn)) + '</span>'
-          : '<span class="ul-oran-ok">' + esc(ulFmtMmSs(v.sn)) + '</span>';
-        return '<tr>' +
+      filtered.slice(0, LIM).map((v, i) =>
+        '<tr>' +
           '<td class="rn">' + (i + 1) + '</td>' +
           '<td><b>' + esc(v.kod) + '</b></td>' +
           '<td>' + esc(v.istAd) + '</td>' +
@@ -1882,10 +1867,10 @@ function renderUlasim() {
           '<td>' + esc(v.sorumlu || "—") + '</td>' +
           '<td class="wrap-cell">' + esc(v.kisiler || "—") + '</td>' +
           '<td>' + esc(v.sonuc) + '</td>' +
-          '<td class="ul-num">' + sureHtml + '</td>' +
+          '<td class="ul-num"><span class="ul-oran-bad">' + esc(ulFmtMmSs(v.sn)) + '</span></td>' +
           '<td class="ul-num">' + Math.round(v.sn).toLocaleString("tr-TR") + '</td>' +
-        '</tr>';
-      }).join("") +
+        '</tr>'
+      ).join("") +
       '</tbody></table></div>' +
       (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel’e aktar tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : '');
   }
@@ -1905,11 +1890,10 @@ function renderUlasim() {
   }
   body.querySelector("#btnUlCopy").onclick = () => { if (aoaCopy.length > 1) kopyalaAoa(aoaCopy, $("#ulMsg")); };
   body.querySelector("#btnUlXlsxTek").onclick = () => ulExportExcel(calc, { inc: true, mod: baseMod, liste: filtered, ekip: ulIncEkip });
-  body.querySelector("#btnUlXlsxTumu").onclick = () => ulExportExcel(calc, "both_all");
 }
 
 function resetUlasimData(silent) {
-  ulRecords = []; ulFileName = ""; ulSheetName = ""; ulSearch = ""; ulIncEkip = ""; ulIncSadeceGec = true;
+  ulRecords = []; ulFileName = ""; ulSheetName = ""; ulSearch = ""; ulIncEkip = "";
   $("#ulDrop").classList.remove("compact");
   $("#ulFile").value = "";
   $("#ulWarn").style.display = "none"; $("#ulWarn").innerHTML = "";
@@ -1961,6 +1945,14 @@ $("#ulSubTabs").addEventListener("click", ev => {
   renderUlasim();
 });
 
+$("#ulSummary").addEventListener("click", ev => {
+  const c = ev.target.closest("[data-ulcard]");
+  if (!c) return;
+  ulActiveMod = c.dataset.ulcard;
+  ulIncEkip = "";
+  renderUlasim();
+});
+
 $("#ulBody").addEventListener("click", ev => {
   const go = ev.target.closest("button[data-ulgo]");
   if (go) {
@@ -1972,12 +1964,6 @@ $("#ulBody").addEventListener("click", ev => {
   const ek = ev.target.closest("button[data-ulek]");
   if (ek) {
     ulIncEkip = ek.dataset.ulek;
-    renderUlasim();
-    return;
-  }
-  const gc = ev.target.closest("button[data-ulgec]");
-  if (gc) {
-    ulIncSadeceGec = gc.dataset.ulgec === "1";
     renderUlasim();
   }
 });
