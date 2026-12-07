@@ -4,7 +4,7 @@
   const SAYFALAR={
     index:['index.html','🏠 Ana Sayfa','Dashboard'],
     ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
-    bildirim:['bildirim.html','🔔 Bildirim','Bildirim'],
+    bildirim:['bildirim.html','🔔 Yardım/Bildirim','Yardım/Bildirim'],
     bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
     asos:['asos.html','📊 ASOS','ASOS'],
@@ -132,10 +132,10 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <div class="ort-menu"><div class="ort-ic">${(()=>{
     const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
     const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
-    const ust=['index','ajanda','bildirim','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
+    const ust=['index','ajanda','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
-    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('genel',SAYFALAR.genel)}</div>`;
+    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
   })()}</div></div>`;
 
   const dd=$('ortBirimDd'),ddBtn=$('ortBirimBtn');

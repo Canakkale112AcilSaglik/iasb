@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="112 İASB">
-<title>Bildirim · Çanakkale 112 İASB</title>
+<title>Yardım/Bildirim · Çanakkale 112 İASB</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5;--mesai:#0f6b73;--nobet:#6b3b7d}
@@ -29,6 +29,7 @@ main{max-width:1100px;width:100%;margin:0 auto;padding:16px;flex:1}
 .b.gn{background:#2f6b45!important;color:#fff}.b.am{background:#a16207!important;color:#fff}
 .b.mv{background:#6d28d9!important;color:#fff}.b.gr{background:#475569!important;color:#fff}
 .b.sm{padding:6px 12px;font-size:12px}
+.bilgi-kutu{background:linear-gradient(135deg,#eef4ff,#e2ecff);border:1px solid #bfd3f2;border-left:5px solid #1d5fd1;color:#12233f;border-radius:14px;padding:12px 16px;font-size:13.5px;margin-bottom:14px;line-height:1.5;box-shadow:0 4px 12px rgba(30,47,79,.06)}
 .hata{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
 .uyari{background:#fff7e0;border:1px solid #f3d27a;color:#7a5a00;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px}
 #tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
@@ -38,13 +39,13 @@ main{max-width:1100px;width:100%;margin:0 auto;padding:16px;flex:1}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:14px}
 .card h3{margin:0 0 10px;font-size:15px;color:var(--c);padding-bottom:6px;border-bottom:2px solid var(--l)}
 label{display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin:6px 0 4px}
-textarea,select{width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+textarea,select,input[type="search"]{width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
 textarea{min-height:110px;resize:vertical}
-textarea:focus,select:focus{outline:3px solid rgba(42,120,214,.3)}
+textarea:focus,select:focus,input:focus{outline:3px solid rgba(42,120,214,.3)}
 .yaz{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-.say{font-size:11px;color:#94a3b8}
+.say{font-size:11.5px;color:#64748b}
 .fil{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
-.fil>div{min-width:170px;flex:1}.fil .seg{display:flex;gap:6px;flex:none;min-width:0}
+.fil>div{min-width:170px;flex:1}
 .bld{border:1px solid #cbd5e1;border-left:6px solid #94a3b8;border-radius:12px;background:#f8fafc;padding:10px 14px;margin-bottom:10px}
 .bld.yeni{border-left-color:#e11d48;background:#fff5f6}.bld.okundu{border-left-color:#a16207;background:#fffbeb}
 .bld.devam{border-left-color:#0f6b73;background:#effafb}.bld.ek_bilgi{border-left-color:#6d28d9;background:#f6f1ff}
@@ -59,8 +60,7 @@ textarea:focus,select:focus{outline:3px solid rgba(42,120,214,.3)}
 .yn{border-radius:10px;padding:8px 12px;margin-bottom:8px;max-width:92%}
 .yn.y{background:#e6edf9;border:1px solid #c3d2ee;margin-left:auto}.yn.br{background:#fff;border:1px solid #d5deea}
 .yn p{margin:4px 0 0}
-.chip{font-size:11px;font-weight:700;border-radius:99px;padding:2px 10px;color:#fff;background:var(--mesai)}
-.chip.nobet{background:var(--nobet)}
+.chip{font-size:11px;font-weight:600;border-radius:99px;padding:2px 9px;color:#334155;background:#e2e8f0}
 .dur{font-size:11px;font-weight:700;border-radius:99px;padding:2px 10px;background:#e2e8f0;color:#334155}
 .dur.yeni{background:#e11d48;color:#fff}.dur.okundu{background:#a16207;color:#fff}.dur.devam{background:#0f6b73;color:#fff}
 .dur.ek_bilgi{background:#6d28d9;color:#fff}.dur.kapali{background:#2f6b45;color:#fff}
@@ -72,8 +72,11 @@ textarea:focus,select:focus{outline:3px solid rgba(42,120,214,.3)}
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="bildirim"></div>
-<script src="ortak.js?v=9"></script>
+<script src="ortak.js?v=10"></script>
 <main>
+  <div class="bilgi-kutu">
+    💡 <b>Yardım / Bildirim:</b> Sisteme eklenmesini istediğiniz yeni çalışmaları, geliştirme taleplerinizi, hata bildirimlerinizi veya sorularınızı lütfen buradan yazıp bildirin.
+  </div>
   <div id="hata"></div>
   <div id="tabs"></div>
   <div id="panel"></div>
@@ -85,30 +88,21 @@ textarea:focus,select:focus{outline:3px solid rgba(42,120,214,.3)}
 <script>
 const SB_URL='https://adylgqlzumwnzgehqjwf.supabase.co';
 const SB_KEY='sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4';
-// Birim grupları (ajandadaki mantıkla aynı): nöbet birimleri SAKOM, Teknik ve SKKM; diğerleri mesai
-const BIRIMLER=['Bilgi Sistemleri Birimi','Personel Birimi','Kalite Birimi','Eğitim Birimi','Disiplin Birimi','Teknik Birim','Depo Birimi','Tıbbi Cihaz Birimi','Ayniyat Birimi','Ambulans Bakım Birimi','Arşiv Birimi','SKKM Birimi','SAKOM Birimi'];
-const NOBET=['SAKOM Birimi','Teknik Birim','SKKM Birimi'];
-const tur=b=>NOBET.includes(b)?'nobet':'mesai';
 const db=supabase.createClient(SB_URL,SB_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tr=s=>String(s??'').toLocaleUpperCase('tr-TR');
 const zaman=t=>{const x=new Date(t);return isNaN(x)?'':x.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 const kisalt=(s,n=90)=>s.length>n?s.slice(0,n)+'…':s;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)};
 const DURUM={yeni:'🕓 Yeni',okundu:'👁 Okundu',devam:'↻ Devam edilsin',ek_bilgi:'➕ Ek bilgi bekleniyor',kapali:'🔒 Kapatıldı'};
 const EYLEM={kapat:'🔒 Kapattı',devam:'↻ Devam etsin',ek_bilgi:'➕ Ek bilgi istedi'};
 
-let me=null,liste=[],yanit={},sekme='',grup='tum',fBirim='',fDurum='acik',kurulumYok=false,yanitYok=false;
+let me=null,liste=[],yanit={},sekme='gelen',fKisi='',fDurum='acik',fAra='',kurulumYok=false,yanitYok=false;
 let bilinen=null,bilinenY=null,imza='',acik=new Set(),tasl={},taslMetin='';
 const yon=()=>['admin','baskekim'].includes(me.rol);
-
-// Kullanıcının birimleri (yönetici dışı): kendisine tanımlı birimler
-function benimBirimler(){
-  if(me.rol==='skkm')return['SKKM Birimi'];
-  const k=(me.birimler||[]).map(b=>b==='SKKM'?'SKKM Birimi':b);
-  return BIRIMLER.filter(b=>k.includes(b));
-}
 const yeniSayi=()=>liste.filter(x=>x.durum==='yeni').length;
+const ekBilgiSayi=()=>liste.filter(x=>x.ekleyen===me.id&&x.durum==='ek_bilgi').length;
 
 async function yukle(zorla){
   const[b,y]=await Promise.all([
@@ -119,14 +113,14 @@ async function yukle(zorla){
     if(!kurulumYok)$('hata').innerHTML='<div class="hata">Bildirimler yüklenemedi: '+esc(b.error.message)+'</div>';
     ciz();return;
   }
-  $('hata').innerHTML='';kurulumYok=false;yanitYok=!!y.error;     // yanıt tablosu kurulmadıysa yalnızca yanıt özelliği kapalı kalır
+  $('hata').innerHTML='';kurulumYok=false;yanitYok=!!y.error;
   const yl=y.error?[]:y.data,s=JSON.stringify([b.data,yl]);
   if(s===imza&&!zorla)return;
-  if(bilinen){                                                    // yeni gelenleri haber ver
+  if(bilinen){
     if(yon()){
       const n=b.data.filter(x=>!bilinen.has(x.id)&&x.ekleyen!==me.id),r=yl.filter(x=>!bilinenY.has(x.id)&&!x.yonetim&&x.yazan!==me.id);
-      if(n.length)toast('🔔 '+(n.length===1?n[0].birim+': yeni bildirim':n.length+' yeni bildirim'));
-      else if(r.length)toast('💬 '+(b.data.find(x=>x.id===r[0].bildirim_id)?.birim||'Birim')+': yanıt geldi');
+      if(n.length)toast('🔔 '+(n.length===1?(n[0].ekleyen_ad||'Kullanıcı')+': yeni bildirim':n.length+' yeni bildirim'));
+      else if(r.length)toast('💬 '+(b.data.find(x=>x.id===r[0].bildirim_id)?.ekleyen_ad||'Kullanıcı')+': yanıt geldi');
     }else{
       const r=yl.filter(x=>!bilinenY.has(x.id)&&x.yonetim);
       if(r.length)toast('💬 Bildiriminize yanıt yazıldı');
@@ -135,24 +129,26 @@ async function yukle(zorla){
   bilinen=new Set(b.data.map(x=>x.id));bilinenY=new Set(yl.map(x=>x.id));
   imza=s;liste=b.data;yanit={};yl.forEach(r=>(yanit[r.bildirim_id]??=[]).push(r));
   const a=document.activeElement;
-  if(!zorla&&a&&a.tagName==='TEXTAREA'&&$('panel').contains(a)){imza='';return}   // yazarken ekranı yenileme, bir sonraki kontrolde yenilenir
+  if(!zorla&&a&&(a.tagName==='TEXTAREA'||a.id==='fq')&&$('panel').contains(a)){imza='';return}
   ciz();
 }
 
 function sekmeler(){
-  const t=[];
-  if(yon())t.push(['gelen','📥 Gelen bildirimler',yeniSayi()],['yaz','✍️ Bildirim yaz',0]);
-  else benimBirimler().forEach(b=>t.push([b,b,liste.filter(x=>x.birim===b&&x.durum==='ek_bilgi').length]));
-  if(!t.some(x=>x[0]===sekme))sekme=t[0]?.[0]||'';
-  $('tabs').innerHTML=t.map(([k,ad,n])=>`<button class="tab${sekme===k?' on':''}" data-t="${esc(k)}">${esc(ad)}${n?`<i>${n}</i>`:''}</button>`).join('');
-  document.title=(yon()&&yeniSayi()?'('+yeniSayi()+') ':'')+'Bildirim · Çanakkale 112 İASB';
+  if(yon()){
+    if(!['gelen','yaz'].includes(sekme))sekme='gelen';
+    const t=[['gelen','📥 Gelen bildirimler',yeniSayi()],['yaz','✍️ Bildirim yaz',0]];
+    $('tabs').innerHTML=t.map(([k,ad,n])=>`<button class="tab${sekme===k?' on':''}" data-t="${esc(k)}">${esc(ad)}${n?`<i>${n}</i>`:''}</button>`).join('');
+  }else{
+    $('tabs').innerHTML='';
+  }
+  document.title=(yon()&&yeniSayi()?'('+yeniSayi()+') ':'')+'Yardım/Bildirim · Çanakkale 112 İASB';
 }
 
 function konusma(x,ys){
   const kapali=x.durum==='kapali';
   const liste_=ys.map(r=>`<div class="yn ${r.yonetim?'y':'br'}"><div class="m">${r.yonetim?'🛡️':'👤'} <b>${esc(r.yazan_ad||'—')}</b> · ${zaman(r.olusturma)}${EYLEM[r.eylem]?` · <b>${EYLEM[r.eylem]}</b>`:''}</div><p>${esc(r.metin)}</p></div>`).join('');
   let kutu;
-  if(yon())kutu=`<textarea data-r="${x.id}" style="min-height:70px" placeholder="Yanıtınızı yazın (Tamam için yazmanız şart değil)">${esc(tasl[x.id]||'')}</textarea>
+  if(yon())kutu=`<textarea data-r="${x.id}" style="min-height:70px" placeholder="Yanıtınızı yazın (Kapatmak için yazmanız şart değil)">${esc(tasl[x.id]||'')}</textarea>
     <div class="bt"><button class="b gn sm" data-e="kapat">🔒 Tamam, kapat</button><button class="b am sm" data-e="devam">↻ Devam etsin</button><button class="b mv sm" data-e="ek_bilgi">➕ Ek bilgi iste</button><button class="b sm" data-e="yanit">💬 Yanıt yaz</button></div>`;
   else if(kapali)kutu='<div class="m">🔒 Bu bildirim kapatıldı.</div>';
   else kutu=`<textarea data-r="${x.id}" style="min-height:70px" placeholder="Ek bilgi ya da yanıt yazın">${esc(tasl[x.id]||'')}</textarea><div class="bt"><button class="b sm" data-e="yanit">📨 Gönder</button></div>`;
@@ -161,53 +157,60 @@ function konusma(x,ys){
 
 const bildirimHtml=x=>{
   const ys=yanit[x.id]||[],son=ys[ys.length-1],ac=acik.has(x.id);
+  const kisi=x.ekleyen_ad||'Kullanıcı';
+  const birimEtiket=x.birim&&x.birim!=='Kişisel'?` <span class="chip">${esc(x.birim)}</span>`:'';
   return `<article class="bld ${x.durum}" data-bid="${x.id}">
-  <div class="r1"><span><b>${esc(x.birim)}</b> <span class="chip ${tur(x.birim)}">${tur(x.birim)==='nobet'?'Nöbet':'Mesai'}</span></span><span class="dur ${x.durum}">${DURUM[x.durum]||esc(x.durum)}</span></div>
+  <div class="r1"><span><b>👤 ${esc(kisi)}</b>${birimEtiket}</span><span class="dur ${x.durum}">${DURUM[x.durum]||esc(x.durum)}</span></div>
   <p>${esc(x.metin)}</p>
-  <div class="m">👤 ${esc(x.ekleyen_ad||'—')} · ${zaman(x.olusturma)}${x.durum!=='yeni'&&x.isleyen_ad?` &nbsp;|&nbsp; ${x.durum==='kapali'?'🔒 Kapatan':'👁 İşleyen'}: ${esc(x.isleyen_ad)} · ${zaman(x.islem_zamani)}`:''}</div>
-  <div class="bt">${yon()&&x.durum==='yeni'?`<button class="b am sm" data-a="okundu">👁 Okundu</button>`:''}${yanitYok?'':`<button class="b gr sm" data-th="1">💬 Yanıtlar${ys.length?' ('+ys.length+')':''} ${ac?'▲':'▼'}</button>`}</div>
+  <div class="m">🕒 ${zaman(x.olusturma)}${x.durum!=='yeni'&&x.isleyen_ad?` &nbsp;|&nbsp; ${x.durum==='kapali'?'🔒 Kapatan':'👁 İşleyen'}: ${esc(x.isleyen_ad)} · ${zaman(x.islem_zamani)}`:''}</div>
+  <div class="bt">${yon()&&x.durum==='yeni'?`<button class="b am sm" data-a="okundu">👁 Okundu</button>`:''}${yon()&&x.durum!=='kapali'?`<button class="b gn sm" data-e="kapat">🔒 Kapat</button>`:''}${yanitYok?'':`<button class="b gr sm" data-th="1">💬 Yanıtlar${ys.length?' ('+ys.length+')':''} ${ac?'▲':'▼'}</button>`}</div>
   ${son&&!ac?`<div class="son">↩ <b>${esc(son.yazan_ad||'—')}</b>: ${esc(kisalt(son.metin))}</div>`:''}
   ${ac&&!yanitYok?konusma(x,ys):''}</article>`;
 };
 
-const yazKutusu=(birimSecici,birim)=>`<div class="card"><h3>${birimSecici?'Yeni bildirim':esc(birim)+' · Yeni bildirim'}</h3>
-  ${birimSecici?`<label>Birim</label><select id="ybirim">${BIRIMLER.map(b=>`<option>${esc(b)}</option>`).join('')}</select>`:''}
-  <label>Bildirim / Not</label>
-  <textarea id="metin" maxlength="2000" placeholder="Örn: 28.11.2026 tarihinde 1 iş kazası oldu.">${esc(taslMetin)}</textarea>
-  <div class="yaz"><span class="say" id="say">${taslMetin.length} / 2000</span><button class="b" id="gonder" data-birim="${esc(birim||'')}">📨 Kaydet ve gönder</button></div>
-  <div class="say" style="margin-top:8px">Bildirim Başhekime ve yöneticiye iletilir. Gönderdikten sonra değiştirilemez; Başhekim yanıt yazabilir, siz de yanıta ek bilgi yazabilirsiniz.</div></div>`;
+const yazKutusu=()=>`<div class="card"><h3>✍️ Yeni Yardım / Bildirim (${esc(me.adsoyad||'')})</h3>
+  <label>Mesajınız / Talebiniz</label>
+  <textarea id="metin" maxlength="2000" placeholder="Eklenmesini istediğiniz çalışmaları, geliştirme taleplerinizi veya bildirimlerinizi buraya yazın…">${esc(taslMetin)}</textarea>
+  <div class="yaz"><span class="say" id="say">${taslMetin.length} / 2000</span><button class="b" id="gonder">📨 Kaydet ve gönder</button></div>
+  <div class="say" style="margin-top:8px">Bildiriminiz doğrudan yöneticiye iletilir. Yönetici yanıt yazabilir ve işlemi tamamladığında bildirimi kapatabilir; yanıt gelirse buradan takip edip ek bilgi yazabilirsiniz.</div></div>`;
 
 function ciz(){
   sekmeler();
-  if(kurulumYok){$('panel').innerHTML='<div class="hata"><b>Kurulum gerekiyor.</b> Veritabanında <code>bildirim</code> tablosu yok. <code>bildirim_kurulum.sql</code> dosyasını Supabase &gt; SQL Editor\'da bir kez çalıştırın, sonra sayfayı yenileyin.</div>';return}
-  const uy=yanitYok?'<div class="uyari">Yanıt özelliği için <code>bildirim_guncelle.sql</code> dosyası Supabase &gt; SQL Editor\'da bir kez çalıştırılmalı.</div>':'';
-  if(!sekme){$('panel').innerHTML='<div class="yok">Hesabınıza tanımlı birim bulunamadı. Yöneticinizle iletişime geçin.</div>';return}
-  if(yon()&&sekme==='yaz'){$('panel').innerHTML=uy+yazKutusu(true,'');return}
-  if(yon()){                                              // Gelen bildirimler paneli
+  if(kurulumYok){$('panel').innerHTML='<div class="hata"><b>Kurulum gerekiyor.</b> Veritabanında <code>bildirim</code> tablosu yok. Kurulum SQL dosyasını Supabase &gt; SQL Editor\'da çalıştırın, sonra sayfayı yenileyin.</div>';return}
+  const uy=yanitYok?'<div class="uyari">Yanıt özelliği için veritabanında <code>bildirim_yanit</code> tablosu/politikaları kurulmalıdır.</div>':'';
+  if(yon()&&sekme==='yaz'){$('panel').innerHTML=uy+yazKutusu();return}
+  if(yon()){
     let l=liste;
-    if(grup!=='tum')l=l.filter(x=>tur(x.birim)===grup);
-    if(fBirim)l=l.filter(x=>x.birim===fBirim);
+    const kisiler=[...new Set(liste.map(x=>x.ekleyen_ad).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+    if(fKisi&&!kisiler.includes(fKisi))fKisi='';
+    if(fKisi)l=l.filter(x=>x.ekleyen_ad===fKisi);
     if(fDurum==='acik')l=l.filter(x=>x.durum!=='kapali');else if(fDurum==='yeni')l=l.filter(x=>x.durum==='yeni');
-    const bl=BIRIMLER.filter(b=>grup==='tum'||tur(b)===grup),yn=l.filter(x=>x.durum==='yeni').length;
-    $('panel').innerHTML=uy+`<div class="card"><h3>Gelen bildirimler</h3>
-      <div class="fil"><div class="seg">${[['tum','Tümü'],['mesai','Mesai'],['nobet','Nöbet']].map(([k,t])=>`<button class="tab${grup===k?' on':''}" data-g="${k}">${t}</button>`).join('')}</div>
-      <div><label>Birim</label><select id="fb"><option value="">Tüm birimler</option>${bl.map(b=>`<option${b===fBirim?' selected':''}>${esc(b)}</option>`).join('')}</select></div>
-      <div><label>Durum</label><select id="fd">${[['acik','Açık olanlar'],['yeni','Yeni / yanıt bekleyenler'],['hepsi','Tümü (kapatılanlar dahil)']].map(([k,t])=>`<option value="${k}"${fDurum===k?' selected':''}>${t}</option>`).join('')}</select></div>
-      ${yn?`<button class="b gr sm" id="hepsiOkundu">👁 Görünenleri okundu yap (${yn})</button>`:''}</div>
+    const q=tr(fAra.trim());
+    if(q)l=l.filter(x=>tr((x.ekleyen_ad||'')+' '+(x.birim||'')+' '+(x.metin||'')).includes(q));
+    const yn=l.filter(x=>x.durum==='yeni').length;
+    $('panel').innerHTML=uy+`<div class="card"><h3>📥 Gelen Yardım / Bildirimler</h3>
+      <div class="fil">
+        <div><label>Gönderen Kişi</label><select id="fk"><option value="">Tüm kişiler (${kisiler.length})</option>${kisiler.map(k=>`<option${k===fKisi?' selected':''}>${esc(k)}</option>`).join('')}</select></div>
+        <div><label>Durum</label><select id="fd">${[['acik','Açık olanlar'],['yeni','Yeni / yanıt bekleyenler'],['hepsi','Tümü (kapatılanlar dahil)']].map(([k,t])=>`<option value="${k}"${fDurum===k?' selected':''}>${t}</option>`).join('')}</select></div>
+        <div><label>Ara</label><input type="search" id="fq" value="${esc(fAra)}" placeholder="Kişi adı veya metin ara…"></div>
+        ${yn?`<button class="b gr sm" id="hepsiOkundu">👁 Görünenleri okundu yap (${yn})</button>`:''}
+      </div>
       ${l.length?l.map(bildirimHtml).join(''):'<div class="yok">Gösterilecek bildirim yok.</div>'}</div>`;
     return;
   }
-  const l=liste.filter(x=>x.birim===sekme);                 // birim kullanıcısı: kendi birimi
-  $('panel').innerHTML=uy+yazKutusu(false,sekme)+`<div class="card"><h3>Gönderilen bildirimler</h3>${l.length?l.slice(0,40).map(bildirimHtml).join(''):'<div class="yok">Henüz bildirim gönderilmedi.</div>'}</div>`;
+  const l=liste.filter(x=>x.ekleyen===me.id);
+  const ekSay=ekBilgiSayi();
+  $('panel').innerHTML=uy+yazKutusu()+`<div class="card"><h3>📋 Gönderdiğim Bildirimler (${l.length})${ekSay?` · <span style="color:#6d28d9">${ekSay} ek bilgi bekleniyor</span>`:''}</h3>${l.length?l.slice(0,60).map(bildirimHtml).join(''):'<div class="yok">Henüz bildirim göndermediniz.</div>'}</div>`;
 }
 
 async function gonder(){
-  const b=yon()?$('ybirim').value:$('gonder').dataset.birim,m=($('metin').value||'').trim();
+  const m=($('metin').value||'').trim();
   if(!m){toast('Bildirim metni boş olamaz.');return}
   $('gonder').disabled=true;
-  const{error}=await db.from('bildirim').insert({birim:b,metin:m});
+  const birimBilgi=(Array.isArray(me.birimler)&&me.birimler.length)?me.birimler.join(', '):'Kişisel';
+  const{error}=await db.from('bildirim').insert({birim:birimBilgi,metin:m});
   if(error){$('gonder').disabled=false;toast('Gönderilemedi: '+error.message);return}
-  taslMetin='';toast('✔ Bildirim gönderildi.');await yukle(true);
+  taslMetin='';toast('✔ Bildiriminiz gönderildi.');await yukle(true);
 }
 async function yanitla(id,eylem){
   const k=$('panel').querySelector(`[data-r="${id}"]`);let m=(k?.value||'').trim();
@@ -225,20 +228,25 @@ async function durumDegis(ids,durum){
 
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){sekme=t.dataset.t;ciz()}});
 $('panel').addEventListener('click',e=>{
-  const g=e.target.closest('[data-g]');if(g){grup=g.dataset.g;fBirim='';ciz();return}
   const art=e.target.closest('[data-bid]'),id=art?Number(art.dataset.bid):0;
   if(e.target.closest('[data-th]')){acik.has(id)?acik.delete(id):acik.add(id);ciz();return}
   const a=e.target.closest('[data-a]');if(a){durumDegis([id],a.dataset.a);return}
   const y=e.target.closest('[data-e]');if(y){yanitla(id,y.dataset.e);return}
   if(e.target.closest('#gonder'))gonder();
   if(e.target.closest('#hepsiOkundu')){
-    let l=liste.filter(x=>x.durum==='yeni');if(grup!=='tum')l=l.filter(x=>tur(x.birim)===grup);if(fBirim)l=l.filter(x=>x.birim===fBirim);
+    let l=liste.filter(x=>x.durum==='yeni');
+    if(fKisi)l=l.filter(x=>x.ekleyen_ad===fKisi);
+    const q=tr(fAra.trim());if(q)l=l.filter(x=>tr((x.ekleyen_ad||'')+' '+(x.birim||'')+' '+(x.metin||'')).includes(q));
     durumDegis(l.map(x=>x.id),'okundu');
   }
 });
-$('panel').addEventListener('change',e=>{if(e.target.id==='fb'){fBirim=e.target.value;ciz()}if(e.target.id==='fd'){fDurum=e.target.value;ciz()}});
+$('panel').addEventListener('change',e=>{if(e.target.id==='fk'){fKisi=e.target.value;ciz()}if(e.target.id==='fd'){fDurum=e.target.value;ciz()}});
 $('panel').addEventListener('input',e=>{
   if(e.target.id==='metin'){taslMetin=e.target.value;$('say').textContent=taslMetin.length+' / 2000'}
+  if(e.target.id==='fq'){
+    fAra=e.target.value;const pos=e.target.selectionStart;ciz();
+    const inp=$('fq');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e2){}}
+  }
   const r=e.target.closest('[data-r]');if(r)tasl[Number(r.closest('[data-bid]').dataset.bid)]=r.value;
 });
 
@@ -250,7 +258,6 @@ $('panel').addEventListener('input',e=>{
   if(!ortakKullanici(p))return;
   me=p;$('app').classList.remove('hide');
   await yukle(true);
-  // Anlık güncelleme: yeni bildirim/yanıt gelince ekran kendini yeniler (RLS'ye uyar); yedek olarak 45 sn'de bir kontrol
   try{db.channel('bildirim-panel')
     .on('postgres_changes',{event:'*',schema:'public',table:'bildirim'},()=>yukle())
     .on('postgres_changes',{event:'*',schema:'public',table:'bildirim_yanit'},()=>yukle()).subscribe()}catch(e){}
