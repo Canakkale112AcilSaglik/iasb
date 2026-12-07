@@ -308,47 +308,6 @@ function xlsxStilUygula(ws, aoa) {
   ws["!rows"] = rowsMeta;
 }
 
-/* ==================== İLİMİZ HASTANELERİ (ASOS REFERANS LİSTESİ) ==================== */
-const DEF_CANAKKALE_HASTANELER = [
-  ["ÇANAKKALE ONSEKİZ MART ÜNİVERSİTESİ HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE MEHMET AKİF ERSOY DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE AYVACIK DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI BAYRAMİÇ DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI BİGA DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["ÇANAKKALE BOZCAADA ENTEGRE SAĞLIK MERKEZİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI ÇAN DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI ECEABAT İLÇE DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI EZİNE DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI GELİBOLU ŞEHİT KORAY ONAY DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI GÖKÇEADA DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI LAPSEKİ DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["T.C. SAĞLIK BAKANLIĞI ÇANAKKALE YENİCE DEVLET HASTANESİ", "ÇANAKKALE"],
-  ["ÖZEL MEDİCALPARK ÇANAKKALE HASTANESİ", "ÇANAKKALE"],
-  ["ÖZEL BİGA ROYAL HASTANESİ", "ÇANAKKALE"]
-];
-
-function getIlimizHastaneSet() {
-  let liste = DEF_CANAKKALE_HASTANELER;
-  try {
-    const kayit = JSON.parse(localStorage.getItem("asos_veri_local"));
-    if (kayit && Array.isArray(kayit.hastaneler) && kayit.hastaneler.length) {
-      liste = kayit.hastaneler;
-    }
-  } catch (e) {}
-  const set = new Set();
-  const kisaMap = new Map();
-  liste.forEach(h => {
-    const ad = normAd(h[0]);
-    const il = normAd(h[1]);
-    const kisa = String(h[2] ?? "").trim();
-    if (ad && il === "ÇANAKKALE") {
-      set.add(ad);
-      kisaMap.set(ad, kisa || kisaHastane(h[0]));
-    }
-  });
-  return { set, kisaMap };
-}
-
 /* ==================== NAKİL GÖRÜŞME BİLGİLERİ (NGB) ALANLARI ==================== */
 const NGB_FIELDS = {
   talepTarihi: "Talep Tarihi",
@@ -372,7 +331,7 @@ const NGB_FIELDS = {
   iptalNedeni: "Nakil Talep İptal Nedeni",
   aciklama: "Açıklama"
 };
-const NGB_ZORUNLU = new Set(["sevkHastane", "gorusulenKkm", "gorusmeSonucu", "redNedeni", "iptalNedeni"]);
+const NGB_ZORUNLU = new Set(["sevkIl", "gorusulenKkm", "gorusmeSonucu", "redNedeni", "iptalNedeni"]);
 
 const ngbColLetter = idx => {
   let n = idx + 1, s = "";
@@ -403,6 +362,10 @@ function mapNgbHeaders(rows) {
     }
     if (!cols && k === "hastaAd") {
       const alt = allPosKeys.find(h => h === hkey("Hasta Adı Soyadı") || h === hkey("Hasta Adı"));
+      if (alt) cols = best.pos[alt];
+    }
+    if (!cols && k === "sevkIl") {
+      const alt = allPosKeys.find(h => h === hkey("Sevk Eden İl") || h === hkey("Sevk Eden Il"));
       if (alt) cols = best.pos[alt];
     }
     if (!cols && k === "sevkHastane") {
@@ -440,14 +403,14 @@ const SKKM_MODS = [
   { id: "nva", ad: "Nakil Vaka Araştırma" },
   { id: "nvi", ad: "Nakil Vaka İstatistik" },
   { id: "nvt", ad: "Nakil Vaka Talepleri" },
-  { id: "ngb", ad: "Nakil Görüşme Bilgileri" },
+  { id: "ngb", ad: "Nakil Görüşme Bilgileri", kaynak: "Sadece ASOS/Raporlar/Hastane Koordinasyon/Nakil Vaka Görüşme Bilgileri Raporu ile çalışır." },
   { id: "kgi", ad: "Komuta Görüşme İstatistikleri" },
   { id: "pgi", ad: "Personel Görüşme İstatistiği" }
 ];
 
 const skkmState = {};
 let skkmActiveTab = "nva";
-let ngbUi = { view: "sonuc", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
+let ngbUi = { view: "sonuc", fIl: "ÇANAKKALE", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
 
 function buildSkkmViews() {
   const wrap = $("#skkmViews");
@@ -457,6 +420,7 @@ function buildSkkmViews() {
         <div id="drop_${m.id}" class="kal-drop" data-drop="${m.id}">
           <strong>${esc(m.ad)} Excel dosyasını buraya bırak ya da tıkla</strong>
           <span>.xls / .xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          ${m.kaynak ? `<span><b>${esc(m.kaynak)}</b></span>` : ""}
           <input id="file_${m.id}" type="file" accept=".xlsx,.xlsm,.xls" hidden>
         </div>
         <div id="warn_${m.id}" class="kal-warn"></div>
@@ -523,13 +487,15 @@ async function handleSkkmFile(id, file) {
       for (let R = map.hdrRow + 1; R < rawRows.length; R++) {
         const row = rawRows[R]; if (!row) continue;
         const get = k => map.idx[k] >= 0 ? cellText(row[map.idx[k]]).trim() : "";
+        const sevkIl = get("sevkIl");
         const sevkHastane = get("sevkHastane");
         const gorusulenKkm = get("gorusulenKkm");
         const gorusmeSonucu = get("gorusmeSonucu");
         const redNedeni = get("redNedeni");
         const iptalNedeni = get("iptalNedeni");
-        if (!sevkHastane && !gorusulenKkm && !gorusmeSonucu && !redNedeni && !iptalNedeni) continue;
+        if (!sevkIl && !sevkHastane && !gorusulenKkm && !gorusmeSonucu && !redNedeni && !iptalNedeni) continue;
         const tcHam = get("tc");
+        const sevkIlNorm = normAd(sevkIl) || "(BELİRTİLMEMİŞ)";
         records.push({
           talepTarihi: get("talepTarihi"),
           sysTakip: get("sysTakip"),
@@ -537,10 +503,11 @@ async function handleSkkmFile(id, file) {
           tc: tcHam,
           tcKey: normTc(tcHam),
           hastaAd: get("hastaAd"),
-          sevkIl: get("sevkIl"),
+          sevkIl: sevkIl || "(Belirtilmemiş)",
+          sevkIlNorm,
           sevkIlce: get("sevkIlce"),
           sevkHastane,
-          sevkHastaneNorm: normAd(sevkHastane),
+          sevkHastaneKisa: kisaHastane(sevkHastane) || "—",
           sevkKlinik: get("sevkKlinik"),
           sevkNedeni: get("sevkNedeni"),
           gorusmeZamani: get("gorusmeZamani"),
@@ -557,7 +524,8 @@ async function handleSkkmFile(id, file) {
       }
 
       skkmState.ngb = { rows: records, headers, fileName: file.name, sheetName, ngbMap: map };
-      ngbUi = { view: "sonuc", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
+      const hasCanakkale = records.some(r => r.sevkIlNorm === "ÇANAKKALE");
+      ngbUi = { view: "sonuc", fIl: hasCanakkale ? "ÇANAKKALE" : "", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
       $("#drop_ngb").classList.add("compact");
       if (!records.length) {
         $("#sum_ngb").style.display = "none";
@@ -745,13 +713,13 @@ function buildNgbTekrarOzetAoa(tcStats) {
 function buildNgbDetailAoa(records, tcCountMap) {
   const hdr = [
     "Talep Tarihi", "Sys Takip No", "Hasta TC/Pasaport No", "TC Tekrar", "Hasta Adı Soyadı",
-    "Nakil Türü", "Sevk Eden Hastane", "Görüşülen KKM", "Görüşülen KKM İli",
+    "Nakil Türü", "Sevk Eden İl", "Sevk Eden Hastane", "Görüşülen KKM", "Görüşülen KKM İli",
     "Görüşülen Hastane", "Görüşme Sonucu", "Nakil Talep Red Nedeni",
     "Nakil Talep İptal Nedeni", "Görüşen Personel", "Açıklama"
   ];
   return [hdr, ...records.map(r => [
     r.talepTarihi, r.sysTakip, r.tc, r.tcKey ? (tcCountMap.get(r.tcKey) || 1) : "", r.hastaAd,
-    r.nakilTuru, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli,
+    r.nakilTuru, r.sevkIl, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli,
     r.gorusulenHastane, r.gorusmeSonucu, r.redNedeni,
     r.iptalNedeni, r.gorusenPersonel, r.aciklama
   ])];
@@ -794,7 +762,7 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = [
       { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 24 },
-      { wch: 14 }, { wch: 34 }, { wch: 26 }, { wch: 16 },
+      { wch: 14 }, { wch: 16 }, { wch: 34 }, { wch: 26 }, { wch: 16 },
       { wch: 32 }, { wch: 22 }, { wch: 26 },
       { wch: 26 }, { wch: 22 }, { wch: 34 }
     ];
@@ -839,38 +807,34 @@ function renderNgb() {
     return;
   }
 
-  const { set: ilimizSet, kisaMap } = getIlimizHastaneSet();
-  const included = [];
-  const excludedHosp = new Map();
-  let excludedCount = 0;
-
-  for (const r of st.rows) {
-    if (ilimizSet.has(r.sevkHastaneNorm)) {
-      included.push({
-        ...r,
-        sevkHastaneKisa: kisaMap.get(r.sevkHastaneNorm) || kisaHastane(r.sevkHastane)
-      });
-    } else {
-      excludedCount++;
-      const hAd = r.sevkHastane || "(Boş)";
-      excludedHosp.set(hAd, (excludedHosp.get(hAd) || 0) + 1);
-    }
+  const allRows = st.rows;
+  const ilCounts = new Map();
+  for (const r of allRows) {
+    ilCounts.set(r.sevkIlNorm, (ilCounts.get(r.sevkIlNorm) || 0) + 1);
   }
+  const iller = [...ilCounts.keys()].sort((a, b) => {
+    if (a === "ÇANAKKALE") return -1;
+    if (b === "ÇANAKKALE") return 1;
+    return a.localeCompare(b, "tr");
+  });
+  if (ngbUi.fIl && !ilCounts.has(ngbUi.fIl)) ngbUi.fIl = "";
 
-  const hastaneler = [...new Set(included.map(r => r.sevkHastane))].sort((a, b) => a.localeCompare(b, "tr"));
-  const kkmler = [...new Set(included.map(r => r.gorusulenKkm))].sort((a, b) => a.localeCompare(b, "tr"));
-  const turler = [...new Set(included.map(r => r.nakilTuru).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+  const ilScope = ngbUi.fIl ? allRows.filter(r => r.sevkIlNorm === ngbUi.fIl) : allRows;
+
+  const hastaneler = [...new Set(ilScope.map(r => r.sevkHastane).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+  const kkmler = [...new Set(ilScope.map(r => r.gorusulenKkm))].sort((a, b) => a.localeCompare(b, "tr"));
+  const turler = [...new Set(ilScope.map(r => r.nakilTuru).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
 
   if (ngbUi.fHastane && !hastaneler.includes(ngbUi.fHastane)) ngbUi.fHastane = "";
   if (ngbUi.fKkm && !kkmler.includes(ngbUi.fKkm)) ngbUi.fKkm = "";
   if (ngbUi.fTur && !turler.includes(ngbUi.fTur)) ngbUi.fTur = "";
 
   const q = tr(ngbUi.search.trim());
-  const filtered = included.filter(r => {
+  const filtered = ilScope.filter(r => {
     if (ngbUi.fHastane && r.sevkHastane !== ngbUi.fHastane) return false;
     if (ngbUi.fKkm && r.gorusulenKkm !== ngbUi.fKkm) return false;
     if (ngbUi.fTur && r.nakilTuru !== ngbUi.fTur) return false;
-    if (q && !tr([r.tc, r.hastaAd, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli, r.gorusulenHastane, r.gorusmeSonucu, r.redNedeni, r.iptalNedeni, r.gorusenPersonel, r.sysTakip, r.aciklama].join(" ")).includes(q)) return false;
+    if (q && !tr([r.tc, r.hastaAd, r.sevkIl, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli, r.gorusulenHastane, r.gorusmeSonucu, r.redNedeni, r.iptalNedeni, r.gorusenPersonel, r.sysTakip, r.aciklama].join(" ")).includes(q)) return false;
     return true;
   });
 
@@ -879,19 +843,19 @@ function renderNgb() {
   const pivIptal = buildNgbPivot(filtered, "iptalNedeni");
   const tcStats = buildNgbTcTekrar(filtered);
 
+  const ilEtiket = ngbUi.fIl || "TÜM İLLER";
   const selCls = v => ngbUi.view === v ? " ngb-sel" : "";
   sumBox.style.display = "block";
   sumBox.innerHTML =
     '<section class="panel-box">' +
-      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📊 Nakil Görüşme Özeti — Sevk Eden: İlimiz Hastaneleri (' + ilimizSet.size + ' hastane)</h3>' +
-      '<span class="note">' + esc(st.fileName) + ' (Görünüm değiştirmek için kutulara tıklayın)</span></div>' +
+      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📊 Nakil Görüşme Özeti — Sevk Eden İl: ' + esc(ilEtiket) + '</h3>' +
+      '<span class="note">' + esc(st.fileName) + ' · Toplam ' + allRows.length.toLocaleString("tr-TR") + ' kayıt (Görünüm değiştirmek için kutulara tıklayın)</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
         '<div class="card ok' + selCls("sonuc") + '" data-ngbview="sonuc" title="Görüşülen KKM × Görüşme Sonucu raporunu göster"><div class="t">📋 Görüşme Sonucu<br><span style="font-weight:500;color:var(--mut)">' + pivSonuc.rows.length + ' KKM · ' + pivSonuc.cols.length + ' sonuç · ' + tcStats.benzersizTc.toLocaleString("tr-TR") + ' tekil TC</span></div><div class="n">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ' + (pivRed.totalValid ? "bad" : "ok") + selCls("red") + '" data-ngbview="red" title="Görüşülen KKM × Nakil Talep Red Nedeni raporunu göster"><div class="t">⛔ Nakil Talep Red Nedeni<br><span style="font-weight:500;color:var(--mut)">' + pivRed.rows.length + ' KKM · ' + pivRed.cols.length + ' red nedeni</span></div><div class="n">' + pivRed.totalValid.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ' + (pivIptal.totalValid ? "bad" : "ok") + selCls("iptal") + '" data-ngbview="iptal" title="Görüşülen KKM × Nakil Talep İptal Nedeni raporunu göster"><div class="t">🚫 Nakil Talep İptal Nedeni<br><span style="font-weight:500;color:var(--mut)">' + pivIptal.rows.length + ' KKM · ' + pivIptal.cols.length + ' iptal nedeni</span></div><div class="n">' + pivIptal.totalValid.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ' + (tcStats.tekrarKisi ? "bad" : "ok") + selCls("tekrar") + '" data-ngbview="tekrar" title="TC Kimlik No tekrar eden kayıtları incele"><div class="t">🔁 Tekrar Eden TC Kayıtları<br><span style="font-weight:500;color:var(--mut)">' + tcStats.tekrarKisi.toLocaleString("tr-TR") + ' farklı TC · ' + tcStats.fazlaKayit.toLocaleString("tr-TR") + ' fazla görüşme</span></div><div class="n">' + tcStats.tekrarSatir.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card' + selCls("detay") + '" data-ngbview="detay" title="Filtrelenen tüm görüşme kayıtlarını listele"><div class="t">📑 Kayıt Detay Listesi<br><span style="font-weight:500;color:var(--mut)">' + hastaneler.length + ' ilimiz hastanesinden sevk</span></div><div class="n" style="color:var(--acc)">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card blk ngb-stat" title="Sevk Eden Hastane ilimiz hastanesi olmadığı için hariç tutulan kayıtlar"><div class="t">Kapsam Dışı Kayıt<br><span style="font-weight:500;color:var(--mut)">İl dışı / diğer sevk eden</span></div><div class="n">' + excludedCount.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card' + selCls("detay") + '" data-ngbview="detay" title="Filtrelenen tüm görüşme kayıtlarını listele"><div class="t">📑 Kayıt Detay Listesi<br><span style="font-weight:500;color:var(--mut)">' + hastaneler.length + ' sevk eden hastane</span></div><div class="n" style="color:var(--acc)">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
       '</div>' +
     '</section>';
 
@@ -900,14 +864,15 @@ function renderNgb() {
     red: "⛔ Görüşülen KKM Bazlı — Nakil Talep Red Nedeni Dağılımı",
     iptal: "🚫 Görüşülen KKM Bazlı — Nakil Talep İptal Nedeni Dağılımı",
     tekrar: "🔁 TC Kimlik Numarasına Göre Tekrar Eden Kayıtlar",
-    detay: "📑 İlimiz Hastaneleri Sevk Görüşme Kayıtları"
+    detay: "📑 Nakil Görüşme Kayıt Detay Listesi"
   };
   titleEl.textContent = viewTitles[ngbUi.view] || viewTitles.sonuc;
-  stats.textContent = "Dahil edilen: " + filtered.length.toLocaleString("tr-TR") + " görüşme · Tekil TC: " + tcStats.benzersizTc.toLocaleString("tr-TR") + " · Tekrar eden TC: " + tcStats.tekrarKisi.toLocaleString("tr-TR") + " (" + tcStats.tekrarSatir.toLocaleString("tr-TR") + " kayıt)";
+  stats.textContent = "Sevk Eden İl: " + ilEtiket + " · " + filtered.length.toLocaleString("tr-TR") + " görüşme · Tekil TC: " + tcStats.benzersizTc.toLocaleString("tr-TR") + " · Tekrar eden TC: " + tcStats.tekrarKisi.toLocaleString("tr-TR") + " (" + tcStats.tekrarSatir.toLocaleString("tr-TR") + " kayıt)";
 
   const tcChipsHtml =
     '<div class="chips">' +
-      '<span class="chip">Toplam Görüşme: ' + filtered.length.toLocaleString("tr-TR") + '</span>' +
+      (filtered.length !== allRows.length ? '<span class="chip">Dosya Toplamı: ' + allRows.length.toLocaleString("tr-TR") + '</span>' : '') +
+      '<span class="chip">Seçili Görüşme: ' + filtered.length.toLocaleString("tr-TR") + '</span>' +
       '<span class="chip ok">Tekil (Benzersiz) TC: ' + tcStats.benzersizTc.toLocaleString("tr-TR") + '</span>' +
       '<span class="chip ' + (tcStats.tekrarKisi ? 'warn' : 'ok') + '">Tekrar Eden TC (Kişi): ' + tcStats.tekrarKisi.toLocaleString("tr-TR") + '</span>' +
       '<span class="chip ' + (tcStats.tekrarSatir ? 'bad' : 'ok') + '">Tekrar Eden Toplam Kayıt: ' + tcStats.tekrarSatir.toLocaleString("tr-TR") + '</span>' +
@@ -917,13 +882,17 @@ function renderNgb() {
 
   const filterBar =
     '<div class="bar">' +
-      '<select id="ngbSelHastane" style="max-width:300px"><option value="">Sevk Eden Hastane: Tümü (' + hastaneler.length + ')</option>' +
-        hastaneler.map(h => '<option value="' + esc(h) + '"' + (h === ngbUi.fHastane ? " selected" : "") + '>' + esc(kisaMap.get(normAd(h)) || kisaHastane(h)) + '</option>').join("") + '</select>' +
-      '<select id="ngbSelKkm" style="max-width:240px"><option value="">Görüşülen KKM: Tümü (' + kkmler.length + ')</option>' +
+      '<select id="ngbSelIl" style="min-width:190px;font-weight:600;border-color:#93b4e8;background:#f4f8ff">' +
+        '<option value="">Sevk Eden İl: Tümü (' + iller.length + ' il · ' + allRows.length.toLocaleString("tr-TR") + ')</option>' +
+        iller.map(il => '<option value="' + esc(il) + '"' + (il === ngbUi.fIl ? " selected" : "") + '>Sevk Eden İl: ' + esc(il) + ' (' + ilCounts.get(il).toLocaleString("tr-TR") + ')</option>').join("") +
+      '</select>' +
+      '<select id="ngbSelHastane" style="max-width:280px"><option value="">Sevk Eden Hastane: Tümü (' + hastaneler.length + ')</option>' +
+        hastaneler.map(h => '<option value="' + esc(h) + '"' + (h === ngbUi.fHastane ? " selected" : "") + '>' + esc(kisaHastane(h)) + '</option>').join("") + '</select>' +
+      '<select id="ngbSelKkm" style="max-width:220px"><option value="">Görüşülen KKM: Tümü (' + kkmler.length + ')</option>' +
         kkmler.map(k => '<option value="' + esc(k) + '"' + (k === ngbUi.fKkm ? " selected" : "") + '>' + esc(k) + '</option>').join("") + '</select>' +
       (turler.length > 1 ? '<select id="ngbSelTur"><option value="">Nakil Türü: Tümü</option>' +
         turler.map(t => '<option value="' + esc(t) + '"' + (t === ngbUi.fTur ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' : '') +
-      '<input type="search" id="ngbSearchInp" value="' + esc(ngbUi.search) + '" placeholder="TC, hasta, KKM, hastane veya neden ara…" style="min-width:230px">' +
+      '<input type="search" id="ngbSearchInp" value="' + esc(ngbUi.search) + '" placeholder="TC, hasta, KKM, hastane veya neden ara…" style="min-width:220px">' +
       '<button type="button" class="okbtn" id="btnNgbCopy" style="margin-left:auto">Kopyala</button>' +
       '<button type="button" id="btnNgbXlsxTek">📗 Excel (Bu Tablo)</button>' +
       '<button type="button" class="pri" id="btnNgbXlsxAll">📗 Excel (Tümü 5 Sayfa)</button>' +
@@ -985,7 +954,7 @@ function renderNgb() {
       contentHtml = modBar +
         '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
           '<th>#</th><th class="sticky-col">Hasta TC/Pasaport No</th><th class="ngb-num">Tekrar</th><th>Hasta Adı Soyadı</th>' +
-          '<th>Talep Tarihi</th><th>Sevk Eden Hastane</th><th>Görüşülen KKM</th>' +
+          '<th>Talep Tarihi</th><th>Sevk Eden İl</th><th>Sevk Eden Hastane</th><th>Görüşülen KKM</th>' +
           '<th>Görüşme Sonucu</th><th>Nakil Talep Red Nedeni</th><th>Nakil Talep İptal Nedeni</th><th>Açıklama</th>' +
         '</tr></thead><tbody>' +
         tcStats.satirlar.slice(0, LIM).map((r, i) => '<tr>' +
@@ -994,6 +963,7 @@ function renderNgb() {
           '<td class="ngb-num"><span class="ngb-tc-badge' + (r.tcAdet >= 4 ? ' hi' : '') + '">' + r.tcAdet + '</span></td>' +
           '<td>' + esc(r.hastaAd || "—") + '</td>' +
           '<td>' + esc(r.talepTarihi || "—") + '</td>' +
+          '<td>' + esc(r.sevkIl) + '</td>' +
           '<td>' + esc(r.sevkHastaneKisa) + '</td>' +
           '<td><b>' + esc(r.gorusulenKkm) + '</b></td>' +
           '<td>' + esc(r.gorusmeSonucu) + '</td>' +
@@ -1011,7 +981,7 @@ function renderNgb() {
       contentHtml = '<div class="empty">Seçili filtrelere uyan kayıt bulunamadı.</div>';
     } else {
       contentHtml = '<div class="tw"><table><thead><tr>' +
-        '<th>#</th><th>Talep Tarihi</th><th>Sys Takip No</th><th>Hasta TC/Pasaport No</th><th class="ngb-num">TC Tekrar</th><th>Hasta Adı Soyadı</th><th>Nakil Türü</th><th>Sevk Eden Hastane</th>' +
+        '<th>#</th><th>Talep Tarihi</th><th>Sys Takip No</th><th>Hasta TC/Pasaport No</th><th class="ngb-num">TC Tekrar</th><th>Hasta Adı Soyadı</th><th>Nakil Türü</th><th>Sevk Eden İl</th><th>Sevk Eden Hastane</th>' +
         '<th>Görüşülen KKM</th><th>Görüşülen Hastane</th><th>Görüşme Sonucu</th>' +
         '<th>Nakil Talep Red Nedeni</th><th>Nakil Talep İptal Nedeni</th><th>Görüşen Personel</th><th>Açıklama</th>' +
         '</tr></thead><tbody>' +
@@ -1026,6 +996,7 @@ function renderNgb() {
             '<td class="ngb-num">' + tcBadge + '</td>' +
             '<td>' + esc(r.hastaAd || "—") + '</td>' +
             '<td>' + esc(r.nakilTuru || "—") + '</td>' +
+            '<td>' + esc(r.sevkIl) + '</td>' +
             '<td><b>' + esc(r.sevkHastaneKisa) + '</b></td>' +
             '<td><b>' + esc(r.gorusulenKkm) + '</b></td>' +
             '<td>' + esc(kisaHastane(r.gorusulenHastane) || "—") + '</td>' +
@@ -1046,7 +1017,7 @@ function renderNgb() {
     ozetAoa = buildNgbOzetAoa(piv, baslikAd, false);
 
     if (!piv.rows.length || !piv.cols.length) {
-      contentHtml = '<div class="empty">İlimiz hastaneleri sevk kayıtlarında dolu “' + esc(baslikAd) + '” verisi bulunamadı.</div>';
+      contentHtml = '<div class="empty">Seçili filtrede dolu “' + esc(baslikAd) + '” verisi bulunamadı.</div>';
     } else {
       const fmtOran = n => "%" + (Math.round(n * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const pivotTbl =
@@ -1102,19 +1073,13 @@ function renderNgb() {
     }
   }
 
-  let haricNot = "";
-  if (excludedCount > 0) {
-    const ornekler = [...excludedHosp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([ad, c]) => esc(ad) + " (" + c + ")").join(", ");
-    haricNot = "<br><b>Kapsam dışı bırakılan (" + excludedCount.toLocaleString("tr-TR") + " kayıt):</b> Sevk Eden Hastane ilimiz hastaneleri listesinde yer almayan kayıtlar rapora dahil edilmedi (örn. " + ornekler + ").";
-  }
-
   sec.style.display = "block";
   body.innerHTML =
-    '<div class="dil-note"><b>Kapsam Kuralı:</b> Yalnızca <b>Sevk Eden Hastane</b> sütununda <b>ilimiz (Çanakkale) hastaneleri</b> bulunan kayıtlar hesaplamaya dahil edilir.' + haricNot + '</div>' +
     tcChipsHtml +
     filterBar +
     contentHtml;
 
+  body.querySelector("#ngbSelIl").addEventListener("change", ev => { ngbUi.fIl = ev.target.value; ngbUi.fHastane = ""; renderNgb(); });
   body.querySelector("#ngbSelHastane").addEventListener("change", ev => { ngbUi.fHastane = ev.target.value; renderNgb(); });
   body.querySelector("#ngbSelKkm").addEventListener("change", ev => { ngbUi.fKkm = ev.target.value; renderNgb(); });
   const tSel = body.querySelector("#ngbSelTur");
@@ -1152,7 +1117,7 @@ function renderSkkmTab(id) {
 
 function resetSkkmOne(id, silent) {
   skkmState[id] = { rows: [], headers: [], fileName: "", sheetName: "", ngbMap: null };
-  if (id === "ngb") ngbUi = { view: "sonuc", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
+  if (id === "ngb") ngbUi = { view: "sonuc", fIl: "ÇANAKKALE", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
   $("#drop_" + id).classList.remove("compact");
   $("#file_" + id).value = "";
   $("#warn_" + id).style.display = "none"; $("#warn_" + id).innerHTML = "";
