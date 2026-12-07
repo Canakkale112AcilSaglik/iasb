@@ -148,6 +148,9 @@
   .pgrp .todo{color:var(--mut);font-size:12px;margin-bottom:6px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
   .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .chip-grp{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip-ay{background:#e8f6ee;border-color:#b9e3c9;color:#14693a}
+  #adChips,#okChips{gap:6px 14px}
   .wrap-cell{white-space:normal;min-width:240px;max-width:440px}
   .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
 
@@ -894,8 +897,9 @@ function adCiz(){
   const selI=$("#adIst"),vi=selI.value;
   selI.innerHTML='<option value="">İstasyon - Ekip: tümü</option>'+[...new Set(AD.map(adIstKey).filter(Boolean))].sort(konumCmp).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");selI.value=vi;
   const l=adSatir(),g=l.slice(0,adLim),topLt=l.reduce((s,r)=>s+(Number(r.miktar)||0),0);
+  const ay=bugun().slice(0,7),ayL=l.filter(r=>String(r.tarih||"").startsWith(ay)),ayLt=ayL.reduce((s,r)=>s+(Number(r.miktar)||0),0);
   $("#adStat").textContent=l.length+(l.length!==AD.length?" / "+AD.length:"")+" kayıt";
-  $("#adChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">Toplam ${topLt.toLocaleString("tr-TR")} L</span>`;
+  $("#adChips").innerHTML=`<span class="chip-grp"><span class="chip">Listelenen ${l.length}</span><span class="chip">Toplam ${topLt.toLocaleString("tr-TR")} L</span></span><span class="chip-grp"><span class="chip chip-ay">Bu ay teslim ${ayL.length}</span><span class="chip chip-ay">Bu ay toplam ${ayLt.toLocaleString("tr-TR")} L</span></span>`;
   $("#adTablo").innerHTML=`<table><thead><tr><th>#</th><th>İstasyon</th><th>Ekip</th><th>Tarih</th><th>Plaka</th><th>KM</th><th>Miktar (L)</th><th>Teslim Eden</th><th>Teslim Alan</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td>${esc(r.istasyon||"—")}</td><td>${esc(r.ekip||"—")}</td><td>${fmt(r.tarih)}</td><td><b>${esc(adPlTxt(r))}</b></td><td>${r.km!=null?Number(r.km).toLocaleString("tr-TR"):"—"}</td><td><b>${r.miktar!=null?Number(r.miktar).toLocaleString("tr-TR"):"—"}</b></td><td>${esc(r.teslim_eden||"—")}</td><td>${esc(r.teslim_alan||"—")}</td><td class="no-print"><button type="button" data-ad="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="10" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="adDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function adAc(r){
@@ -1019,9 +1023,10 @@ function okCiz(){
   const sel=$("#okEkip"),v=sel.value;
   sel.innerHTML='<option value="">Ekip: tümü</option>'+IST.map(x=>`<option value="${esc(x.id)}">${esc(x.istasyon?x.istasyon+" - "+x.kod:x.kod)}</option>`).join("");sel.value=v;
   const l=okSatir(),g=l.slice(0,okLim);
-  const sum=k=>l.reduce((s,r)=>s+(Number(r[k])||0),0);
+  const ay=bugun().slice(0,7),ayL=l.filter(r=>String(r.tarih||"").startsWith(ay));
+  const sum=(arr,k)=>arr.reduce((s,r)=>s+(Number(r[k])||0),0);
   $("#okStat").textContent=l.length+(l.length!==OK.length?" / "+OK.length:"")+" kayıt";
-  $("#okChips").innerHTML=`<span class="chip">Listelenen ${l.length}</span><span class="chip">1L: ${sum("bos_1")} boş / ${sum("dolu_1")} dolu</span><span class="chip">2L: ${sum("bos_2")} boş / ${sum("dolu_2")} dolu</span><span class="chip">10L: ${sum("bos_10")} boş / ${sum("dolu_10")} dolu</span>`;
+  $("#okChips").innerHTML=`<span class="chip-grp"><span class="chip">Listelenen ${l.length}</span><span class="chip">1L: ${sum(l,"bos_1")} boş / ${sum(l,"dolu_1")} dolu</span><span class="chip">2L: ${sum(l,"bos_2")} boş / ${sum(l,"dolu_2")} dolu</span><span class="chip">10L: ${sum(l,"bos_10")} boş / ${sum(l,"dolu_10")} dolu</span></span><span class="chip-grp"><span class="chip chip-ay">Bu ay ${ayL.length}</span><span class="chip chip-ay">1L: ${sum(ayL,"bos_1")} boş / ${sum(ayL,"dolu_1")} dolu</span><span class="chip chip-ay">2L: ${sum(ayL,"bos_2")} boş / ${sum(ayL,"dolu_2")} dolu</span><span class="chip chip-ay">10L: ${sum(ayL,"bos_10")} boş / ${sum(ayL,"dolu_10")} dolu</span></span>`;
   $("#okTablo").innerHTML=`<table><thead><tr><th>#</th><th>İstasyon</th><th>Ekip</th><th>Tarih</th><th>Saat</th><th>1L Boş</th><th>1L Dolu</th><th>2L Boş</th><th>2L Dolu</th><th>10L Boş</th><th>10L Dolu</th><th>Teslim Alan</th><th>Teslim Eden</th><th class="no-print"></th></tr></thead><tbody>${g.map((r,i)=>`<tr><td class="rn">${i+1}</td><td>${esc(okIstAd(r)||"—")}</td><td><b>${esc(r.ekip||istBul(r.istasyon_id)?.kod||"—")}</b></td><td>${fmt(r.tarih)}</td><td>${esc(String(r.saat||"").slice(0,5)||"—")}</td><td>${r.bos_1??0}</td><td><b>${r.dolu_1??0}</b></td><td>${r.bos_2??0}</td><td><b>${r.dolu_2??0}</b></td><td>${r.bos_10??0}</td><td><b>${r.dolu_10??0}</b></td><td>${esc(r.teslim_alan||"—")}</td><td>${esc(r.teslim_eden||"—")}</td><td class="no-print"><button type="button" data-ok="${esc(r.id)}" aria-label="Düzenle">✏️</button></td></tr>`).join("")||'<tr><td colspan="14" class="note" style="text-align:center;padding:16px">Kayıt yok</td></tr>'}</tbody></table>`+(l.length>g.length?`<div class="bar no-print" style="padding:8px"><button type="button" id="okDaha">… ${l.length-g.length} kayıt daha göster</button></div>`:"");
 }
 function okAc(r){
