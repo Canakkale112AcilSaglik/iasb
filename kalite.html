@@ -116,9 +116,13 @@
   .grp.ada-grp{background:#fdf4ea;border-color:#eed7b8}
 
   .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:7px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;transition:.15s}
   .card:hover{border-color:var(--acc)}
   .card.sel{border-color:var(--acc);box-shadow:0 0 0 2px #cfe0ff;background:#f8fbff}
+  .card.ul-stat{cursor:default}
+  .card.ul-stat:hover{border-color:var(--line);transform:none;box-shadow:0 4px 12px rgba(30,47,79,.06)}
+  .card.ul-sel{border:2px solid #1d5fd1!important;background:linear-gradient(135deg,#eef4ff,#e2ecff)!important;box-shadow:0 0 0 3px rgba(29,95,209,.22),0 8px 18px rgba(30,47,79,.14)!important;transform:translateY(-1px)}
+  .card.ul-sel .t{color:#12233f;font-weight:700}
   .card .t{font-weight:600;font-size:12px;line-height:1.25}
   .card .n{font-size:17px;font-weight:700;flex-shrink:0}
   .card.ok .n{color:var(--ok)} .card.bad .n{color:var(--warn)} .card.blk .n{color:var(--mut)}
@@ -428,12 +432,6 @@
           <h3 class="sec" style="font-size:15px;margin:0" id="ulSecTitle">🎯 Hedeflenen Sürede Vakaya Ulaşma Oranı</h3>
           <span class="note" id="ulStats"></span>
         </div>
-        <div class="subtabs" id="ulSubTabs">
-          <button type="button" class="stab active" data-ulmod="kentsel">🏙️ Kentsel (≤ 10 dk)<span class="c" id="ulCntKentsel"></span></button>
-          <button type="button" class="stab" data-ulmod="kirsal">🌾 Kırsal (≤ 30 dk)<span class="c" id="ulCntKirsal"></span></button>
-          <button type="button" class="stab" data-ulmod="kentsel_inc">🔍 Kentsel İnceleme (&lt; %95)<span class="c" id="ulCntKentselInc"></span></button>
-          <button type="button" class="stab" data-ulmod="kirsal_inc">🔍 Kırsal İnceleme (&lt; %95)<span class="c" id="ulCntKirsalInc"></span></button>
-        </div>
         <div id="ulBody"></div>
       </section>
     </div>
@@ -490,6 +488,100 @@ async function kopyalaAoa(aoa, msgEl) {
     ta.remove();
   }
   if (msgEl) msgEl.textContent = ok ? "Kopyalandı ✓ – Excel'e yapıştırabilirsiniz." : "Kopyalanamadı.";
+}
+
+function aoaToStyledHtml(aoa) {
+  if (!aoa || !aoa.length) return "";
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const baseTd = "border:1px solid #cbd5e1;padding:4px 8px;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10pt;vertical-align:middle;";
+  let html = '<table style="border-collapse:collapse;font-family:Calibri,\'Segoe UI\',Arial,sans-serif;font-size:10pt">';
+  for (let R = 0; R < aoa.length; R++) {
+    const row = aoa[R] || [];
+    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
+    const isHdr = R === 0;
+    const isSum = !isHdr && (ilk === "TOPLAM" || ilk.includes("TOPLAM") || ilk.startsWith("12 TEMEL FORM"));
+    html += "<tr>";
+    for (let C = 0; C < maxC; C++) {
+      const raw = row[C] ?? "";
+      const txt = String(raw).trim();
+      const up = txt.toLocaleUpperCase("tr-TR");
+      const tag = isHdr ? "th" : "td";
+      let st = baseTd;
+      if (isHdr) {
+        st += "background-color:#1e2f4f;color:#ffffff;font-weight:bold;text-align:" + (C === 0 ? "left" : "center") + ";";
+      } else if (isSum) {
+        const mRatio = /^(\d+)\/(\d+)$/.exec(txt);
+        if (mRatio) {
+          const tam = Number(mRatio[1]) >= Number(mRatio[2]) && Number(mRatio[2]) > 0;
+          st += tam
+            ? "background-color:#e6f6ec;color:#146c3a;font-weight:bold;text-align:center;border-top:2px solid #1e2f4f;"
+            : "background-color:#fdecec;color:#b42318;font-weight:bold;text-align:center;border-top:2px solid #1e2f4f;";
+        } else {
+          st += "background-color:#dde8fa;color:#12233f;font-weight:bold;text-align:" + (C === 0 ? "left" : "center") + ";border-top:2px solid #1e2f4f;";
+        }
+      } else if (up === "EVET" || up === "FAAL") {
+        st += "background-color:#e6f6ec;color:#146c3a;font-weight:bold;text-align:center;";
+      } else if (up === "HAYIR" || up === "GAYRİ FAAL" || up === "ARIZALI" || up === "BOZUK" || up === "HASARLI") {
+        st += "background-color:#fdecec;color:#b42318;font-weight:bold;text-align:center;";
+      } else if (/^(\d+)\/(\d+)$/.test(txt)) {
+        const mRatio = /^(\d+)\/(\d+)$/.exec(txt);
+        const tam = Number(mRatio[1]) >= Number(mRatio[2]) && Number(mRatio[2]) > 0;
+        st += tam
+          ? "background-color:#e6f6ec;color:#146c3a;font-weight:bold;text-align:center;"
+          : "background-color:#fff4d6;color:#8a5a00;font-weight:bold;text-align:center;";
+      } else if (C > 0 && /^\d+$/.test(txt)) {
+        const num = Number(txt);
+        st += num > 0
+          ? "background-color:#e6f6ec;color:#146c3a;font-weight:bold;text-align:center;"
+          : "background-color:#fdecec;color:#c9490f;font-weight:bold;text-align:center;";
+      } else {
+        const bg = R % 2 === 0 ? "#f8fafd" : "#ffffff";
+        st += "background-color:" + bg + ";color:#1c2430;" + (C === 0 ? "font-weight:bold;text-align:left;" : "text-align:left;");
+      }
+      html += "<" + tag + ' style="' + st + '">' + esc(txt) + "</" + tag + ">";
+    }
+    html += "</tr>";
+  }
+  html += "</table>";
+  return html;
+}
+
+async function kopyalaRenkliAoa(aoa, msgEl) {
+  const text = tsv(aoa);
+  const html = aoaToStyledHtml(aoa);
+  let ok = false;
+  if (navigator.clipboard && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" })
+        })
+      ]);
+      ok = true;
+    } catch (e) {}
+  }
+  if (!ok) {
+    const div = document.createElement("div");
+    div.contentEditable = "true";
+    div.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(div);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ok = document.execCommand("copy");
+      sel.removeAllRanges();
+    } catch (e2) {}
+    div.remove();
+  }
+  if (!ok) {
+    return kopyalaAoa(aoa, msgEl);
+  }
+  if (msgEl) msgEl.textContent = "Renkli kopyalandı ✓ – Excel'e yapıştırabilirsiniz.";
 }
 
 function xlsxStilUygula(ws, aoa, merges) {
@@ -900,7 +992,7 @@ function renderKalFormGiris() {
   });
   body.querySelector("#kfChkMissing").addEventListener("change", ev => { kfOnlyMissing = ev.target.checked; renderKalFormGiris(); });
   body.querySelector("#kfChkKuvoz").addEventListener("change", ev => { kfShowKuvoz = ev.target.checked; renderKalFormGiris(); });
-  body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaAoa(aoa, $("#kfMsg")); };
+  body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaRenkliAoa(aoa, $("#kfMsg")); };
   body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
 }
 
@@ -1669,26 +1761,21 @@ function renderUlasim() {
   const haricTop = calc.haricEkip + calc.haricSonuc + calc.haricBolge + calc.bosSn;
   const fmtYuzde = n => "%" + (Math.round(n * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const selCls = m => ulActiveMod === m ? " ul-sel" : "";
   sumBox.style.display = "block";
   sumBox.innerHTML =
     '<section class="panel-box">' +
       '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🎯 Hedeflenen Vaka Ulaşım Özeti (' + calc.istSayisi + ' A Tipi ASHİ)</h3>' +
-      '<span class="note">' + esc(ulFileName) + ' · ' + esc(calc.kaynak) + '</span></div>' +
+      '<span class="note">' + esc(ulFileName) + ' · ' + esc(calc.kaynak) + ' (Görünüm değiştirmek için kutulara tıklayın)</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
-        '<div class="card"><div class="t">Dahil Edilen Toplam Vaka</div><div class="n" style="color:var(--acc)">' + dahilTop.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (kTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '" data-ulcard="kentsel" title="Kentsel sekmesine geç"><div class="t">Kentsel Hedef Oranı (≤ 10 dk)<br><span style="font-weight:500;color:var(--mut)">' + kTot.hedef.toLocaleString("tr-TR") + ' / ' + kTot.top.toLocaleString("tr-TR") + ' · Ort: ' + kTot.ortDk + '</span></div><div class="n">' + (kTot.top ? fmtYuzde(kTot.oran) : "—") + '</div></div>' +
-        '<div class="card ' + (rTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + '" data-ulcard="kirsal" title="Kırsal sekmesine geç"><div class="t">Kırsal Hedef Oranı (≤ 30 dk)<br><span style="font-weight:500;color:var(--mut)">' + rTot.hedef.toLocaleString("tr-TR") + ' / ' + rTot.top.toLocaleString("tr-TR") + ' · Ort: ' + rTot.ortDk + '</span></div><div class="n">' + (rTot.top ? fmtYuzde(rTot.oran) : "—") + '</div></div>' +
-        '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme sekmesine geç"><div class="t">🔍 Kentsel İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme sekmesine geç"><div class="t">🔍 Kırsal İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card blk"><div class="t">Kapsam Dışı / Hariç Kayıt<br><span style="font-weight:500;color:var(--mut)">İstasyon: ' + calc.haricEkip + ' · Sonuç: ' + calc.haricSonuc + (calc.haricBolge ? ' · Bölge: ' + calc.haricBolge : '') + (calc.bosSn ? ' · Boş sn: ' + calc.bosSn : '') + '</span></div><div class="n">' + haricTop.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ul-stat"><div class="t">Dahil Edilen Toplam Vaka</div><div class="n" style="color:var(--acc)">' + dahilTop.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (kTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + selCls("kentsel") + '" data-ulcard="kentsel" title="Kentsel tablosunu göster"><div class="t">🏙️ Kentsel (≤ 10 dk)<br><span style="font-weight:500;color:var(--mut)">' + kTot.hedef.toLocaleString("tr-TR") + ' / ' + kTot.top.toLocaleString("tr-TR") + ' · Ort: ' + kTot.ortDk + '</span></div><div class="n">' + (kTot.top ? fmtYuzde(kTot.oran) : "—") + '</div></div>' +
+        '<div class="card ' + (rTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + selCls("kirsal") + '" data-ulcard="kirsal" title="Kırsal tablosunu göster"><div class="t">🌾 Kırsal (≤ 30 dk)<br><span style="font-weight:500;color:var(--mut)">' + rTot.hedef.toLocaleString("tr-TR") + ' / ' + rTot.top.toLocaleString("tr-TR") + ' · Ort: ' + rTot.ortDk + '</span></div><div class="n">' + (rTot.top ? fmtYuzde(rTot.oran) : "—") + '</div></div>' +
+        '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + selCls("kentsel_inc") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme listesini göster"><div class="t">🔍 Kentsel İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + selCls("kirsal_inc") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme listesini göster"><div class="t">🔍 Kırsal İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card blk ul-stat"><div class="t">Kapsam Dışı / Hariç Kayıt<br><span style="font-weight:500;color:var(--mut)">İstasyon: ' + calc.haricEkip + ' · Sonuç: ' + calc.haricSonuc + (calc.haricBolge ? ' · Bölge: ' + calc.haricBolge : '') + (calc.bosSn ? ' · Boş sn: ' + calc.bosSn : '') + '</span></div><div class="n">' + haricTop.toLocaleString("tr-TR") + '</div></div>' +
       '</div>' +
     '</section>';
-
-  $("#ulCntKentsel").textContent = " (" + kTot.top.toLocaleString("tr-TR") + " · " + (kTot.top ? fmtYuzde(kTot.oran) : "—") + ")";
-  $("#ulCntKirsal").textContent = " (" + rTot.top.toLocaleString("tr-TR") + " · " + (rTot.top ? fmtYuzde(rTot.oran) : "—") + ")";
-  $("#ulCntKentselInc").textContent = " (" + calc.kentsel.dusukIst.length + " ist · " + calc.kentsel.incGecSayi + " geç)";
-  $("#ulCntKirsalInc").textContent = " (" + calc.kirsal.dusukIst.length + " ist · " + calc.kirsal.incGecSayi + " geç)";
-  document.querySelectorAll("#ulSubTabs .stab").forEach(b => b.classList.toggle("active", b.dataset.ulmod === ulActiveMod));
 
   const isInc = ulActiveMod === "kentsel_inc" || ulActiveMod === "kirsal_inc";
   const baseMod = (ulActiveMod === "kentsel" || ulActiveMod === "kentsel_inc") ? "kentsel" : "kirsal";
@@ -1936,14 +2023,6 @@ ulFi.addEventListener("change", () => { if (ulFi.files[0]) handleUlFile(ulFi.fil
 ["dragenter", "dragover"].forEach(e => ulDrop.addEventListener(e, ev => { ev.preventDefault(); ulDrop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(e => ulDrop.addEventListener(e, ev => { ev.preventDefault(); ulDrop.classList.remove("over"); }));
 ulDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleUlFile(f); });
-
-$("#ulSubTabs").addEventListener("click", ev => {
-  const b = ev.target.closest("button[data-ulmod]");
-  if (!b) return;
-  ulActiveMod = b.dataset.ulmod;
-  ulIncEkip = "";
-  renderUlasim();
-});
 
 $("#ulSummary").addEventListener("click", ev => {
   const c = ev.target.closest("[data-ulcard]");
