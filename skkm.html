@@ -171,7 +171,7 @@ const tr = s => String(s ?? "").toLocaleUpperCase("tr-TR");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hkey = s => tr(String(s ?? "")).replace(/[^\p{L}\p{N}]/gu, "");
 const normAd = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
-const normKeyTr = s => normAd(s).replace(/İ/g, "I").replace(/I/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
+const normKeyTr = s => normAd(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
 const normTc = s => {
   const t = String(s ?? "").replace(/\s+/g, "").trim();
   if (!t || t === "-" || /^0+$/.test(t)) return "";
@@ -1282,10 +1282,25 @@ function nvtIsYerAyarlandi(r) {
   return normKeyTr(r.durum).includes("YER AYARLANDI");
 }
 
+function nvtTextNaklediyor(s) {
+  const f = normKeyTr(s).replace(/[^A-Z0-9]/g, "");
+  return f.includes("NAKLEDIYOR") ||
+         f.includes("NAKLEDILIYOR") ||
+         f.includes("NAKILEDIYOR") ||
+         f.includes("NAKILEDILIYOR") ||
+         f.includes("NAKILDEVAM") ||
+         f.includes("EKIPNAKILDE");
+}
+
 function nvtIsEksikEkipKaydi(r) {
-  if (!nvtIsYerAyarlandi(r)) return false;
+  const dur = normKeyTr(r.durum);
   const nd = normKeyTr(r.nakilDurumu);
-  return nd.includes("NAKIL BEKLIYOR") || nd.includes("EKIP NAKLEDIYOR");
+  const ndFlat = nd.replace(/[^A-Z0-9]/g, "");
+  if (dur.includes("IPTAL") || dur.includes("RED")) return false;
+  if (nd.includes("IPTAL") || nd.includes("RED") || nd.includes("TAMAMLANDI") || ndFlat.includes("NAKLEDILDI") || ndFlat.includes("NAKILEDILDI")) return false;
+  if (nvtIsYerAyarlandi(r) && (ndFlat.includes("NAKILBEKLIYOR") || ndFlat === "BEKLIYOR")) return true;
+  if (nvtTextNaklediyor(r.nakilDurumu) || nvtTextNaklediyor(r.ekipTalepDurumu) || nvtTextNaklediyor(r.durum)) return true;
+  return false;
 }
 
 function buildNvtPivot(records, rowKey, colKey, rowSubKey) {
@@ -1474,7 +1489,7 @@ function renderNvt() {
   const pivIptalNeden = buildNvtPivot(filtered, "talepHastaneKisa", "iptalNedeni", "il");
   const pivIptalEden = buildNvtPivot(filtered, "talepHastaneKisa", "iptalEden", "il");
   const yerAyarlananlar = filtered.filter(nvtIsYerAyarlandi);
-  const eksikEkipKayitlar = yerAyarlananlar.filter(nvtIsEksikEkipKaydi);
+  const eksikEkipKayitlar = filtered.filter(nvtIsEksikEkipKaydi);
 
   const ilEtiket = nvtUi.fIl || "TÜM İLLER";
   const selCls = v => nvtUi.view === v ? " ngb-sel" : "";
@@ -1577,7 +1592,7 @@ function renderNvt() {
           '</div>';
 
         contentHtml = modBar +
-          '<div class="dil-note" style="background:#fff4d6;border-color:#f0d9a0;color:#6b4700"><b>Eksik Ekip Kaydı Kriteri:</b> <b>Durum</b> sütunu <b>“Yer Ayarlandı”</b> (işlem olumlu) olup <b>Nakil Durumu</b> <b>“Nakil Bekliyor”</b> veya <b>“Ekip Naklediyor”</b> olarak kalan eksik kayıtlar listelenir.</div>' +
+          '<div class="dil-note" style="background:#fff4d6;border-color:#f0d9a0;color:#6b4700"><b>Eksik Ekip Kaydı Kriteri:</b> İptal/Tamamlandı olmayan olumlu kayıtlardan <b>Nakil Durumu</b> <b>“Nakil Bekliyor”</b> (Yer Ayarlandı) veya <b>“Ekip Naklediyor / Nakil Ediyor”</b> olarak kalan tüm eksik kayıtlar listelenir.</div>' +
           listHtml + ozetHtml;
       }
     } else {
