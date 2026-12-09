@@ -254,6 +254,12 @@ main{max-width:1400px;width:100%;flex:1}
     <div class="btns" style="flex-wrap:wrap"><button type="button" class="b em" id="yjson">⬇️ Yedeği indir (JSON)</button><button type="button" class="b em" id="ycsv">⬇️ Excel için CSV</button><button type="button" class="b ro" id="ysil">🗑️ Seçili kayıtları sil</button></div>
     <p style="font-size:11px;color:#64748b;margin:8px 0 0">Silmeden önce yedek dosyası otomatik indirilir ve onay için SİL yazmanız istenir. Kişisel ajandalar kişilerin özel notlarıdır, gerekmedikçe dahil etmeyin.</p>
   </div>
+  <h3>Operasyon verileri yedeği</h3>
+  <div class="pn">
+    <p style="font-size:12px;color:#475569;margin:0 0 8px">Araçlar, istasyonlar, arıza, Adblue, oksijen, bülten, e-posta listesi ve personel listesini tek dosyada indirir. Ajanda notları için yukarıdaki yedek kullanılır. Excel dosyasında her tablo ayrı sayfadır; bülten verisi eksiksiz yalnızca JSON dosyasında bulunur.</p>
+    <div class="btns" style="flex-wrap:wrap"><button type="button" class="b em" id="vxlsx">⬇️ Tüm veriler (Excel)</button><button type="button" class="b em" id="vjson">⬇️ Tüm veriler (JSON)</button></div>
+    <p id="vmsg" style="font-size:12px;color:#334155;margin:8px 0 0;white-space:pre-wrap"></p>
+  </div>
   <h3>Yedekten geri yükle</h3>
   <div class="pn">
     <label for="yf">Yedek dosyası (.json)</label>
@@ -594,6 +600,50 @@ $('ycsv').onclick=async()=>{
   const sat=r.map(e=>[e.tarih,String(e.saat).slice(0,5),e.durum,(TUR_AD[e.tur]||e.tur),hbl(e).join(', '),e.aciklama,e.iptal_nedeni,e.ekleyen_ad,e.created_at,e.guncelleyen_ad,e.guncelleyen?e.updated_at:'',e.gorevlendirme?'Evet':'Hayır',e.ekip_adi,e.ekip_kodu].map(c).join(';'));
   indir('ajanda_yedek_'+damga()+'.csv','\ufeff'+h.join(';')+'\r\n'+sat.join('\r\n'),'text/csv;charset=utf-8');toast(r.length+' kayıt indirildi.');
 };
+/* ---- Operasyon verileri yedeği (Excel / JSON) ---- */
+const VERI_TABLOLARI=[['araclar','gb_araclar','id'],['istasyonlar','gb_istasyonlar','id'],['ariza','amb_ariza','id'],['adblue','amb_adblue','id'],['oksijen','amb_oksijen','id'],['bulten','bulten_kayit','week,unit'],['eposta','gb_eposta','id'],['profiller','profiles','adsoyad']];
+async function veriCek(tablo,ord){
+  const satir=[];
+  for(let f=0;;f+=1000){
+    let q=db.from(tablo).select('*');
+    ord.split(',').forEach(o=>{q=q.order(o)});
+    const{data,error}=await q.range(f,f+999);
+    if(error)throw new Error(error.message);
+    satir.push(...data);
+    if(data.length<1000)break;
+  }
+  return satir;
+}
+async function xlsxYukle(){
+  if(window.XLSX)return;
+  await new Promise((ok,hata)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';sc.onload=ok;sc.onerror=()=>hata(new Error('Excel kütüphanesi yüklenemedi.'));document.head.appendChild(sc)});
+}
+async function veriYedegi(tur){
+  const b1=$('vxlsx'),b2=$('vjson'),m=$('vmsg');
+  b1.disabled=b2.disabled=true;m.textContent='Veriler alınıyor…';
+  const sonuc={},hata=[];let kisaldi=false;
+  try{
+    if(tur==='xlsx')await xlsxYukle();
+    for(const[ad,tablo,ord]of VERI_TABLOLARI){
+      try{sonuc[ad]=await veriCek(tablo,ord)}catch(e){hata.push(tablo+': '+e.message);sonuc[ad]=[]}
+    }
+    const ozet=Object.entries(sonuc).map(([k,v])=>k+': '+v.length).join(' · ');
+    if(tur==='json')indir('iasb_veri_yedek_'+damga()+'.json',JSON.stringify({olusturma:new Date().toISOString(),tablolar:sonuc},null,1),'application/json');
+    else{
+      const wb=XLSX.utils.book_new();
+      const duz=v=>{if(v==null)return'';if(Array.isArray(v))return v.join(', ');if(typeof v!=='object')return v;const t=JSON.stringify(v);if(t.length>32000){kisaldi=true;return t.slice(0,32000)}return t};
+      for(const[ad,satirlar]of Object.entries(sonuc)){
+        const ws=XLSX.utils.json_to_sheet(satirlar.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,duz(v)]))));
+        XLSX.utils.book_append_sheet(wb,ws,ad.slice(0,31));
+      }
+      XLSX.writeFile(wb,'iasb_veri_yedek_'+damga()+'.xlsx');
+    }
+    m.textContent=(hata.length?'⚠️ Alınamayan tablolar: '+hata.join(' | ')+'\n':'')+(kisaldi?'⚠️ Bülten verisi Excel\'de kısaltıldı, eksiksiz kopya için JSON indirin.\n':'')+'İndirildi → '+ozet;
+  }catch(e){m.textContent='Hata: '+e.message}
+  b1.disabled=b2.disabled=false;
+}
+$('vxlsx').onclick=()=>veriYedegi('xlsx');
+$('vjson').onclick=()=>veriYedegi('json');
 $('ysil').onclick=async()=>{
   const r=await yedekCek();if(!r)return;
   if(!r.length)return toast('Seçilen kapsamda silinecek kayıt yok.');

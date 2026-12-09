@@ -421,10 +421,15 @@
         <div id="ulDrop" class="kal-drop">
           <strong>Genel Vaka Araştırma Raporu Excel dosyasını buraya bırak ya da tıkla</strong>
           <span>.xls / .xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
-          <span><b>Sadece ASOS/Raporlar/Vaka/Genel Vaka Araştırma Raporu ile çalışır.</b></span>
+          <span><b>Sadece ASOS / Genel Vaka Araştırma Raporu ile çalışır.</b></span>
           <input id="ulFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
         </div>
         <div id="ulWarn" class="kal-warn"></div>
+      </div>
+      <div class="note" style="margin:8px 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <label for="ulOranSel" style="font-weight:600">🎯 Hedef oran:</label>
+        <select id="ulOranSel" style="width:auto;min-width:80px"><option value="100">%100</option><option value="99">%99</option><option value="98">%98</option><option value="97">%97</option><option value="96" selected>%96</option><option value="95">%95</option><option value="94">%94</option><option value="93">%93</option><option value="92">%92</option><option value="91">%91</option><option value="90">%90</option><option value="89">%89</option><option value="88">%88</option><option value="87">%87</option><option value="86">%86</option><option value="85">%85</option><option value="84">%84</option><option value="83">%83</option><option value="82">%82</option><option value="81">%81</option><option value="80">%80</option></select>
+        <span>Ulaşım oranı bu değerin altında kalan istasyonlar “düşük oranlı” sayılır ve İnceleme listelerine alınır.</span>
       </div>
       <div id="ulStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
       <div id="ulSummary" style="display:none"></div>
@@ -1409,7 +1414,7 @@ const UL_SONUCLAR = [
 ];
 const UL_SONUC_SET = new Set(UL_SONUCLAR.map(hkey));
 
-const UL_HEDEF_ORAN = 95;
+let UL_HEDEF_ORAN = 96; // Açılan kutudan değiştirilir (varsayılan %96)
 const UL_FIELDS = {
   istasyon: "İstasyon Adı",
   ekip: "Ekip No",
@@ -1772,8 +1777,8 @@ function renderUlasim() {
         '<div class="card ul-stat"><div class="t">Dahil Edilen Toplam Vaka</div><div class="n" style="color:var(--acc)">' + dahilTop.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ' + (kTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + selCls("kentsel") + '" data-ulcard="kentsel" title="Kentsel tablosunu göster"><div class="t">🏙️ Kentsel (≤ 10 dk)<br><span style="font-weight:500;color:var(--mut)">' + kTot.hedef.toLocaleString("tr-TR") + ' / ' + kTot.top.toLocaleString("tr-TR") + ' · Ort: ' + kTot.ortDk + '</span></div><div class="n">' + (kTot.top ? fmtYuzde(kTot.oran) : "—") + '</div></div>' +
         '<div class="card ' + (rTot.oran >= UL_HEDEF_ORAN ? "ok" : "bad") + selCls("kirsal") + '" data-ulcard="kirsal" title="Kırsal tablosunu göster"><div class="t">🌾 Kırsal (≤ 30 dk)<br><span style="font-weight:500;color:var(--mut)">' + rTot.hedef.toLocaleString("tr-TR") + ' / ' + rTot.top.toLocaleString("tr-TR") + ' · Ort: ' + rTot.ortDk + '</span></div><div class="n">' + (rTot.top ? fmtYuzde(rTot.oran) : "—") + '</div></div>' +
-        '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + selCls("kentsel_inc") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme listesini göster"><div class="t">🔍 Kentsel İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + selCls("kirsal_inc") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme listesini göster"><div class="t">🔍 Kırsal İnceleme (&lt; %95)<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + selCls("kentsel_inc") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme listesini göster"><div class="t">🔍 Kentsel İnceleme (&lt; %' + UL_HEDEF_ORAN + ')<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + selCls("kirsal_inc") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme listesini göster"><div class="t">🔍 Kırsal İnceleme (&lt; %' + UL_HEDEF_ORAN + ')<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card blk ul-stat"><div class="t">Kapsam Dışı / Hariç Kayıt<br><span style="font-weight:500;color:var(--mut)">İstasyon: ' + calc.haricEkip + ' · Sonuç: ' + calc.haricSonuc + (calc.haricBolge ? ' · Bölge: ' + calc.haricBolge : '') + (calc.bosSn ? ' · Boş sn: ' + calc.bosSn : '') + '</span></div><div class="n">' + haricTop.toLocaleString("tr-TR") + '</div></div>' +
       '</div>' +
     '</section>';
@@ -1788,7 +1793,7 @@ function renderUlasim() {
     $("#ulSecTitle").textContent = isKent
       ? "🏙️ Hedeflenen Sürede Vakaya Ulaşma Oranı — KENTSEL (≤ 10:00 dk)"
       : "🌾 Hedeflenen Sürede Vakaya Ulaşma Oranı — KIRSAL (≤ 30:00 dk)";
-    $("#ulStats").textContent = res.tot.top.toLocaleString("tr-TR") + " vaka · Ortalama " + res.tot.ortDk + " · Oran " + (res.tot.top ? fmtYuzde(res.tot.oran) : "0,00") + " · <%95: " + res.dusukIst.length + " istasyon";
+    $("#ulStats").textContent = res.tot.top.toLocaleString("tr-TR") + " vaka · Ortalama " + res.tot.ortDk + " · Oran " + (res.tot.top ? fmtYuzde(res.tot.oran) : "0,00") + " · <%" + UL_HEDEF_ORAN + ": " + res.dusukIst.length + " istasyon";
 
     const q = tr(ulSearch.trim());
     const visRows = q ? res.rows.filter(r => tr(r.istasyon).includes(q) || tr(r.kod).includes(q)) : res.rows;
@@ -1861,7 +1866,7 @@ function renderUlasim() {
     '</tr></tbody></table></div>';
 
     html += '<div class="note" style="margin-top:8px">' +
-      '<b>Renk eşiği:</b> <span class="ul-oran-ok">%95 ve üzeri</span> · <span class="ul-oran-warn">%95 altı (düşük oranlı — incelemek için sarı orana veya ' + P + ' İnceleme sekmesine tıklayın)</span><br>' +
+      '<b>Renk eşiği:</b> <span class="ul-oran-ok">%' + UL_HEDEF_ORAN + ' ve üzeri</span> · <span class="ul-oran-warn">%' + UL_HEDEF_ORAN + ' altı (düşük oranlı — incelemek için sarı orana veya ' + P + ' İnceleme sekmesine tıklayın)</span><br>' +
       '<b>Hesaplama kapsamı:</b> Yalnızca <b>A Tipi ASHİ</b> istasyonları (B ve C Tipi hariç) · ' +
       '<b>Dahil edilen 8 sonuç:</b> ' + UL_SONUCLAR.map(esc).join(", ") + ' · ' +
       '<b>Hedef oran:</b> ' + (isKent ? 'Kentsel 0-10:00 dk (≤ 600 sn) / Kentsel Toplam' : 'Kırsal 0-30:00 dk (≤ 1800 sn) / Kırsal Toplam') + '.' +
@@ -1889,13 +1894,13 @@ function renderUlasim() {
   /* ===== KENTSEL İNCELEME / KIRSAL İNCELEME (%95 ALTI İSTASYONLARIN HEDEFİ AŞAN VAKALARI) ===== */
   const hedefStr = isKent ? "10:00 dk" : "30:00 dk";
   $("#ulSecTitle").textContent = isKent
-    ? "🔍 Kentsel İnceleme — %95 Altı İstasyonların Hedefi Aşan Vakaları (> 10:00 dk)"
-    : "🔍 Kırsal İnceleme — %95 Altı İstasyonların Hedefi Aşan Vakaları (> 30:00 dk)";
+    ? "🔍 Kentsel İnceleme — %" + UL_HEDEF_ORAN + " Altı İstasyonların Hedefi Aşan Vakaları (> 10:00 dk)"
+    : "🔍 Kırsal İnceleme — %" + UL_HEDEF_ORAN + " Altı İstasyonların Hedefi Aşan Vakaları (> 30:00 dk)";
 
   if (!res.dusukIst.length) {
     $("#ulStats").textContent = "0 düşük oranlı istasyon";
     sec.style.display = "block";
-    body.innerHTML = '<div class="empty">' + P + ' ulaşım oranı %95’in altında olan istasyon bulunmuyor ✓</div>';
+    body.innerHTML = '<div class="empty">' + P + ' ulaşım oranı %' + UL_HEDEF_ORAN + ' değerinin altında olan istasyon bulunmuyor ✓</div>';
     return;
   }
 
@@ -1908,7 +1913,7 @@ function renderUlasim() {
     .filter(v => !q || tr([v.kod, v.istAd, v.protokol, v.sorumlu, v.kisiler, v.sonuc, ulFmtMmSs(v.sn)].join(" ")).includes(q))
     .sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }) || (b.sn - a.sn));
 
-  $("#ulStats").textContent = res.dusukIst.length + " düşük oranlı istasyon (< %95) · " + filtered.length.toLocaleString("tr-TR") + " hedefi aşan vaka (> " + hedefStr + ")";
+  $("#ulStats").textContent = res.dusukIst.length + " düşük oranlı istasyon (< %" + UL_HEDEF_ORAN + ") · " + filtered.length.toLocaleString("tr-TR") + " hedefi aşan vaka (> " + hedefStr + ")";
 
   const slicerHtml = '<div class="sor-slicer" id="ulIncSlicer">' +
     '<button type="button" class="sor-ek-btn' + (ulIncEkip === "" ? " active" : "") + '" data-ulek="">Tümü<span class="c">(' + res.dusukIst.length + ' ist.)</span></button>' +
@@ -1922,7 +1927,7 @@ function renderUlasim() {
 
   let html =
     '<div class="dil-note" style="background:#fff4d6;border-color:#f0d9a0;color:#6b4700">' +
-      '<b>' + P + ' İnceleme:</b> ' + P + ' hedef ulaşım oranı <b>%95’in altında</b> kalan <b>' + res.dusukIst.length + '</b> istasyonun yalnızca hedef süreyi (<b>&gt; ' + hedefStr + '</b>) aşan vakaları listelenir. Aşağıdan istasyon koduna tıklayarak tek istasyona filtreleyebilirsiniz.' +
+      '<b>' + P + ' İnceleme:</b> ' + P + ' hedef ulaşım oranı <b>%' + UL_HEDEF_ORAN + ' değerinin altında</b> kalan <b>' + res.dusukIst.length + '</b> istasyonun yalnızca hedef süreyi (<b>&gt; ' + hedefStr + '</b>) aşan vakaları listelenir. Aşağıdan istasyon koduna tıklayarak tek istasyona filtreleyebilirsiniz.' +
     '</div>' +
     slicerHtml +
     '<div class="bar">' +
@@ -2018,6 +2023,11 @@ klnFi.addEventListener("change", () => { if (klnFi.files[0]) handleKlnFile(klnFi
 ["dragleave", "drop"].forEach(e => klnDrop.addEventListener(e, ev => { ev.preventDefault(); klnDrop.classList.remove("over"); }));
 klnDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleKlnFile(f); });
 
+$("#ulOranSel").addEventListener("change", ev => {
+  UL_HEDEF_ORAN = Number(ev.target.value) || 96;
+  ulIncEkip = "";
+  renderUlasim();
+});
 const ulDrop = $("#ulDrop"), ulFi = $("#ulFile");
 ulDrop.addEventListener("click", () => ulFi.click());
 ulFi.addEventListener("change", () => { if (ulFi.files[0]) handleUlFile(ulFi.files[0]); ulFi.value = ""; });
