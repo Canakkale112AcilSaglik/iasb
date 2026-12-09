@@ -377,7 +377,7 @@
     <div class="upl-row">
       <div id="nbDrop" class="kal-drop">
         <strong>Personel Nöbet Listesi Excel dosyasını buraya bırak ya da tıkla</strong>
-        <span>.xlsx dosyası – İstasyon bazında mesai harici nöbetçiler okunur. Kişisel veriler internete gönderilmez.</span>
+        <span>.xlsx dosyası – İstasyon bazında nöbetçiler okunur; Mesai ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
         <span><b>Sadece ASOS/Personel Yönetimi/Personel Nöbet Listesi ile çalışır.</b></span>
         <input id="nbFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
@@ -418,7 +418,7 @@
     <div class="upl-row">
       <div id="nlDrop" class="kal-drop">
         <strong>Nöbet Listesi Raporu Excel dosyasını buraya bırak ya da tıkla</strong>
-        <span>.xls / .xlsx dosyası – Başlık adına göre okunur; Mesai ve 8 saatlik Koordinasyon nöbetleri uyarı dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
+        <span>.xls / .xlsx dosyası – Başlık adına göre okunur; Mesai (görev/nöbet türü) ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
         <span><b>Sadece ASOS/Raporlar/Personel/Nöbet Listesi Raporu ile çalışır.</b></span>
         <input id="nlFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
@@ -507,14 +507,44 @@ function cellText(c) {
   return c.v === undefined || c.v === null ? "" : String(c.v).trim();
 }
 
-const isMesai = m => tr(m) === "MESAİ" || tr(m) === "MESAI";
+const normTr = s => tr(s)
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
+
+const nlHkey = s => normTr(s).replace(/[^A-Z0-9]/g, "");
+
+function hasMesaiText(s) {
+  const k = nlHkey(s);
+  if (!k || !k.includes("MESAI")) return false;
+  if (k.includes("MESAIDISI") || k.includes("MESAIHARIC")) return false;
+  return true;
+}
+function hasKoordText(s) {
+  return nlHkey(s).includes("KOORDINASYON");
+}
+function isKoord8SaatObj(hesapSaat, sureNum) {
+  const tol = 5 / 60; // 5 dk tolerans
+  const hasHesap = hesapSaat !== null && hesapSaat !== undefined && isFinite(hesapSaat);
+  const hasSure = sureNum !== null && sureNum !== undefined && isFinite(sureNum);
+  if (hasHesap && hasSure) {
+    return Math.abs(hesapSaat - 8) <= tol && Math.abs(sureNum - 8) <= tol;
+  }
+  if (hasHesap) return Math.abs(hesapSaat - 8) <= tol;
+  if (hasSure) return Math.abs(sureNum - 8) <= tol;
+  return false;
+}
+
+const isMesai = m => hasMesaiText(m);
 const isHaricIstasyon = ist => {
-  const u = tr(ist);
-  return u.includes("GÖKÇEADA 2 NOLU") || u.includes("GOKCEADA 2 NOLU") ||
-    u.includes("MERKEZ 6 NOLU") || u.includes("HELİKOPTER") || u.includes("HELIKOPTER") ||
+  const u = normTr(ist).replace(/\s+/g, " ").trim();
+  if (!u) return false;
+  return /(^|[^A-Z0-9])GOKCEADA[\s.-]*0?2(?![0-9])/.test(u) ||
+    /(^|[^A-Z0-9])MERKEZ[\s.-]*0?6(?![0-9])/.test(u) ||
+    /(^|[^A-Z0-9])MERKEZ[\s.-]*10(?![0-9])/.test(u) ||
+    u.includes("HELIKOPTER") ||
     u.includes("KOMUTA KONTROL") || u === "SKKM" || u === "SAKOM" ||
-    u.includes("ÖAS") || u.includes("OAS") || u.includes("ÖZEL") || u.includes("OZEL") ||
-    u.startsWith("AMB-") || u.startsWith("BEL-") || u.startsWith("HAST-") || u.startsWith("İŞL-") || u.startsWith("ISL-");
+    u.includes("OAS") || u.includes("OZEL") ||
+    u.startsWith("AMB-") || u.startsWith("BEL-") || u.startsWith("HAST-") || u.startsWith("ISL-");
 };
 let nbHaricList = [];
 
@@ -522,6 +552,23 @@ function parseDtMs(s) {
   const m = String(s ?? "").trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (!m) return null;
   return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+}
+
+function parseSureSaatTxt(txt) {
+  const s = String(txt ?? "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (m) return +m[1] + (+m[2]) / 60 + (+(m[3] || 0)) / 3600;
+  m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:saat|sa|s)\b(?:\s*(\d+(?:[.,]\d+)?)\s*(?:dakika|dak|dk)\b)?/i);
+  if (m) {
+    const sa = parseFloat(m[1].replace(",", "."));
+    const dk = m[2] ? parseFloat(m[2].replace(",", ".")) : 0;
+    return sa + dk / 60;
+  }
+  m = s.match(/^(\d+(?:[.,]\d+)?)\s*(?:dakika|dak|dk)\b/i);
+  if (m) return parseFloat(m[1].replace(",", ".")) / 60;
+  m = s.replace(",", ".").match(/(\d+(?:\.\d+)?)/);
+  return m ? parseFloat(m[1]) : null;
 }
 
 /* Aynı görevdeki personellerin saat aralıkları çakışmadan 24 saati (1440 dk) tamamlıyorsa (ör. 12+12 saat) 1 tam nöbet sayılır */
@@ -566,8 +613,11 @@ function analizEt() {
   nbHaricList = [];
   for (const [istasyon, list] of bySt.entries()) {
     if (isHaricIstasyon(istasyon)) { nbHaricList.push(istasyon); continue; }
-    const nobetciler = list.filter(x => !isMesai(x.mesai));
-    const mesailer = list.filter(x => isMesai(x.mesai));
+    const mesailer = list.filter(x => x.isMesai);
+    const koordOkler = list.filter(x => x.koord8Ok);
+    const koordBadler = list.filter(x => x.isKoord && !x.koord8Ok);
+    const nobetciler = list.filter(x => !x.isMesai && !x.isKoord);
+
     const esList = [], yspList = [], surList = [];
     const digerMap = new Map();
     for (const p of nobetciler) {
@@ -592,17 +642,24 @@ function analizEt() {
     for (const [ad, n] of digerMap.entries()) {
       uyarilar.push("Farklı görev: " + ad + " (" + n + ")");
     }
+    for (const p of koordBadler) {
+      const sTxt = p.hesapSaat !== null ? (p.hesapSaat.toLocaleString("tr-TR") + " saat") : (p.sureHam || "süre belirsiz");
+      uyarilar.push("Koordinasyon Nöbeti 8 saat değil: " + p.adSoyad + " (" + sTxt + ")");
+    }
     const uygun = uyarilar.length === 0;
     const parcaliNot = [esR.parcali ? "ES" : "", yspR.parcali ? "YSP" : "", surR.parcali ? "Sürücü" : ""].filter(Boolean);
+    const aktifKayitlar = nobetciler.concat(koordBadler);
     out.push({
       istasyon,
       es: esR.n, ysp: yspR.n, sur: surR.n,
       esR, yspR, surR,
       digerSayi: [...digerMap.values()].reduce((a, b) => a + b, 0),
-      nobetSayi: nobetciler.length,
+      nobetSayi: aktifKayitlar.length,
       mesaiSayi: mesailer.length,
-      nobetciler,
+      koordOkSayi: koordOkler.length,
+      nobetciler: aktifKayitlar,
       mesailer,
+      koordOkler,
       uyarilar,
       uygun,
       durum: uygun ? "UYGUN" : "UYARI",
@@ -657,10 +714,10 @@ async function handleNbFile(file) {
       }
 
       // Tablo başlık satırı (İsim + Görev)
-      if (nonEmpty.some(([, v]) => eq(v, "İsim") || eq(v, "Isim")) && nonEmpty.some(([, v]) => eq(v, "Görev") || eq(v, "Gorev"))) {
+      if (nonEmpty.some(([, v]) => eq(v, "İsim") || eq(v, "Isim")) && nonEmpty.some(([, v]) => eq(v, "Görev") || eq(v, "Gorev") || eq(v, "Nöbet Görevi") || eq(v, "Nobet Gorevi"))) {
         inTable = true;
         colMap = {};
-        for (const [c, v] of nonEmpty) colMap[tr(v)] = c;
+        for (const [c, v] of nonEmpty) colMap[nlHkey(v)] = c;
         continue;
       }
 
@@ -674,28 +731,44 @@ async function handleNbFile(file) {
       if (inTable && curSt) {
         const get = (...keys) => {
           for (const k of keys) {
-            const ci = colMap[tr(k)];
+            const ci = colMap[nlHkey(k)];
             if (ci !== undefined && vals[ci] !== undefined) return vals[ci];
           }
           return "";
         };
-        const isim = get("İsim", "Isim");
-        const soyisim = get("Soyisim");
-        const mesai = get("Mesai");
-        const gorev = get("Görev", "Gorev");
+        const isim = get("İsim", "Isim", "Ad", "Adı");
+        const soyisim = get("Soyisim", "Soyad", "Soyadı");
+        const mesai = get("Mesai", "Mesai Türü", "Çalışma Şekli");
+        const gorev = get("Görev", "Gorev", "Nöbet Görevi", "Nobet Gorevi");
+        const nobetTuru = get("Nöbet Türü", "Nobet Turu", "Nöbet Tipi", "Görev Türü", "Görev Tipi", "Çalışma Türü");
         if (!isim && !soyisim && !gorev) continue;
-        nbRecords.push({
+        const baslangic = get("Başlangıç Tarihi", "Baslangic Tarihi", "Başlangıç");
+        const bitis = get("Bitiş Tarihi", "Bitis Tarihi", "Bitiş");
+        const sureHam = get("Nöbet Süresi", "Süre");
+        const sMs = parseDtMs(baslangic);
+        const eMs = parseDtMs(bitis);
+        const hesapSaat = (sMs !== null && eMs !== null && eMs > sMs) ? Math.round(((eMs - sMs) / 3600000) * 100) / 100 : null;
+        const sureNum = parseSureSaatTxt(sureHam);
+        const rec = {
           istasyon: curSt,
           adSoyad: [isim, soyisim].filter(Boolean).join(" "),
           mesai,
           gorev,
+          nobetTuru,
           brans: get("Branş", "Brans"),
           kadro: get("Kadro"),
           telefon: get("Telefon"),
-          baslangic: get("Başlangıç Tarihi", "Baslangic Tarihi"),
-          bitis: get("Bitiş Tarihi", "Bitis Tarihi"),
+          baslangic,
+          bitis,
+          sureHam,
+          hesapSaat,
+          sureNum,
           aciklama: get("Açıklama", "Aciklama")
-        });
+        };
+        rec.isMesai = [rec.mesai, rec.gorev, rec.nobetTuru].some(hasMesaiText);
+        rec.isKoord = !rec.isMesai && [rec.gorev, rec.nobetTuru, rec.mesai, rec.istasyon].some(hasKoordText);
+        rec.koord8Ok = rec.isKoord && isKoord8SaatObj(rec.hesapSaat, rec.sureNum);
+        nbRecords.push(rec);
       }
     }
 
@@ -703,11 +776,17 @@ async function handleNbFile(file) {
 
     nbFileName = file.name;
     analizEt();
+    const nMesaiTot = nbStations.reduce((a, s) => a + s.mesaiSayi, 0);
+    const nKoordOkTot = nbStations.reduce((a, s) => a + s.koordOkSayi, 0);
     $("#nbDrop").classList.add("compact");
     const wEl = $("#nbWarn");
     wEl.style.display = "block";
     wEl.className = "kal-warn ok";
-    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>" + nbStations.length + "</b> birim/istasyon, <b>" + nbRecords.length + "</b> personel satırı okundu." + (nbHaricList.length ? " · <b>Hariç tutulan (" + nbHaricList.length + "):</b> " + nbHaricList.map(esc).join(", ") : "") + (nbRaporTarihi ? " · <b>Tarih:</b> " + esc(nbRaporTarihi) : "");
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>" + nbStations.length + "</b> birim/istasyon, <b>" + nbRecords.length + "</b> personel satırı okundu." +
+      (nMesaiTot ? " · <b>Mesai (hesaplama dışı):</b> " + nMesaiTot : "") +
+      (nKoordOkTot ? " · <b>Koord. 8s (hesaplama dışı):</b> " + nKoordOkTot : "") +
+      (nbHaricList.length ? " · <b>Hariç tutulan (" + nbHaricList.length + "):</b> " + nbHaricList.map(esc).join(", ") : "") +
+      (nbRaporTarihi ? " · <b>Tarih:</b> " + esc(nbRaporTarihi) : "");
     setNbStatus(nbStations.length + " istasyon / " + nbRecords.length + " personel satırı okundu (" + file.name + ").");
     nbView = "uyari";
     renderNb();
@@ -734,13 +813,15 @@ function renderNb() {
   const nUygun = baseSt.filter(s => s.uygun).length;
   const nNobet = baseSt.reduce((a, s) => a + s.nobetSayi, 0);
   const nMesai = baseSt.reduce((a, s) => a + s.mesaiSayi, 0);
+  const nKoordOk = baseSt.reduce((a, s) => a + s.koordOkSayi, 0);
 
   $("#nbChips").innerHTML =
     '<span class="chip">İstasyon: ' + baseSt.length + '</span>' +
     '<span class="chip dt-ar">Uyarı: ' + nUyari + '</span>' +
     '<span class="chip" style="color:var(--ok)">Uygun: ' + nUygun + '</span>' +
-    '<span class="chip">Nöbetçi (Mesai hariç): ' + nNobet + '</span>' +
-    '<span class="chip">Mesai (Hariç tutulan): ' + nMesai + '</span>';
+    '<span class="chip">Nöbetçi (Hesaplamaya dahil): ' + nNobet + '</span>' +
+    '<span class="chip">Mesai (Hesaplama dışı): ' + nMesai + '</span>' +
+    (nKoordOk ? '<span class="chip">Koord. 8s (Hesaplama dışı): ' + nKoordOk + '</span>' : '');
 
   const lbl = { uyari: "⚠️ Sadece Uyarılar", tumu: "📋 Tüm İstasyonlar", uygun: "✅ Uygun İstasyonlar", detay: "👥 Personel Detay Listesi" };
   const cnts = { uyari: nUyari, tumu: baseSt.length, uygun: nUygun, detay: nNobet };
@@ -754,8 +835,8 @@ function renderNb() {
 
   if (nbView === "detay") {
     const pers = baseSt.flatMap(s => s.nobetciler.map(p => ({ ...p, durum: s.durum, uyariMetin: s.uyariMetin })))
-      .filter(p => !q || sade([p.istasyon, p.adSoyad, p.mesai, p.gorev, p.brans, p.durum, p.uyariMetin].join(" ")).includes(q));
-    $("#nbStat").textContent = pers.length + " nöbetçi personel (mesai harici)";
+      .filter(p => !q || sade([p.istasyon, p.adSoyad, p.mesai, p.nobetTuru, p.gorev, p.brans, p.durum, p.uyariMetin].join(" ")).includes(q));
+    $("#nbStat").textContent = pers.length + " nöbetçi personel (Mesai ve 8s Koordinasyon hariç)";
     nbLastAoa = [["İstasyon", "Ad Soyad", "Mesai", "Görev", "Branş", "Başlangıç", "Bitiş", "İstasyon Durumu"]]
       .concat(pers.map(p => [p.istasyon, p.adSoyad, p.mesai, p.gorev, p.brans, p.baslangic, p.bitis, p.durum]));
     $("#nbTablo").innerHTML = pers.length
@@ -770,15 +851,15 @@ function renderNb() {
     if (nbView === "uyari" && s.uygun) return false;
     if (nbView === "uygun" && !s.uygun) return false;
     if (!q) return true;
-    const persTxt = s.nobetciler.map(p => p.adSoyad + " " + p.gorev + " " + p.mesai).join(" ");
+    const persTxt = s.nobetciler.map(p => p.adSoyad + " " + p.gorev + " " + p.mesai + " " + p.nobetTuru).join(" ");
     return sade([s.istasyon, s.durum, s.uyariMetin, persTxt].join(" ")).includes(q);
   });
 
   $("#nbStat").textContent = list.length + " / " + baseSt.length + " istasyon";
 
-  const persPlain = s => s.nobetciler.map(p => p.adSoyad + " (" + p.gorev + " - " + p.mesai + ")").join("; ");
-  nbLastAoa = [["İstasyon", "Durum", "Ekip Sorumlusu", "Yard. Sağlık Pers.", "Sürücü", "Nöbetçi Top.", "Mesai (Hariç)", "Uyarı / Açıklama", "Nöbetçi Personeller (Mesai Hariç)"]]
-    .concat(list.map(s => [s.istasyon, s.durum, s.es, s.ysp, s.sur, s.nobetSayi, s.mesaiSayi, s.uyariMetin, persPlain(s)]));
+  const persPlain = s => s.nobetciler.map(p => p.adSoyad + " (" + p.gorev + (p.mesai ? " - " + p.mesai : "") + ")").join("; ");
+  nbLastAoa = [["İstasyon", "Durum", "Ekip Sorumlusu", "Yard. Sağlık Pers.", "Sürücü", "Nöbetçi Top.", "Mesai / Koord.8s (Hariç)", "Uyarı / Açıklama", "Nöbetçi Personeller (Hesaplamaya Dahil)"]]
+    .concat(list.map(s => [s.istasyon, s.durum, s.es, s.ysp, s.sur, s.nobetSayi, s.mesaiSayi + s.koordOkSayi, s.uyariMetin, persPlain(s)]));
 
   if (!list.length) {
     $("#nbTablo").innerHTML = nbView === "uyari"
@@ -787,18 +868,22 @@ function renderNb() {
     return;
   }
 
-  $("#nbTablo").innerHTML = '<table><thead><tr><th>#</th><th>İstasyon</th><th>Durum</th><th style="text-align:center">Ekip Sor.</th><th style="text-align:center">YSP</th><th style="text-align:center">Sürücü</th><th style="text-align:center">Mesai (Hariç)</th><th>Uyarı / Açıklama</th><th>Nöbetçi Personeller (Mesai Hariç)</th></tr></thead><tbody>' +
-    list.map((s, i) => '<tr class="' + (s.uygun ? "" : "nb-row-bad") + '">' +
-      '<td class="rn">' + (i + 1) + '</td>' +
-      '<td><b>' + esc(s.istasyon) + '</b></td>' +
-      '<td><span class="' + (s.uygun ? "nb-ok" : "nb-bad") + '">' + esc(s.durum) + '</span></td>' +
-      '<td style="text-align:center">' + cntHtml(s.esR) + '</td>' +
-      '<td style="text-align:center">' + cntHtml(s.yspR) + '</td>' +
-      '<td style="text-align:center">' + cntHtml(s.surR) + '</td>' +
-      '<td style="text-align:center">' + (s.mesaiSayi ? s.mesaiSayi : '<span class="note">·</span>') + '</td>' +
-      '<td class="wrap-cell">' + (s.uygun ? '<span class="note">Eksiksiz ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
-      '<td class="nb-pers-list">' + s.nobetciler.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev) + '<span class="nb-mesai-tag">' + esc(p.mesai) + '</span></span>').join("") + '</td>' +
-      '</tr>').join("") +
+  $("#nbTablo").innerHTML = '<table><thead><tr><th>#</th><th>İstasyon</th><th>Durum</th><th style="text-align:center">Ekip Sor.</th><th style="text-align:center">YSP</th><th style="text-align:center">Sürücü</th><th style="text-align:center">Mesai / Koord.8s</th><th>Uyarı / Açıklama</th><th>Nöbetçi Personeller (Hesaplamaya Dahil)</th></tr></thead><tbody>' +
+    list.map((s, i) => {
+      const haricSay = s.mesaiSayi + s.koordOkSayi;
+      const haricTitle = (s.mesaiSayi ? s.mesaiSayi + " Mesai" : "") + (s.mesaiSayi && s.koordOkSayi ? ", " : "") + (s.koordOkSayi ? s.koordOkSayi + " Koord. 8s" : "");
+      return '<tr class="' + (s.uygun ? "" : "nb-row-bad") + '">' +
+        '<td class="rn">' + (i + 1) + '</td>' +
+        '<td><b>' + esc(s.istasyon) + '</b></td>' +
+        '<td><span class="' + (s.uygun ? "nb-ok" : "nb-bad") + '">' + esc(s.durum) + '</span></td>' +
+        '<td style="text-align:center">' + cntHtml(s.esR) + '</td>' +
+        '<td style="text-align:center">' + cntHtml(s.yspR) + '</td>' +
+        '<td style="text-align:center">' + cntHtml(s.surR) + '</td>' +
+        '<td style="text-align:center" title="' + esc(haricTitle) + '">' + (haricSay ? haricSay : '<span class="note">·</span>') + '</td>' +
+        '<td class="wrap-cell">' + (s.uygun ? '<span class="note">Eksiksiz ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
+        '<td class="nb-pers-list">' + s.nobetciler.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev) + (p.mesai ? '<span class="nb-mesai-tag">' + esc(p.mesai) + '</span>' : '') + '</span>').join("") + '</td>' +
+      '</tr>';
+    }).join("") +
     '</tbody></table>';
 }
 
@@ -883,11 +968,6 @@ $("#btnNbXlsx").onclick = () => {
   excelAoa(nbLastAoa, "GUNLUK_NOBETCILER_" + ek, "Günlük Nöbetçiler");
 };
 /* ==================== 2. SEKME: NÖBET LİSTESİ KONTROL ==================== */
-const nlHkey = s => tr(s)
-  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-  .replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C")
-  .replace(/[^A-Z0-9]/g, "");
-
 const NL_MAX_BOSLUK_GUN = 6; // En fazla 6 gün boşluk; 7. gün ve üzeri uyarı
 const NL_FIELDS = {
   il: ["İl", "Il"],
@@ -900,6 +980,7 @@ const NL_FIELDS = {
   bitis: ["Bitiş Tarihi", "Bitiş Tarih Saati", "Bitiş"],
   sure: ["Nöbet Süresi", "Süre"],
   gorev: ["Nöbet Görevi", "Görev"],
+  nobetTuru: ["Nöbet Türü", "Nöbet Tipi", "Görev Türü", "Görev Tipi", "Çalışma Türü", "Nöbet Şekli"],
   mesai: ["Mesai", "Mesai Türü", "Çalışma Şekli"],
   tckn: ["TCKN", "TC Kimlik No", "T.C. Kimlik No", "TC"],
   ad: ["Ad", "İsim", "Adı"],
@@ -908,30 +989,14 @@ const NL_FIELDS = {
   brans: ["Branş", "Nöbet Listesi Branşı"]
 };
 
-function hasNlMesaiText(s) {
-  const k = nlHkey(s);
-  if (!k || !k.includes("MESAI")) return false;
-  if (k.includes("MESAIDISI") || k.includes("MESAIHARIC")) return false;
-  return true;
-}
 function isNlMesai(r) {
-  return hasNlMesaiText(r.gorev) || hasNlMesaiText(r.mesai) ||
-    hasNlMesaiText(r.ekipTuru) || hasNlMesaiText(r.ekipTipi);
+  return [r.gorev, r.nobetTuru, r.mesai, r.ekipTuru, r.ekipTipi].some(hasMesaiText);
 }
 function isNlKoordinasyon(r) {
-  return [r.gorev, r.ekipAdi, r.ekipTuru, r.ekipTipi, r.istasyon]
-    .some(v => nlHkey(v).includes("KOORDINASYON"));
+  return [r.gorev, r.nobetTuru, r.mesai, r.ekipAdi, r.ekipTuru, r.ekipTipi, r.istasyon].some(hasKoordText);
 }
 function isNlKoord8Saat(r) {
-  const tol = 5 / 60; // 5 dk tolerans
-  const hasHesap = r.hesapSaat !== null && isFinite(r.hesapSaat);
-  const hasSure = r.sureNum !== null && isFinite(r.sureNum);
-  if (hasHesap && hasSure) {
-    return Math.abs(r.hesapSaat - 8) <= tol && Math.abs(r.sureNum - 8) <= tol;
-  }
-  if (hasHesap) return Math.abs(r.hesapSaat - 8) <= tol;
-  if (hasSure) return Math.abs(r.sureNum - 8) <= tol;
-  return false;
+  return isKoord8SaatObj(r.hesapSaat, r.sureNum);
 }
 
 let persActiveTab = "nobet";
@@ -1452,6 +1517,7 @@ async function handleNlFile(file) {
         istasyon,
         ekipTuru: getT("ekipTuru"),
         ekipTipi: getT("ekipTipi"),
+        nobetTuru: getT("nobetTuru"),
         mesai: getT("mesai"),
         baslangic: bas.text,
         bitis: bit.text,
@@ -1475,8 +1541,8 @@ async function handleNlFile(file) {
       rec.koord8Ok = rec.isKoord && isNlKoord8Saat(rec);
       rec.uyariDisi = rec.isMesai || rec.koord8Ok;
       rec.kontrolEtiket = rec.isMesai
-        ? "Uyarı Dışı (Mesai)"
-        : (rec.koord8Ok ? "Uyarı Dışı (Koord. 8s)" : (rec.isKoord ? "Koord. ≠ 8s (Uyarı)" : "Kontrol Dahil"));
+        ? "Hesaplama Dışı (Mesai)"
+        : (rec.koord8Ok ? "Hesaplama Dışı (Koord. 8s)" : (rec.isKoord ? "Koord. ≠ 8s (Uyarı)" : "Kontrol Dahil"));
       nlRecords.push(rec);
     }
 
@@ -1508,8 +1574,8 @@ async function handleNlFile(file) {
 
     wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>" + nlEkipler.length + "</b> ekip, <b>" + nlGunler.length + "</b> nöbet günü, <b>" + nlRecords.length.toLocaleString("tr-TR") + "</b> kayıt okundu." +
       (tarihAralik ? " · <b>Tarih:</b> " + esc(tarihAralik) : "") +
-      (mesaiCnt ? " · <b>Mesai (uyarı dışı):</b> " + mesaiCnt : "") +
-      (koordOkCnt ? " · <b>Koordinasyon 8s (uyarı dışı):</b> " + koordOkCnt : "") +
+      (mesaiCnt ? " · <b>Mesai (hesaplama dışı):</b> " + mesaiCnt : "") +
+      (koordOkCnt ? " · <b>Koordinasyon 8s (hesaplama dışı):</b> " + koordOkCnt : "") +
       (koordBadCnt ? " · <b>Koordinasyon ≠ 8s (uyarı):</b> " + koordBadCnt : "") +
       (nlHaricList.length ? " · <b>Hariç tutulan (" + nlHaricList.length + "):</b> " + nlHaricList.map(esc).join(", ") : "");
     setNlStatus(nlEkipler.length + " ekip / " + nlGunler.length + " gün / " + nlRecords.length.toLocaleString("tr-TR") + " nöbet satırı okundu (" + file.name + ").");
@@ -1578,8 +1644,8 @@ function renderNl() {
     '<span class="chip dt-ar">Ekip-Gün Uyarı: ' + nUyari.toLocaleString("tr-TR") + '</span>' +
     '<span class="chip" style="color:var(--ok)">Ekip-Gün Uygun: ' + nUygun.toLocaleString("tr-TR") + '</span>' +
     '<span class="chip ' + (activeGaps.length ? "dt-ar" : "") + '" style="' + (activeGaps.length ? "" : "color:var(--ok)") + '">&gt;6 Gün Boşluk: ' + activeGaps.length.toLocaleString("tr-TR") + (nBoslukKisi ? " (" + nBoslukKisi + " kişi)" : "") + '</span>' +
-    (nMesaiDisi ? '<span class="chip">Mesai (Uyarı dışı): ' + nMesaiDisi.toLocaleString("tr-TR") + '</span>' : '') +
-    (nKoordOkDisi ? '<span class="chip">Koord. 8s (Uyarı dışı): ' + nKoordOkDisi.toLocaleString("tr-TR") + '</span>' : '') +
+    (nMesaiDisi ? '<span class="chip">Mesai (Hesaplama dışı): ' + nMesaiDisi.toLocaleString("tr-TR") + '</span>' : '') +
+    (nKoordOkDisi ? '<span class="chip">Koord. 8s (Hesaplama dışı): ' + nKoordOkDisi.toLocaleString("tr-TR") + '</span>' : '') +
     (nKoordBad ? '<span class="chip dt-ar">Koord. ≠ 8s: ' + nKoordBad.toLocaleString("tr-TR") + '</span>' : '') +
     '<span class="chip">Kayıt: ' + scopedDetay.length.toLocaleString("tr-TR") + '</span>';
 
@@ -1635,7 +1701,7 @@ function renderNl() {
   }
 
   if (nlView === "detay") {
-    const pers = scopedDetay.filter(r => !q || sade([r.ekipKodu, r.ekipAdi, r.tarihStr, r.adSoyad, r.gorev, r.sureHam, r.baslangic, r.bitis, r.unvan, r.brans, r.kontrolEtiket].join(" ")).includes(q));
+    const pers = scopedDetay.filter(r => !q || sade([r.ekipKodu, r.ekipAdi, r.tarihStr, r.adSoyad, r.gorev, r.nobetTuru, r.mesai, r.sureHam, r.baslangic, r.bitis, r.unvan, r.brans, r.kontrolEtiket].join(" ")).includes(q));
     $("#nlStat").textContent = pers.length.toLocaleString("tr-TR") + " nöbet kaydı";
     nlLastAoa = [["Ekip Kodu", "Ekip Adı", "Nöbet Günü", "Personel Adı", "Nöbet Görevi", "Başlangıç", "Bitiş", "Nöbet Süresi", "Hesap (Saat)", "Kontrol Durumu", "Unvan / Branş"]]
       .concat(pers.map(r => [r.ekipKodu, r.ekipAdi, r.tarihStr, r.adSoyad, r.gorev, r.baslangic, r.bitis, r.sureHam, r.hesapSaat ?? "", r.kontrolEtiket, [r.unvan, r.brans].filter(Boolean).join(" / ")]));
