@@ -338,12 +338,13 @@
   @media(max-width:820px){.rh-wrap{grid-template-columns:1fr}.rh-side{position:static;max-height:none}}
 
   @media print{header,.ort-alt,#authBox{display:none!important}}
-  .kln-wrap{overflow-x:auto;margin-top:6px}
-  .kln-tbl{border-collapse:collapse;font-size:12px;white-space:nowrap}
-  .kln-tbl th,.kln-tbl td{border:1px solid #cbd5e1;padding:4px 8px;text-align:center}
-  .kln-tbl th{background:#1e2f4f;color:#fff;font-weight:600}
-  .kln-tbl td.g{text-align:left;font-weight:600;background:#f1f5f9;color:#0f172a}
-  .kln-tbl tr.t td{font-weight:700;background:#e2e8f0;color:#0f172a}
+  .kln-wrap{overflow:auto;max-height:68vh;margin-top:6px;border:1px solid #cbd5e1;border-radius:8px}
+  .kln-tbl{border-collapse:collapse;font-size:12px;white-space:nowrap;width:100%}
+  .kln-tbl th,.kln-tbl td{border:1px solid #cbd5e1;padding:5px 8px;text-align:center}
+  .kln-tbl th{background:#1e2f4f;color:#fff;font-weight:600;position:static}
+  .kln-tbl td.kod{text-align:center;font-weight:700;background:#eef4ff;color:#12233f;font-variant-numeric:tabular-nums}
+  .kln-tbl td.g{text-align:left;font-weight:600;background:#f8fafd;color:#0f172a;white-space:normal;min-width:240px;max-width:340px;line-height:1.3}
+  .kln-tbl tr.t td{font-weight:700;background:#dde8fa;color:#0f172a}
 </style>
 </head>
 <body>
@@ -1306,32 +1307,55 @@ function resetSorunluData(silent) {
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
 }
 
-/* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu -> Teşhis Grupları tablosu ===== */
-/* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu -> Teşhis Grupları tablosu ===== */
+/* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu (KKM Açıklama: KDV -> BJ ICD10 1. Seviye İlk Kod) ===== */
 let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "", klnInfo = null;
 
-const KLN_GRUPLAR = ["DOLAŞIM", "METABOLİK", "NÖROLOJİK", "SİNDİRİM", "TRAVMA", "SOLUNUM", "KADIN DOĞUM", "YANIK", "ZEHİRLENME", "YENİDOĞAN", "ÜRİNER", "PSİKİYATRİ", "GENEL"];
+const KLN_GRUPLAR = [
+  { kod: "A00-B99", ad: "BAZI ENFEKSİYÖZ VE PARAZİTER HASTALIKLAR", min: 0, max: 199 },
+  { kod: "C00-D48", ad: "NEOPLAZMLAR", min: 200, max: 348 },
+  { kod: "D50-D89", ad: "KAN VE KAN YAPICI ORGANLARIN HASTALIKLARI VE İMMÜN SİSTEMİN BAZI BOZUKLUKLARI", min: 350, max: 389 },
+  { kod: "E00-E90", ad: "ENDOKRİN, BESLENME VE METABOLİZMA HASTALIKLARI", min: 400, max: 490 },
+  { kod: "F00-F99", ad: "MENTAL VE DAVRANIŞSAL BOZUKLUKLAR", min: 500, max: 599 },
+  { kod: "G00-G99", ad: "SİNİR SİSTEMİ HASTALIKLARI", min: 600, max: 699 },
+  { kod: "H00-H59", ad: "GÖZ VE ADNEKSLERİNİN HASTALIKLARI", min: 700, max: 759 },
+  { kod: "H60-H95", ad: "KULAK VE MASTOİD ÇIKINTI HASTALIKLARI", min: 760, max: 795 },
+  { kod: "I00-I99", ad: "DOLAŞIM SİSTEMİ HASTALIKLARI", min: 800, max: 899 },
+  { kod: "K00-K93", ad: "SİNDİRİM SİSTEMİ HASTALIKLARI", min: 1000, max: 1093 },
+  { kod: "L00-L99", ad: "DERİ VE DERİALTI DOKUNUN HASTALIKLARI", min: 1100, max: 1199 },
+  { kod: "M00-M99", ad: "KAS İSKELET SİSTEMİ VE BAĞ DOKUSU HASTALIKLARI", min: 1200, max: 1299 },
+  { kod: "N00-N99", ad: "GENİTOÜRİNER SİSTEM HASTALIKLARI", min: 1300, max: 1399 },
+  { kod: "O00-O99", ad: "GEBELİK, DOĞUM VE LOHUSALIK", min: 1400, max: 1499 },
+  { kod: "P00-P96", ad: "PERİNATAL DÖNEMDEN KAYNAKLANAN BAZI DURUMLAR", min: 1500, max: 1596 },
+  { kod: "R00-R99", ad: "SEMPTOMLAR, BELİRTİLER VE ANORMAL KLİNİK VE LABORATUVAR BULGULARI, BAŞKA YERDE SINIFLANMAMIŞ", min: 1700, max: 1799 },
+  { kod: "S00-T98", ad: "YARALANMA, ZEHİRLENME VE DIŞ NEDENLERİN BAZI DİĞER SONUÇLARI", min: 1800, max: 1998 },
+  { kod: "V01-Y98", ad: "HASTALIK VE ÖLÜMÜN DIŞ SEBEPLERİ", min: 2101, max: 2498 },
+  { kod: "Z00-Z99", ad: "SAĞLIK SERVİSLERİYLE TEMAS", min: 2500, max: 2599 }
+];
+
 const KLN_SONUC = ["Nakil - Hastaneye", "Nakil - Red", "Ex - Yerinde Bırakıldı", "Nakil - Diğer", "Görev İptali", "Nakil - Hastaneler Arası", "Yaralı Yok", "Başka Araçla Nakil"];
 const KLN_TRIYAJ = ["Yeşil Kod", "Sarı Kod", "Siyah Kod", "Kırmızı Kod"];
 const KLN_YAS = ["0", "1-8", "9-15", "16-24", "25-49", "50-65", "65+"];
 const KLN_AYLAR = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"];
 const KLN_FIELDS = {
+  kkmAciklama: ["KKM Açıklama", "KKM Açıklaması"],
+  kod1: ["ICD10 1. Seviye Tanı Kodu", "ICD10 1.Seviye Tanı Kodu"],
+  ad1: ["ICD10 1.Seviye Grup Adı", "ICD10 1. Seviye Grup Adı"],
   cinsiyet: ["Cinsiyet", "Hasta Cinsiyeti"],
   yas: ["Yaş", "Hasta Yaşı", "Yaşı", "Hasta Yaş", "Yaş (Yıl)"],
   yasDetay: ["Yaş Detay"],
   protokol: ["KKM Protokol"],
   istasyon: ["İstasyon Adı"],
-  ekip: ["Ekip No"],
+  ekip: ["Ekip No", "Ekip Kodu"],
   triyaj: ["Triaj", "Triyaj", "Triaj Kodu", "Triyaj Kodu", "Triyaj Rengi", "Hasta Triyaj"],
   sonuc: ["Sonuç", "Vaka Sonucu"],
   bolge: ["Kentsel/Kırsal"],
-  kod: ["ICD10 Tanı Kodu"],
   ad: ["ICD10 Tanı Adı"],
-  kod2: ["ICD10 2. Seviye Tanı Kodu"],
-  kod1: ["ICD10 1. Seviye Tanı Kodu"],
   tarih: ["İhbar/Çağrı Tarihi"]
 };
 const KLN_FALL = {
+  kkmAciklama: h => h.includes(hkey("KKM Açıklama")),
+  kod1: h => h.includes(hkey("ICD10")) && h.includes("1") && h.includes(hkey("Seviye")) && h.includes(hkey("Kod")),
+  ad1: h => h.includes(hkey("ICD10")) && h.includes("1") && h.includes(hkey("Seviye")) && h.includes(hkey("Ad")),
   cinsiyet: h => h.includes(hkey("Cinsiyet")),
   yas: h => h === hkey("Yaş") || h.startsWith(hkey("Hasta Yaş")) || h.startsWith(hkey("Yaş")),
   triyaj: h => h.includes(hkey("Triyaj")) || h.includes(hkey("Triaj")),
@@ -1340,29 +1364,29 @@ const KLN_FALL = {
 };
 const KLN_SONUC_KEY = KLN_SONUC.map(hkey);
 
-function klnGrup(kod) {
-  const t = String(kod ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const m = /^([A-Z])(\d{2})/.exec(t);
-  if (!m) return null;
-  const h = m[1], n = +m[2];
-  switch (h) {
-    case "I": return n >= 60 && n <= 69 ? "NÖROLOJİK" : "DOLAŞIM";
-    case "G": return "NÖROLOJİK";
-    case "R": return (n === 40 || n === 41 || n === 56) ? "NÖROLOJİK" : "GENEL";
-    case "E": return n <= 90 ? "METABOLİK" : "GENEL";
-    case "K": return "SİNDİRİM";
-    case "J": return "SOLUNUM";
-    case "N": return n <= 39 ? "ÜRİNER" : (n >= 70 && n <= 98 ? "KADIN DOĞUM" : "GENEL");
-    case "O": return "KADIN DOĞUM";
-    case "P": return "YENİDOĞAN";
-    case "F": return "PSİKİYATRİ";
-    case "S": return "TRAVMA";
-    case "T": return (n >= 20 && n <= 32) ? "YANIK" : (n >= 36 && n <= 65) ? "ZEHİRLENME" : (n <= 19 || (n >= 33 && n <= 35) || (n >= 66 && n <= 79)) ? "TRAVMA" : "GENEL";
-    case "X": return n <= 19 ? "YANIK" : ((n >= 40 && n <= 49) || (n >= 60 && n <= 69)) ? "ZEHİRLENME" : "TRAVMA";
-    case "V": case "W": case "Y": return "TRAVMA";
-    default: return "GENEL";
-  }
+function klnHasKdv(aciklama) {
+  const u = tr(String(aciklama ?? "").trim());
+  if (!u) return false;
+  return u.includes("KDV") || u.replace(/\./g, "").includes("KDV");
 }
+
+function klnIlkKod(raw) {
+  const s = String(raw ?? "").replace(/[İı]/g, "I").toUpperCase().trim();
+  if (!s) return null;
+  const ilkParca = s.split(/[,;\n|/]+/)[0] || s;
+  const m = /(?:^|[^A-Z])([A-Z])\s*(\d{2})/.exec(ilkParca) || /(?:^|[^A-Z])([A-Z])\s*(\d{2})/.exec(s);
+  if (!m) return null;
+  const harf = m[1], sayi = parseInt(m[2], 10);
+  return { kod: harf + m[2], val: (harf.charCodeAt(0) - 65) * 100 + sayi };
+}
+
+function klnGrupIndex(kod1Raw) {
+  const ilk = klnIlkKod(kod1Raw);
+  if (!ilk) return { gi: -1, ilkKod: "" };
+  const gi = KLN_GRUPLAR.findIndex(g => ilk.val >= g.min && ilk.val <= g.max);
+  return { gi, ilkKod: ilk.kod };
+}
+
 function klnYasKova(v) {
   const t = String(v ?? "").trim();
   if (!t) return -1;
@@ -1399,26 +1423,46 @@ function klnMapHeaders(aoa) {
 }
 function klnIsle(aoa, map) {
   const idx = map.idx, rows = [];
-  const info = { toplam: 0, cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, kodsuz: 0, erkekKd: [], sonucYok: new Map(), genel: new Map(), ay: Array(12).fill(0) };
+  const info = {
+    dosyaToplam: 0, kdvDisi: 0, toplam: 0,
+    cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0,
+    aralikDisi: [], erkekKd: [], sonucYok: new Map(),
+    detay: [], ay: Array(12).fill(0)
+  };
   const get = (row, i) => i >= 0 ? String(row[i] ?? "").trim() : "";
   for (let R = map.hdrRow + 1; R < aoa.length; R++) {
     const row = aoa[R];
     if (!row || !row.some(c => String(c ?? "").trim() !== "")) continue;
-    const kodRaw = get(row, idx.kod), k2 = get(row, idx.kod2), k1 = get(row, idx.kod1);
+    const kkmAcik = get(row, idx.kkmAciklama);
+    const k1 = get(row, idx.kod1);
     const cins = get(row, idx.cinsiyet);
-    if (!kodRaw && !k2 && !k1 && !cins && !get(row, idx.sonuc)) continue;
+    const sRaw = get(row, idx.sonuc);
+    if (!kkmAcik && !k1 && !cins && !sRaw) continue;
+    info.dosyaToplam++;
+    if (!klnHasKdv(kkmAcik)) { info.kdvDisi++; continue; }
+
     info.toplam++;
-    let gAd = klnGrup(kodRaw) || klnGrup(k2) || klnGrup(k1);
-    if (!gAd) { gAd = "GENEL"; info.kodsuz++; }
-    const g = KLN_GRUPLAR.indexOf(gAd);
+    const { gi, ilkKod } = klnGrupIndex(k1);
+    const g = gi;
+    const gObj = g >= 0 ? KLN_GRUPLAR[g] : null;
     const ck = hkey(cins);
     const c = (ck === "ERKEK" || ck === "E") ? 0 : (ck === "KADIN" || ck === "K") ? 1 : -1;
     if (c < 0) info.cinsiyetYok++;
-    if (gAd === "KADIN DOĞUM" && c === 0) info.erkekKd.push({ kod: kodRaw || k2 || k1, ad: get(row, idx.ad), prot: get(row, idx.protokol), ist: get(row, idx.istasyon), ekip: get(row, idx.ekip), tarih: get(row, idx.tarih) });
+    const prot = get(row, idx.protokol);
+    const ist = get(row, idx.istasyon);
+    const ekip = get(row, idx.ekip);
+    const tarih = get(row, idx.tarih);
+    const taniAd = get(row, idx.ad1) || get(row, idx.ad);
+    if (gObj && gObj.kod === "O00-O99" && c === 0) {
+      info.erkekKd.push({ kod: k1, ilkKod, ad: taniAd, prot, ist, ekip, tarih });
+    }
+    if (g < 0) {
+      info.aralikDisi.push({ kod: k1 || "(boş)", ilkKod: ilkKod || "—", ad: taniAd, prot, ist, ekip, tarih, acik: kkmAcik });
+    }
     const bk = hkey(get(row, idx.bolge));
     const b = bk.includes("KENTSEL") ? 0 : bk.includes("KIRSAL") ? 1 : -1;
     if (b < 0) info.bolgeYok++;
-    const sRaw = get(row, idx.sonuc), sk = hkey(sRaw);
+    const sk = hkey(sRaw);
     const s = KLN_SONUC_KEY.indexOf(sk);
     if (s < 0) info.sonucYok.set(sRaw || "(boş)", (info.sonucYok.get(sRaw || "(boş)") || 0) + 1);
     const tk = hkey(get(row, idx.triyaj));
@@ -1427,42 +1471,68 @@ function klnIsle(aoa, map) {
     let y = klnYasKova(idx.yas >= 0 ? row[idx.yas] : "");
     if (y < 0 && idx.yasDetay >= 0) y = klnYasKova(row[idx.yasDetay]);
     if (y < 0) info.yasYok++;
-    if (gAd === "GENEL") {
-      const kk = String(kodRaw || k2 || k1 || "(kodsuz)").toUpperCase();
-      const key = kk + "|" + get(row, idx.ad);
-      info.genel.set(key, (info.genel.get(key) || 0) + 1);
-    }
     if (idx.tarih >= 0) { const ai = klnAyIndex(row[idx.tarih]); if (ai >= 0) info.ay[ai]++; }
+
+    info.detay.push({
+      tarih, prot, ekip, ist, kkmAcik,
+      kod1: k1 || "(boş)",
+      ilkKod: ilkKod || "—",
+      grupKod: gObj ? gObj.kod : "DİĞER",
+      grupAd: gObj ? gObj.ad : "ARALIK DIŞI / TANISIZ",
+      cins: cins || "—",
+      sonuc: sRaw || "—"
+    });
     rows.push({ g, c, b, s, t, y });
   }
   return { rows, info };
 }
+
 function klnTablo() {
-  const NC = 23, M = KLN_GRUPLAR.map(() => Array(NC).fill(0));
+  const hasOther = klnRows.some(r => r.g < 0);
+  const gruplar = hasOther
+    ? KLN_GRUPLAR.concat([{ kod: "DİĞER", ad: "ARALIK DIŞI / TANISIZ" }])
+    : KLN_GRUPLAR.slice();
+  const otherIdx = KLN_GRUPLAR.length;
+  const NC = 23;
+  const M = gruplar.map(() => Array(NC).fill(0));
+  const rowTot = gruplar.map(() => 0);
+
   klnRows.forEach(r => {
-    const a = M[r.g];
+    const gi = r.g >= 0 ? r.g : otherIdx;
+    const a = M[gi];
+    rowTot[gi]++;
     if (r.c >= 0) a[r.c]++;
     if (r.b >= 0) a[2 + r.b]++;
     if (r.s >= 0) a[4 + r.s]++;
     if (r.t >= 0) a[12 + r.t]++;
     if (r.y >= 0) a[16 + r.y]++;
   });
+
   const sum = (arr, a, b) => { let x = 0; for (let i = a; i <= b; i++) x += arr[i]; return x; };
   const colTot = Array(NC).fill(0).map((_, d) => M.reduce((x, r) => x + r[d], 0));
-  const grand = colTot[0] + colTot[1];
-  const H1 = ["TEŞHİS GRUPLARI", "Cinsiyet", "", "Kentsel\nKırsal", "", "Vaka Sonucu", ...Array(7).fill(""), "Triyaj", "", "", "", "Yaş Dağılımı", ...Array(6).fill(""), "TOPLAM"];
-  const H2 = ["", "ERKEK", "KADIN", "Kentsel", "Kırsal", ...KLN_SONUC, ...KLN_TRIYAJ, ...KLN_YAS, ""];
-  const aoa = [H1, H2, ["", ...colTot, grand], Array(25).fill("")];
-  KLN_GRUPLAR.forEach((ad, i) => aoa.push([ad, ...M[i], M[i][0] + M[i][1]]));
-  aoa.push(["TOPLAM", sum(colTot, 0, 1), "", sum(colTot, 2, 3), "", sum(colTot, 4, 11), ...Array(7).fill(""), sum(colTot, 12, 15), "", "", "", sum(colTot, 16, 22), ...Array(6).fill(""), grand]);
+  const grand = rowTot.reduce((a, b) => a + b, 0);
+
+  const H1 = ["ICD10 KODU", "TEŞHİS GRUPLARI", "Cinsiyet", "", "Kentsel\nKırsal", "", "Vaka Sonucu", ...Array(7).fill(""), "Triyaj", "", "", "", "Yaş Dağılımı", ...Array(6).fill(""), "TOPLAM"];
+  const H2 = ["", "", "ERKEK", "KADIN", "Kentsel", "Kırsal", ...KLN_SONUC, ...KLN_TRIYAJ, ...KLN_YAS, ""];
+  const aoa = [H1, H2, ["", "", ...colTot, grand], Array(26).fill("")];
+  gruplar.forEach((g, i) => aoa.push([g.kod, g.ad, ...M[i], rowTot[i]]));
+  const sumRowIdx = aoa.length;
+  aoa.push(["TOPLAM", "", sum(colTot, 0, 1), "", sum(colTot, 2, 3), "", sum(colTot, 4, 11), ...Array(7).fill(""), sum(colTot, 12, 15), "", "", "", sum(colTot, 16, 22), ...Array(6).fill(""), grand]);
+
   const mg = (r1, c1, r2, c2) => ({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
-  const merges = [mg(0, 0, 2, 0), mg(0, 1, 0, 2), mg(0, 3, 0, 4), mg(0, 5, 0, 12), mg(0, 13, 0, 16), mg(0, 17, 0, 23), mg(0, 24, 1, 24),
-    mg(17, 1, 17, 2), mg(17, 3, 17, 4), mg(17, 5, 17, 12), mg(17, 13, 17, 16), mg(17, 17, 17, 23)];
-  let ay = "VERİ";
-  if (klnInfo) { const mx = Math.max(...klnInfo.ay); if (mx > 0) ay = KLN_AYLAR[klnInfo.ay.indexOf(mx)] + " VERİ"; }
-  return { aoa, merges, ay };
+  const merges = [
+    mg(0, 0, 2, 0), mg(0, 1, 2, 1),
+    mg(0, 2, 0, 3), mg(0, 4, 0, 5), mg(0, 6, 0, 13), mg(0, 14, 0, 17), mg(0, 18, 0, 24), mg(0, 25, 1, 25),
+    mg(sumRowIdx, 0, sumRowIdx, 1),
+    mg(sumRowIdx, 2, sumRowIdx, 3), mg(sumRowIdx, 4, sumRowIdx, 5), mg(sumRowIdx, 6, sumRowIdx, 13), mg(sumRowIdx, 14, sumRowIdx, 17), mg(sumRowIdx, 18, sumRowIdx, 24)
+  ];
+
+  let ay = "KDV VERİ";
+  if (klnInfo) { const mx = Math.max(...klnInfo.ay); if (mx > 0) ay = KLN_AYLAR[klnInfo.ay.indexOf(mx)] + " KDV"; }
+  return { aoa, merges, ay, sumRowIdx };
 }
-function klnHtmlTablo(aoa, merges) {
+
+function klnHtmlTablo(aoa, merges, sumRowIdx) {
   const skip = new Set(), span = {};
   merges.forEach(m => {
     span[m.s.r + "_" + m.s.c] = m;
@@ -1471,14 +1541,14 @@ function klnHtmlTablo(aoa, merges) {
   let h = '<div class="kln-wrap"><table class="kln-tbl">';
   aoa.forEach((row, r) => {
     if (r === 3) return;
-    h += "<tr" + ((r === 2 || r === 17) ? ' class="t"' : "") + ">";
+    h += "<tr" + ((r === 2 || r === sumRowIdx) ? ' class="t"' : "") + ">";
     row.forEach((v, c) => {
       const key = r + "_" + c;
       if (skip.has(key)) return;
       const m = span[key];
       const attr = m ? (m.e.c > m.s.c ? ' colspan="' + (m.e.c - m.s.c + 1) + '"' : "") + (m.e.r > m.s.r ? ' rowspan="' + (m.e.r - m.s.r + 1) + '"' : "") : "";
       const tag = r < 2 ? "th" : "td";
-      const cls = (r >= 4 && c === 0) || (r === 17 && c === 0) ? ' class="g"' : "";
+      const cls = r >= 4 && r < sumRowIdx ? (c === 0 ? ' class="kod"' : c === 1 ? ' class="g"' : "") : (r === sumRowIdx && c === 0 ? ' class="g"' : "");
       const txt = typeof v === "number" ? v.toLocaleString("tr-TR") : esc(v).replace(/\n/g, "<br>");
       h += "<" + tag + attr + cls + ">" + txt + "</" + tag + ">";
     });
@@ -1488,11 +1558,11 @@ function klnHtmlTablo(aoa, merges) {
 }
 function klnExcelIndir() {
   const { aoa, merges, ay } = klnTablo();
-  excelAoa(aoa, "KLINIK_DANISMANLIK_ANALIZI", ay, merges);
+  excelAoa(aoa, "KLINIK_DANISMANLIK_KDV", ay, merges);
 }
 function klnKopyala() {
   const { aoa } = klnTablo();
-  kopyalaAoa(aoa.filter((_, i) => i !== 3), $("#klnStatus"));
+  kopyalaRenkliAoa(aoa.filter((_, i) => i !== 3), $("#klnMsg"));
 }
 
 function setKlnStatus(msg, err) {
@@ -1517,61 +1587,94 @@ async function handleKlnFile(file) {
     if (!aoa.length) throw new Error("Sayfada veri bulunamadı.");
 
     const map = klnMapHeaders(aoa);
-    const ad = { cinsiyet: "Cinsiyet", yas: "Yaş", triyaj: "Triaj", sonuc: "Sonuç", bolge: "Kentsel/Kırsal" };
-    const kodVar = map.idx.kod >= 0 || map.idx.kod2 >= 0 || map.idx.kod1 >= 0;
+    const ad = {
+      kkmAciklama: "KKM Açıklama",
+      kod1: "ICD10 1. Seviye Tanı Kodu",
+      cinsiyet: "Cinsiyet",
+      yas: "Yaş",
+      triyaj: "Triaj",
+      sonuc: "Sonuç",
+      bolge: "Kentsel/Kırsal"
+    };
     const eksik = Object.keys(ad).filter(k => map.idx[k] < 0).map(k => ad[k]);
-    if (!kodVar) eksik.push("ICD10 Tanı Kodu");
-    const kritik = map.idx.cinsiyet < 0 || !kodVar;
+    const kritik = map.idx.kkmAciklama < 0 || map.idx.kod1 < 0;
     const wEl = $("#klnWarn");
     wEl.style.display = "block";
     wEl.className = "kal-warn" + (eksik.length ? "" : " ok");
     wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · " + (eksik.length
       ? "<b>Bulunamayan başlıklar:</b> " + eksik.map(esc).join(", ") + "<br><b>Dosyadaki başlıklar:</b> " + esc(map.headers.slice(0, 80).join(" | "))
-      : "Gerekli tüm başlıklar bulundu.");
+      : "Gerekli tüm başlıklar bulundu (KKM Açıklama · ICD10 1. Seviye Tanı Kodu · Cinsiyet · Yaş · Triaj · Sonuç · Kentsel/Kırsal).");
     if (kritik) throw new Error("Gerekli sütunlar bulunamadı: " + eksik.join(", "));
 
     const sonuc = klnIsle(aoa, map);
     klnRows = sonuc.rows; klnInfo = sonuc.info; klnHeaders = map.headers;
     klnFileName = file.name; klnSheetName = sheetName;
     $("#klnDrop").classList.add("compact");
+    renderKlnSummary();
     if (!klnRows.length) {
       $("#klnSection").style.display = "none";
-      setKlnStatus("Dosya okundu (" + file.name + ") fakat vaka satırı bulunamadı.", true);
+      setKlnStatus("Dosya okundu (" + sonuc.info.dosyaToplam.toLocaleString("tr-TR") + " satır), ancak KKM Açıklama sütununda “KDV” içeren kayıt bulunamadı.", true);
       return;
     }
-    setKlnStatus(klnRows.length.toLocaleString("tr-TR") + " vaka kaydı okundu (" + file.name + " · " + sheetName + ").");
+    setKlnStatus(sonuc.info.dosyaToplam.toLocaleString("tr-TR") + " vaka içinden KKM Açıklama’da “KDV” içeren " + klnRows.length.toLocaleString("tr-TR") + " kayıt filtrelendi (" + file.name + " · " + sheetName + ").");
     renderKln();
   } catch (e) {
     setKlnStatus("Dosya okunamadı: " + e.message, true);
   }
 }
 
+function renderKlnSummary() {
+  const box = $("#klnSummary");
+  if (!klnInfo) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const i = klnInfo;
+  const eslesen = i.toplam - i.aralikDisi.length;
+  box.style.display = "block";
+  box.innerHTML =
+    '<section class="panel-box">' +
+      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🩺 Klinik Danışmanlık (KDV) Özeti</h3>' +
+      '<span class="note">' + esc(klnFileName) + ' · KKM Açıklama içinde “KDV” geçen kayıtlar</span></div>' +
+      '<div class="cards-grid" style="margin-top:8px">' +
+        '<div class="card"><div class="t">Dosyadaki Toplam Vaka</div><div class="n" style="color:var(--acc)">' + i.dosyaToplam.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ok"><div class="t">KDV İçeren Vaka (Raporlanan)</div><div class="n">' + i.toplam.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card blk"><div class="t">KDV İçermeyen (Hariç)</div><div class="n">' + i.kdvDisi.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (i.aralikDisi.length ? "bad" : "ok") + '"><div class="t">19 ICD10 Aralığına Eşleşen<br><span style="font-weight:500;color:var(--mut)">Aralık dışı / boş: ' + i.aralikDisi.length + '</span></div><div class="n">' + eslesen.toLocaleString("tr-TR") + '</div></div>' +
+      '</div>' +
+    '</section>';
+}
+
 function renderKln() {
   const sec = $("#klnSection"), body = $("#klnBody"), stats = $("#klnStats");
   if (!klnRows.length) { sec.style.display = "none"; body.innerHTML = ""; return; }
   sec.style.display = "block";
-  stats.textContent = klnRows.length.toLocaleString("tr-TR") + " vaka · " + klnFileName;
-  const { aoa, merges, ay } = klnTablo();
-  const i = klnInfo, notlar = [];
-  if (i.cinsiyetYok) notlar.push("Cinsiyeti tanınmayan <b>" + i.cinsiyetYok + "</b> vaka (cinsiyet ve TOPLAM sütunlarına girmez)");
-  if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> vaka");
-  if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> vaka");
-  if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> vaka");
-  if (i.kodsuz) notlar.push("Tanı kodu olmayan/okunamayan <b>" + i.kodsuz + "</b> vaka (GENEL’e eklendi)");
+  const i = klnInfo;
+  stats.textContent = klnRows.length.toLocaleString("tr-TR") + " KDV vakası (toplam " + i.dosyaToplam.toLocaleString("tr-TR") + " içinden) · " + klnFileName;
+  const { aoa, merges, ay, sumRowIdx } = klnTablo();
+  const notlar = [];
+  if (i.cinsiyetYok) notlar.push("Cinsiyeti tanınmayan <b>" + i.cinsiyetYok + "</b> KDV vakası");
+  if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> KDV vakası");
+  if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> KDV vakası");
+  if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> KDV vakası");
+  if (i.aralikDisi.length) notlar.push("Görseldeki 19 harf aralığı dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
-  const gen = [...i.genel.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
-  let h = '<div class="btns" style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b em" id="klnBtnXls">⬇️ Excel indir</button><button type="button" class="b" id="klnBtnCopy">📋 Kopyala</button></div>';
-  h += '<div class="note" style="margin-bottom:8px">Sayfa adı: <b>' + esc(ay) + '</b> · Yaş aralığı: 50-65 sütunu 50–64, 65+ sütunu 65 ve üzeri yaşları gösterir.</div>';
-  h += klnHtmlTablo(aoa, merges);
+
+  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak 19 harf aralığına göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
+  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy">📋 Kopyala</button><button type="button" class="pri" id="klnBtnXls">📗 Excel indir</button><span class="note" id="klnMsg"></span></div>';
+  h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
-  if (gen.length) {
-    h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">GENEL grubuna giren tanılar (ilk ' + gen.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>Tanı kodu</th><th>Tanı adı</th><th>Vaka</th></tr>" +
-      gen.map(([k, v]) => { const p = k.split("|"); return "<tr><td>" + esc(p[0]) + "</td><td style='text-align:left'>" + esc(p[1] || "") + "</td><td>" + v + "</td></tr>"; }).join("") + "</table></div></details>";
+
+  if (i.aralikDisi.length) {
+    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: 19 Aralık Dışında Kalan / Kodsuz KDV Kayıtları (' + i.aralikDisi.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th><th>KKM Açıklama</th></tr>" +
+      i.aralikDisi.slice(0, 100).map(x => "<tr><td>" + esc(x.kod) + "</td><td>" + esc(x.ilkKod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td><td style='text-align:left;white-space:normal;max-width:300px'>" + esc(x.acik) + "</td></tr>").join("") + "</table></div></details>";
   }
   if (i.erkekKd.length) {
-    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: Erkek hastada KADIN DOĞUM grubuna giren vakalar (' + i.erkekKd.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>Tanı kodu</th><th>Tanı adı</th><th>İstasyon</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th></tr>" +
-      i.erkekKd.slice(0, 30).map(x => "<tr><td>" + esc(x.kod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td style='text-align:left'>" + esc(x.ist) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td></tr>").join("") + "</table></div></details>";
+    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: Erkek hastada O00-O99 (Gebelik, Doğum ve Lohusalık) grubuna giren KDV vakaları (' + i.erkekKd.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>İstasyon</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th></tr>" +
+      i.erkekKd.slice(0, 30).map(x => "<tr><td>" + esc(x.kod) + "</td><td>" + esc(x.ilkKod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td style='text-align:left'>" + esc(x.ist) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td></tr>").join("") + "</table></div></details>";
+  }
+  if (i.detay.length) {
+    h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">📋 KDV Kayıtları Detay Listesi (' + i.detay.length.toLocaleString("tr-TR") + " kayıt)</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>#</th><th>Tarih</th><th>Protokol</th><th>Ekip</th><th>KKM Açıklama</th><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Grup</th><th>Cinsiyet</th><th>Sonuç</th></tr>" +
+      i.detay.slice(0, 500).map((x, n) => "<tr><td>" + (n + 1) + "</td><td>" + esc(x.tarih) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.ekip) + "</td><td style='text-align:left;white-space:normal;max-width:260px'>" + esc(x.kkmAcik) + "</td><td>" + esc(x.kod1) + "</td><td><b>" + esc(x.ilkKod) + "</b></td><td style='text-align:left'>" + esc(x.grupKod) + "</td><td>" + esc(x.cins) + "</td><td style='text-align:left'>" + esc(x.sonuc) + "</td></tr>").join("") +
+      "</table></div>" + (i.detay.length > 500 ? '<div class="note" style="margin-top:4px">İlk 500 kayıt gösteriliyor.</div>' : "") + "</details>";
   }
   body.innerHTML = h;
   $("#klnBtnXls").onclick = klnExcelIndir;
