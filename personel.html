@@ -377,7 +377,7 @@
     <div class="upl-row">
       <div id="nbDrop" class="kal-drop">
         <strong>Personel Nöbet Listesi Excel dosyasını buraya bırak ya da tıkla</strong>
-        <span>.xlsx dosyası – İstasyon bazında nöbetçiler okunur; Mesai ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
+        <span>.xlsx dosyası – İstasyon bazında nöbetçiler okunur; Mesai / Nöbet Süresi “Mesai” olanlar ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
         <span><b>Sadece ASOS/Personel Yönetimi/Personel Nöbet Listesi ile çalışır.</b></span>
         <input id="nbFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
@@ -418,7 +418,7 @@
     <div class="upl-row">
       <div id="nlDrop" class="kal-drop">
         <strong>Nöbet Listesi Raporu Excel dosyasını buraya bırak ya da tıkla</strong>
-        <span>.xls / .xlsx dosyası – Başlık adına göre okunur; Mesai (görev/nöbet türü) ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
+        <span>.xls / .xlsx dosyası – Başlık adına göre okunur; Nöbet Süresi “Mesai” yazanlar ve 8 saatlik Koordinasyon nöbetleri hesaplama dışı bırakılır. Kişisel veriler internete gönderilmez.</span>
         <span><b>Sadece ASOS/Raporlar/Personel/Nöbet Listesi Raporu ile çalışır.</b></span>
         <input id="nlFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
       </div>
@@ -523,13 +523,10 @@ function hasKoordText(s) {
   return nlHkey(s).includes("KOORDINASYON");
 }
 function isKoord8SaatObj(hesapSaat, sureNum) {
-  const tol = 5 / 60; // 5 dk tolerans
+  const tol = 5 / 60; // 5 dk tolerans (başlama-bitiş saat farkı esas alınır)
   const hasHesap = hesapSaat !== null && hesapSaat !== undefined && isFinite(hesapSaat);
-  const hasSure = sureNum !== null && sureNum !== undefined && isFinite(sureNum);
-  if (hasHesap && hasSure) {
-    return Math.abs(hesapSaat - 8) <= tol && Math.abs(sureNum - 8) <= tol;
-  }
   if (hasHesap) return Math.abs(hesapSaat - 8) <= tol;
+  const hasSure = sureNum !== null && sureNum !== undefined && isFinite(sureNum);
   if (hasSure) return Math.abs(sureNum - 8) <= tol;
   return false;
 }
@@ -549,9 +546,12 @@ const isHaricIstasyon = ist => {
 let nbHaricList = [];
 
 function parseDtMs(s) {
-  const m = String(s ?? "").trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-  if (!m) return null;
-  return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  const raw = String(s ?? "").trim();
+  let m = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[\sT-]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  m = raw.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:[\sT-]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  return null;
 }
 
 function parseSureSaatTxt(txt) {
@@ -571,7 +571,7 @@ function parseSureSaatTxt(txt) {
   return m ? parseFloat(m[1]) : null;
 }
 
-/* Aynı görevdeki personellerin saat aralıkları çakışmadan 24 saati (1440 dk) tamamlıyorsa (ör. 12+12 saat) 1 tam nöbet sayılır */
+/* Aynı görevdeki personellerin başlama-bitiş saatleri çakışmadan ve boşluk bırakmadan 24 saati (1440 dk) tamamlıyorsa (ör. 16+8, 12+12 saat) 1 tam nöbet sayılır */
 function rolDurumu(list) {
   const n = list.length;
   if (n === 0) return { ok: false, durum: "yok", n: 0, parcali: false };
@@ -583,13 +583,16 @@ function rolDurumu(list) {
   araliklar.sort((a, b) => a.s - b.s || a.e - b.e);
   let toplamDk = 0;
   for (let i = 0; i < araliklar.length; i++) {
-    if (i > 0 && araliklar[i].s < araliklar[i - 1].e) {
+    if (i > 0 && araliklar[i].s < araliklar[i - 1].e - 60000) {
       return { ok: false, durum: "cakisan", n, parcali: false };
+    }
+    if (i > 0 && araliklar[i].s > araliklar[i - 1].e + 5 * 60000) {
+      return { ok: false, durum: "bosluk", n, parcali: false };
     }
     toplamDk += (araliklar[i].e - araliklar[i].s) / 60000;
   }
-  const kesintisiz = araliklar.every((a, i) => i === 0 || a.s === araliklar[i - 1].e);
-  if (kesintisiz && Math.abs(toplamDk - 1440) <= 5) {
+  const kapsananDk = (araliklar[n - 1].e - araliklar[0].s) / 60000;
+  if (Math.abs(toplamDk - 1440) <= 5 && Math.abs(kapsananDk - 1440) <= 5) {
     return { ok: true, durum: "ok", n, parcali: true };
   }
   return { ok: false, durum: "fazla", n, parcali: false };
@@ -633,6 +636,7 @@ function analizEt() {
       if (r.ok) return;
       if (r.durum === "yok") uyarilar.push(ad + " yok (0)");
       else if (r.durum === "cakisan") uyarilar.push(ad + " çakışan/fazla (" + r.n + ")");
+      else if (r.durum === "bosluk") uyarilar.push(ad + " saat boşluğu var (" + r.n + ")");
       else uyarilar.push(ad + " fazla (" + r.n + ")");
     };
     rolEkle("Ekip Sorumlusu", esR);
@@ -765,8 +769,8 @@ async function handleNbFile(file) {
           sureNum,
           aciklama: get("Açıklama", "Aciklama")
         };
-        rec.isMesai = [rec.mesai, rec.gorev, rec.nobetTuru].some(hasMesaiText);
-        rec.isKoord = !rec.isMesai && [rec.gorev, rec.nobetTuru, rec.mesai, rec.istasyon].some(hasKoordText);
+        rec.isMesai = [rec.mesai, rec.sureHam, rec.nobetTuru].some(hasMesaiText);
+        rec.isKoord = !rec.isMesai && [rec.gorev, rec.sureHam, rec.nobetTuru, rec.mesai, rec.istasyon].some(hasKoordText);
         rec.koord8Ok = rec.isKoord && isKoord8SaatObj(rec.hesapSaat, rec.sureNum);
         nbRecords.push(rec);
       }
@@ -880,7 +884,7 @@ function renderNb() {
         '<td style="text-align:center">' + cntHtml(s.yspR) + '</td>' +
         '<td style="text-align:center">' + cntHtml(s.surR) + '</td>' +
         '<td style="text-align:center" title="' + esc(haricTitle) + '">' + (haricSay ? haricSay : '<span class="note">·</span>') + '</td>' +
-        '<td class="wrap-cell">' + (s.uygun ? '<span class="note">Eksiksiz ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
+        '<td class="wrap-cell">' + (s.uygun ? '<span class="note">' + esc(s.uyariMetin) + ' ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
         '<td class="nb-pers-list">' + s.nobetciler.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev) + (p.mesai ? '<span class="nb-mesai-tag">' + esc(p.mesai) + '</span>' : '') + '</span>').join("") + '</td>' +
       '</tr>';
     }).join("") +
@@ -978,7 +982,7 @@ const NL_FIELDS = {
   ekipAdi: ["Ekip Adı"],
   baslangic: ["Başlangıç Tarihi", "Başlangıç Tarih Saati", "Başlangıç"],
   bitis: ["Bitiş Tarihi", "Bitiş Tarih Saati", "Bitiş"],
-  sure: ["Nöbet Süresi", "Süre"],
+  sure: ["Nöbet Süresi", "Nöbet Süre", "Çalışma Süresi", "Süre"],
   gorev: ["Nöbet Görevi", "Görev"],
   nobetTuru: ["Nöbet Türü", "Nöbet Tipi", "Görev Türü", "Görev Tipi", "Çalışma Türü", "Nöbet Şekli"],
   mesai: ["Mesai", "Mesai Türü", "Çalışma Şekli"],
@@ -990,10 +994,10 @@ const NL_FIELDS = {
 };
 
 function isNlMesai(r) {
-  return [r.gorev, r.nobetTuru, r.mesai, r.ekipTuru, r.ekipTipi].some(hasMesaiText);
+  return [r.sureHam, r.mesai, r.nobetTuru, r.ekipTuru, r.ekipTipi].some(hasMesaiText);
 }
 function isNlKoordinasyon(r) {
-  return [r.gorev, r.nobetTuru, r.mesai, r.ekipAdi, r.ekipTuru, r.ekipTipi, r.istasyon].some(hasKoordText);
+  return [r.gorev, r.sureHam, r.nobetTuru, r.mesai, r.ekipAdi, r.ekipTuru, r.ekipTipi, r.istasyon].some(hasKoordText);
 }
 function isNlKoord8Saat(r) {
   return isKoord8SaatObj(r.hesapSaat, r.sureNum);
@@ -1055,14 +1059,14 @@ function nlParseDateCell(c) {
   const raw = cellText(c).replace(/\s+/g, " ").trim();
   if (!raw) return { ms: null, text: "", hasTime: false };
   // dd.mm.yyyy [HH:MM[:SS]]
-  let m = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  let m = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[\sT-]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (m) {
     const hasTime = m[4] !== undefined;
     const ms = Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
     return { ms, text: hasTime ? nlFmtDt(ms) : nlFmtGun(ms), hasTime };
   }
   // yyyy-mm-dd [HH:MM[:SS]]
-  m = raw.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  m = raw.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:[\sT-]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (m) {
     const hasTime = m[4] !== undefined;
     const ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
@@ -1135,7 +1139,7 @@ function mapNlHeaders(rows) {
   return { hdrRow: best.hdrRow, idx, found, missing };
 }
 
-/* Belirli bir rol için 09:00–09:00 (24 saat) tam kapsam kontrolü */
+/* Belirli bir rol için başlama-bitiş saatlerine göre kesintisiz 24 saat (09:00–09:00) tam kapsam kontrolü (ör. 16+8, 12+12 saat) */
 function nlRolDurumu(list, winStart, winEnd) {
   const n = list.length;
   if (n === 0) return { ok: false, durum: "yok", n: 0, parcali: false, detay: "yok (0)" };
@@ -1146,7 +1150,7 @@ function nlRolDurumu(list, winStart, winEnd) {
   araliklar.sort((a, b) => a.s - b.s || a.e - b.e);
   let toplamDk = 0;
   for (let i = 0; i < araliklar.length; i++) {
-    if (i > 0 && araliklar[i].s < araliklar[i - 1].e) {
+    if (i > 0 && araliklar[i].s < araliklar[i - 1].e - 60000) {
       return { ok: false, durum: "cakisan", n, parcali: false, detay: "çakışan/fazla (" + n + ")" };
     }
     if (i > 0 && araliklar[i].s > araliklar[i - 1].e + 5 * 60000) {
@@ -1168,10 +1172,7 @@ function nlKoordUyariMetni(p) {
   const sureBilgi = p.hesapSaat !== null
     ? nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + " · " + p.hesapSaat.toLocaleString("tr-TR") + " saat"
     : (p.sureHam || "süre belirsiz");
-  const tutarsizEk = (p.sureNum !== null && p.hesapSaat !== null && Math.abs(p.sureNum - p.hesapSaat) > 0.25)
-    ? " (yazılan: " + p.sureHam + ")"
-    : "";
-  return "Koordinasyon Nöbeti 8 saat değil: " + p.adSoyad + " (" + sureBilgi + tutarsizEk + ")";
+  return "Koordinasyon Nöbeti 8 saat değil: " + p.adSoyad + " (" + sureBilgi + ")";
 }
 
 function nlAnalizEt() {
@@ -1266,7 +1267,6 @@ function nlAnalizEt() {
 
       const esList = [], yspList = [], surList = [];
       const digerMap = new Map();
-      const sureUyarilar = [];
 
       for (const p of list) {
         const tip = gorevTipi(p.gorev);
@@ -1274,10 +1274,6 @@ function nlAnalizEt() {
         else if (tip === "ysp") yspList.push(p);
         else if (tip === "sur") surList.push(p);
         else digerMap.set(p.gorev || "(boş)", (digerMap.get(p.gorev || "(boş)") || 0) + 1);
-
-        if (p.sureNum !== null && p.hesapSaat !== null && Math.abs(p.sureNum - p.hesapSaat) > 0.25) {
-          sureUyarilar.push(p.adSoyad + " (süre: " + p.sureHam + " ≠ " + p.hesapSaat.toLocaleString("tr-TR") + "s)");
-        }
       }
 
       const esR = nlRolDurumu(esList, winStart, winEnd);
@@ -1308,7 +1304,7 @@ function nlAnalizEt() {
         const sortedP = plist.slice().sort((a, b) => (a.sMs ?? 0) - (b.sMs ?? 0));
         let cakisiyor = false;
         for (let i = 1; i < sortedP.length; i++) {
-          if (sortedP[i].sMs === null || sortedP[i - 1].eMs === null || sortedP[i].sMs < sortedP[i - 1].eMs) {
+          if (sortedP[i].sMs === null || sortedP[i - 1].eMs === null || sortedP[i].sMs < sortedP[i - 1].eMs - 60000) {
             cakisiyor = true; break;
           }
         }
@@ -1320,9 +1316,6 @@ function nlAnalizEt() {
       const temelPersSet = new Set(esList.concat(yspList, surList).map(x => x.persKey));
       if (esList.length > 0 && yspList.length > 0 && surList.length > 0 && temelPersSet.size < 3) {
         uyarilar.push("3 farklı personel yok (" + temelPersSet.size + " farklı kişi)");
-      }
-      if (sureUyarilar.length) {
-        uyarilar.push("Nöbet süresi tutarsız: " + sureUyarilar.join(", "));
       }
 
       const uygun = uyarilar.length === 0;
@@ -1709,12 +1702,11 @@ function renderNl() {
     $("#nlTablo").innerHTML = pers.length
       ? '<table><thead><tr><th>#</th><th>Ekip Kodu</th><th>Ekip Adı</th><th>Nöbet Günü</th><th>Personel Adı</th><th>Nöbet Görevi</th><th>Başlangıç</th><th>Bitiş</th><th style="text-align:center">Nöbet Süresi</th><th style="text-align:center">Hesap (Saat)</th><th>Kontrol</th><th>Unvan / Branş</th></tr></thead><tbody>' +
         pers.slice(0, LIM).map((r, i) => {
-          const sureHata = !r.uyariDisi && r.sureNum !== null && r.hesapSaat !== null && Math.abs(r.sureNum - r.hesapSaat) > 0.25;
           const koordBad = r.isKoord && !r.koord8Ok;
           const badge = r.uyariDisi
             ? '<span class="nl-tur">' + esc(r.kontrolEtiket) + '</span>'
             : (koordBad ? '<span class="nb-bad">' + esc(r.kontrolEtiket) + '</span>' : '<span class="note">Kontrol Dahil</span>');
-          return '<tr class="' + (sureHata || koordBad ? "nb-row-bad" : "") + '">' +
+          return '<tr class="' + (koordBad ? "nb-row-bad" : "") + '">' +
             '<td class="rn">' + (i + 1) + '</td>' +
             '<td><span class="nl-ek-kod">' + esc(r.ekipKodu) + '</span></td>' +
             '<td><b>' + esc(r.ekipAdi) + '</b></td>' +
@@ -1724,7 +1716,7 @@ function renderNl() {
             '<td>' + esc(r.baslangic || "—") + '</td>' +
             '<td>' + esc(r.bitis || "—") + '</td>' +
             '<td style="text-align:center">' + esc(r.sureHam || "—") + '</td>' +
-            '<td style="text-align:center">' + (r.hesapSaat !== null ? ((sureHata || koordBad) ? '<span class="nl-gap-hi">' + r.hesapSaat.toLocaleString("tr-TR") + 's</span>' : r.hesapSaat.toLocaleString("tr-TR") + 's') : "—") + '</td>' +
+            '<td style="text-align:center">' + (r.hesapSaat !== null ? (koordBad ? '<span class="nl-gap-hi">' + r.hesapSaat.toLocaleString("tr-TR") + 's</span>' : r.hesapSaat.toLocaleString("tr-TR") + 's') : "—") + '</td>' +
             '<td>' + badge + '</td>' +
             '<td>' + esc([r.unvan, r.brans].filter(Boolean).join(" / ") || "—") + '</td>' +
           '</tr>';
@@ -1762,7 +1754,7 @@ function renderNl() {
       '<td style="text-align:center">' + (s.sadeceKoord ? '<span class="note">—</span>' : cntHtml(s.esR)) + '</td>' +
       '<td style="text-align:center">' + (s.sadeceKoord ? '<span class="note">—</span>' : cntHtml(s.yspR)) + '</td>' +
       '<td style="text-align:center">' + (s.sadeceKoord ? '<span class="note">—</span>' : cntHtml(s.surR)) + '</td>' +
-      '<td class="wrap-cell">' + (s.uygun ? '<span class="note">Eksiksiz ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
+      '<td class="wrap-cell">' + (s.uygun ? '<span class="note">' + esc(s.uyariMetin) + ' ✓</span>' : '<b style="color:#b42318">' + esc(s.uyariMetin) + '</b>') + '</td>' +
       '<td class="nb-pers-list">' + (s.kayitlar.length
         ? s.kayitlar.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev || "(boş)") +
             '<span class="nb-mesai-tag">' + esc(nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs)) + (p.sureHam ? " · " + esc(p.sureHam) : "") + '</span></span>').join("")
