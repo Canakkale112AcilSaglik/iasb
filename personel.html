@@ -492,7 +492,8 @@ const setNbStatus = (t, err) => {
 };
 
 function cellText(c) {
-  if (!c) return "";
+  if (c === null || c === undefined) return "";
+  if (typeof c !== "object") return String(c).trim();
   if (c.t === "n" && c.z && XLSX.SSF && XLSX.SSF.is_date(c.z)) {
     const p = XLSX.SSF.parse_date_code(c.v), pd = n => String(n).padStart(2, "0");
     if (p) {
@@ -625,7 +626,9 @@ async function handleNbFile(file) {
     const sheetName = wbInfo.SheetNames.find(n => sade(n).includes("personnel")) || wbInfo.SheetNames[0];
     const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
     const ws = wb.Sheets[sheetName];
-    const rows = ws["!data"] || ws;
+    const rows = Array.isArray(ws["!data"])
+      ? ws["!data"]
+      : (Array.isArray(ws) ? ws : XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }));
     if (!Array.isArray(rows) || rows.length < 2) throw new Error("Sayfada veri bulunamadı.");
 
     nbRecords = [];
@@ -945,12 +948,15 @@ function nlFmtSaatSure(dk) {
 }
 
 function nlParseDateCell(c) {
-  if (!c) return { ms: null, text: "", hasTime: false };
-  if (typeof c === "object" && c.t === "n" && typeof c.v === "number" && isFinite(c.v) && c.v > 20000 && c.v < 90000) {
-    const p = XLSX.SSF && XLSX.SSF.parse_date_code ? XLSX.SSF.parse_date_code(c.v) : null;
+  if (c === null || c === undefined || c === "") return { ms: null, text: "", hasTime: false };
+  const numVal = (typeof c === "number")
+    ? c
+    : (typeof c === "object" && c.t === "n" && typeof c.v === "number" ? c.v : null);
+  if (numVal !== null && isFinite(numVal) && numVal > 20000 && numVal < 90000) {
+    const p = XLSX.SSF && XLSX.SSF.parse_date_code ? XLSX.SSF.parse_date_code(numVal) : null;
     if (p && p.y >= 1990 && p.y <= 2100) {
       const ms = Date.UTC(p.y, p.m - 1, p.d, p.H || 0, p.M || 0, p.S || 0);
-      const hasTime = Math.abs(c.v - Math.floor(c.v)) > 1e-6 || !!(p.H || p.M || p.S);
+      const hasTime = Math.abs(numVal - Math.floor(numVal)) > 1e-6 || !!(p.H || p.M || p.S);
       return { ms, text: nlFmtDt(ms), hasTime };
     }
   }
@@ -1301,7 +1307,9 @@ async function handleNlFile(file) {
     const sheetName = wbInfo.SheetNames[0];
     const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
     const ws = wb.Sheets[sheetName];
-    const rows = ws["!data"] || XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    const rows = Array.isArray(ws["!data"])
+      ? ws["!data"]
+      : (Array.isArray(ws) ? ws : XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }));
     if (!Array.isArray(rows) || !rows.length) throw new Error("Sayfada veri bulunamadı.");
 
     const map = mapNlHeaders(rows);
