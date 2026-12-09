@@ -338,6 +338,12 @@
   @media(max-width:820px){.rh-wrap{grid-template-columns:1fr}.rh-side{position:static;max-height:none}}
 
   @media print{header,.ort-alt,#authBox{display:none!important}}
+  .kln-wrap{overflow-x:auto;margin-top:6px}
+  .kln-tbl{border-collapse:collapse;font-size:12px;white-space:nowrap}
+  .kln-tbl th,.kln-tbl td{border:1px solid #cbd5e1;padding:4px 8px;text-align:center}
+  .kln-tbl th{background:#1e2f4f;color:#fff;font-weight:600}
+  .kln-tbl td.g{text-align:left;font-weight:600;background:#f1f5f9;color:#0f172a}
+  .kln-tbl tr.t td{font-weight:700;background:#e2e8f0;color:#0f172a}
 </style>
 </head>
 <body>
@@ -399,8 +405,9 @@
     <div id="viewKaliteKlinik" style="display:none">
       <div class="upl-row">
         <div id="klnDrop" class="kal-drop">
-          <strong>Klinik Danışmanlık Excel dosyasını buraya bırak ya da tıkla</strong>
-          <span>.xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <strong>Genel Vaka Araştırma Raporu Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xls / .xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+          <span><b>Sadece ASOS/Raporlar/Vaka/Genel Vaka Araştırma Raporu ile çalışır.</b></span>
           <input id="klnFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
         </div>
         <div id="klnWarn" class="kal-warn"></div>
@@ -1299,7 +1306,187 @@ function resetSorunluData(silent) {
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
 }
 
-let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "";
+/* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu -> Teşhis Grupları tablosu ===== */
+let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "", klnInfo = null;
+
+const KLN_GRUPLAR = ["DOLAŞIM", "METABOLİK", "NÖROLOJİK", "SİNDİRİM", "TRAVMA", "SOLUNUM", "KADIN DOĞUM", "YANIK", "ZEHİRLENME", "YENİDOĞAN", "ÜRİNER", "PSİKİYATRİ", "GENEL"];
+const KLN_SONUC = ["Nakil - Hastaneye", "Nakil - Red", "Ex - Yerinde Bırakıldı", "Nakil - Diğer", "Görev İptali", "Nakil - Hastaneler Arası", "Yaralı Yok", "Başka Araçla Nakil"];
+const KLN_TRIYAJ = ["Yeşil Kod", "Sarı Kod", "Siyah Kod", "Kırmızı Kod"];
+const KLN_YAS = ["0", "1-8", "9-15", "16-24", "25-49", "50-65", "65+"];
+const KLN_AYLAR = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"];
+const KLN_FIELDS = {
+  cinsiyet: ["Cinsiyet", "Hasta Cinsiyeti"],
+  yas: ["Yaş", "Hasta Yaşı", "Yaşı", "Hasta Yaş", "Yaş (Yıl)"],
+  triyaj: ["Triyaj", "Triyaj Kodu", "Triyaj Rengi", "Hasta Triyaj"],
+  sonuc: ["Sonuç", "Vaka Sonucu"],
+  bolge: ["Kentsel/Kırsal"],
+  kod: ["ICD10 Tanı Kodu"],
+  ad: ["ICD10 Tanı Adı"],
+  kod2: ["ICD10 2. Seviye Tanı Kodu"],
+  kod1: ["ICD10 1. Seviye Tanı Kodu"],
+  tarih: ["İhbar/Çağrı Tarihi"]
+};
+const KLN_FALL = {
+  cinsiyet: h => h.includes(hkey("Cinsiyet")),
+  yas: h => h === hkey("Yaş") || h.startsWith(hkey("Hasta Yaş")) || h.startsWith(hkey("Yaş")),
+  triyaj: h => h.includes(hkey("Triyaj")),
+  sonuc: h => h.includes(hkey("Vaka Sonuç")),
+  bolge: h => h.includes(hkey("Kentsel")) && h.includes(hkey("Kırsal"))
+};
+const KLN_SONUC_KEY = KLN_SONUC.map(hkey);
+
+function klnGrup(kod) {
+  const t = String(kod ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = /^([A-Z])(\d{2})/.exec(t);
+  if (!m) return null;
+  const h = m[1], n = +m[2];
+  switch (h) {
+    case "I": return n >= 60 && n <= 69 ? "NÖROLOJİK" : "DOLAŞIM";
+    case "G": return "NÖROLOJİK";
+    case "R": return (n === 40 || n === 41 || n === 56) ? "NÖROLOJİK" : "GENEL";
+    case "E": return n <= 90 ? "METABOLİK" : "GENEL";
+    case "K": return "SİNDİRİM";
+    case "J": return "SOLUNUM";
+    case "N": return n <= 39 ? "ÜRİNER" : (n >= 70 && n <= 98 ? "KADIN DOĞUM" : "GENEL");
+    case "O": return "KADIN DOĞUM";
+    case "P": return "YENİDOĞAN";
+    case "F": return "PSİKİYATRİ";
+    case "S": return "TRAVMA";
+    case "T": return (n >= 20 && n <= 32) ? "YANIK" : (n >= 36 && n <= 65) ? "ZEHİRLENME" : (n <= 19 || (n >= 33 && n <= 35) || (n >= 66 && n <= 79)) ? "TRAVMA" : "GENEL";
+    case "X": return n <= 19 ? "YANIK" : ((n >= 40 && n <= 49) || (n >= 60 && n <= 69)) ? "ZEHİRLENME" : "TRAVMA";
+    case "V": case "W": case "Y": return "TRAVMA";
+    default: return "GENEL";
+  }
+}
+function klnYasKova(v) {
+  const t = String(v ?? "").trim();
+  if (!t) return -1;
+  const u = tr(t);
+  if (/(AY|GÜN|GUN|HAFTA)/.test(u) && !/(YIL|YAŞ)/.test(u)) return 0;
+  const m = /\d+(?:[.,]\d+)?/.exec(t);
+  if (!m) return -1;
+  const n = parseFloat(m[0].replace(",", "."));
+  if (!isFinite(n) || n < 0) return -1;
+  const a = Math.floor(n);
+  return a < 1 ? 0 : a <= 8 ? 1 : a <= 15 ? 2 : a <= 24 ? 3 : a <= 49 ? 4 : a < 65 ? 5 : 6;
+}
+function klnAyIndex(v) {
+  if (typeof v === "number" && isFinite(v) && v > 20000) return new Date(Math.round((v - 25569) * 86400000)).getUTCMonth();
+  const m = /(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(String(v ?? ""));
+  if (m && +m[2] >= 1 && +m[2] <= 12) return +m[2] - 1;
+  return -1;
+}
+function klnMapHeaders(aoa) {
+  let best = { r: 0, hits: -1, pos: {} };
+  for (let R = 0; R < Math.min(aoa.length, 10); R++) {
+    const row = aoa[R] || [], pos = {};
+    row.forEach((v, c) => { const t = String(v ?? "").trim(); if (t) { const k = hkey(t); (pos[k] = pos[k] || []).push(c); } });
+    const hits = Object.values(KLN_FIELDS).filter(al => al.some(a => pos[hkey(a)])).length;
+    if (hits > best.hits) best = { r: R, hits, pos };
+  }
+  const keys = Object.keys(best.pos), idx = {};
+  for (const [f, al] of Object.entries(KLN_FIELDS)) {
+    let k = al.map(hkey).find(x => best.pos[x]);
+    if (!k && KLN_FALL[f]) k = keys.find(KLN_FALL[f]);
+    idx[f] = k ? best.pos[k][0] : -1;
+  }
+  return { hdrRow: best.r, idx, headers: (aoa[best.r] || []).map(v => String(v ?? "").trim()).filter(Boolean) };
+}
+function klnIsle(aoa, map) {
+  const idx = map.idx, rows = [];
+  const info = { toplam: 0, cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, kodsuz: 0, sonucYok: new Map(), genel: new Map(), ay: Array(12).fill(0) };
+  const get = (row, i) => i >= 0 ? String(row[i] ?? "").trim() : "";
+  for (let R = map.hdrRow + 1; R < aoa.length; R++) {
+    const row = aoa[R];
+    if (!row || !row.some(c => String(c ?? "").trim() !== "")) continue;
+    const kodRaw = get(row, idx.kod), k2 = get(row, idx.kod2), k1 = get(row, idx.kod1);
+    const cins = get(row, idx.cinsiyet);
+    if (!kodRaw && !k2 && !k1 && !cins && !get(row, idx.sonuc)) continue;
+    info.toplam++;
+    let gAd = klnGrup(kodRaw) || klnGrup(k2) || klnGrup(k1);
+    if (!gAd) { gAd = "GENEL"; info.kodsuz++; }
+    const g = KLN_GRUPLAR.indexOf(gAd);
+    const ck = hkey(cins);
+    const c = (ck === "ERKEK" || ck === "E") ? 0 : (ck === "KADIN" || ck === "K") ? 1 : -1;
+    if (c < 0) info.cinsiyetYok++;
+    const bk = hkey(get(row, idx.bolge));
+    const b = bk.includes("KENTSEL") ? 0 : bk.includes("KIRSAL") ? 1 : -1;
+    if (b < 0) info.bolgeYok++;
+    const sRaw = get(row, idx.sonuc), sk = hkey(sRaw);
+    const s = KLN_SONUC_KEY.indexOf(sk);
+    if (s < 0) info.sonucYok.set(sRaw || "(boş)", (info.sonucYok.get(sRaw || "(boş)") || 0) + 1);
+    const tk = hkey(get(row, idx.triyaj));
+    const t = tk.includes("YEŞİL") ? 0 : tk.includes("SARI") ? 1 : tk.includes("SİYAH") ? 2 : tk.includes("KIRMIZI") ? 3 : -1;
+    if (t < 0) info.triyajYok++;
+    const y = klnYasKova(idx.yas >= 0 ? row[idx.yas] : "");
+    if (y < 0) info.yasYok++;
+    if (gAd === "GENEL") {
+      const kk = String(kodRaw || k2 || k1 || "(kodsuz)").toUpperCase();
+      const key = kk + "|" + get(row, idx.ad);
+      info.genel.set(key, (info.genel.get(key) || 0) + 1);
+    }
+    if (idx.tarih >= 0) { const ai = klnAyIndex(row[idx.tarih]); if (ai >= 0) info.ay[ai]++; }
+    rows.push({ g, c, b, s, t, y });
+  }
+  return { rows, info };
+}
+function klnTablo() {
+  const NC = 23, M = KLN_GRUPLAR.map(() => Array(NC).fill(0));
+  klnRows.forEach(r => {
+    const a = M[r.g];
+    if (r.c >= 0) a[r.c]++;
+    if (r.b >= 0) a[2 + r.b]++;
+    if (r.s >= 0) a[4 + r.s]++;
+    if (r.t >= 0) a[12 + r.t]++;
+    if (r.y >= 0) a[16 + r.y]++;
+  });
+  const sum = (arr, a, b) => { let x = 0; for (let i = a; i <= b; i++) x += arr[i]; return x; };
+  const colTot = Array(NC).fill(0).map((_, d) => M.reduce((x, r) => x + r[d], 0));
+  const grand = colTot[0] + colTot[1];
+  const H1 = ["TEŞHİS GRUPLARI", "Cinsiyet", "", "Kentsel\nKırsal", "", "Vaka Sonucu", ...Array(7).fill(""), "Triyaj", "", "", "", "Yaş Dağılımı", ...Array(6).fill(""), "TOPLAM"];
+  const H2 = ["", "ERKEK", "KADIN", "Kentsel", "Kırsal", ...KLN_SONUC, ...KLN_TRIYAJ, ...KLN_YAS, ""];
+  const aoa = [H1, H2, ["", ...colTot, grand], Array(25).fill("")];
+  KLN_GRUPLAR.forEach((ad, i) => aoa.push([ad, ...M[i], M[i][0] + M[i][1]]));
+  aoa.push(["TOPLAM", sum(colTot, 0, 1), "", sum(colTot, 2, 3), "", sum(colTot, 4, 11), ...Array(7).fill(""), sum(colTot, 12, 15), "", "", "", sum(colTot, 16, 22), ...Array(6).fill(""), grand]);
+  const mg = (r1, c1, r2, c2) => ({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+  const merges = [mg(0, 0, 2, 0), mg(0, 1, 0, 2), mg(0, 3, 0, 4), mg(0, 5, 0, 12), mg(0, 13, 0, 16), mg(0, 17, 0, 23), mg(0, 24, 1, 24),
+    mg(17, 1, 17, 2), mg(17, 3, 17, 4), mg(17, 5, 17, 12), mg(17, 13, 17, 16), mg(17, 17, 17, 23)];
+  let ay = "VERİ";
+  if (klnInfo) { const mx = Math.max(...klnInfo.ay); if (mx > 0) ay = KLN_AYLAR[klnInfo.ay.indexOf(mx)] + " VERİ"; }
+  return { aoa, merges, ay };
+}
+function klnHtmlTablo(aoa, merges) {
+  const skip = new Set(), span = {};
+  merges.forEach(m => {
+    span[m.s.r + "_" + m.s.c] = m;
+    for (let r = m.s.r; r <= m.e.r; r++) for (let c = m.s.c; c <= m.e.c; c++) if (r !== m.s.r || c !== m.s.c) skip.add(r + "_" + c);
+  });
+  let h = '<div class="kln-wrap"><table class="kln-tbl">';
+  aoa.forEach((row, r) => {
+    if (r === 3) return;
+    h += "<tr" + ((r === 2 || r === 17) ? ' class="t"' : "") + ">";
+    row.forEach((v, c) => {
+      const key = r + "_" + c;
+      if (skip.has(key)) return;
+      const m = span[key];
+      const attr = m ? (m.e.c > m.s.c ? ' colspan="' + (m.e.c - m.s.c + 1) + '"' : "") + (m.e.r > m.s.r ? ' rowspan="' + (m.e.r - m.s.r + 1) + '"' : "") : "";
+      const tag = r < 2 ? "th" : "td";
+      const cls = (r >= 4 && c === 0) || (r === 17 && c === 0) ? ' class="g"' : "";
+      const txt = typeof v === "number" ? v.toLocaleString("tr-TR") : esc(v).replace(/\n/g, "<br>");
+      h += "<" + tag + attr + cls + ">" + txt + "</" + tag + ">";
+    });
+    h += "</tr>";
+  });
+  return h + "</table></div>";
+}
+function klnExcelIndir() {
+  const { aoa, merges, ay } = klnTablo();
+  excelAoa(aoa, "KLINIK_DANISMANLIK_ANALIZI", ay, merges);
+}
+function klnKopyala() {
+  const { aoa } = klnTablo();
+  kopyalaAoa(aoa.filter((_, i) => i !== 3), $("#klnStatus"));
+}
 
 function setKlnStatus(msg, err) {
   const el = $("#klnStatus");
@@ -1313,7 +1500,7 @@ async function handleKlnFile(file) {
     if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
     $("#klnWarn").style.display = "none";
     setKlnStatus("Dosya okunuyor…");
-    await new Promise(r => setTimeout(r, 25));
+    await tick();
     const buf = new Uint8Array(await file.arrayBuffer());
     const wbInfo = XLSX.read(buf, { type: "array", bookSheets: true });
     const sheetName = wbInfo.SheetNames[0];
@@ -1322,19 +1509,30 @@ async function handleKlnFile(file) {
     const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
     if (!aoa.length) throw new Error("Sayfada veri bulunamadı.");
 
-    const hdrRow = aoa.findIndex(r => r.some(c => String(c ?? "").trim() !== ""));
-    if (hdrRow < 0) throw new Error("Başlık satırı bulunamadı.");
-    klnHeaders = aoa[hdrRow].map(c => String(c ?? "").trim());
-    klnRows = aoa.slice(hdrRow + 1).filter(r => r.some(c => String(c ?? "").trim() !== ""));
-    klnFileName = file.name;
-    klnSheetName = sheetName;
-
-    $("#klnDrop").classList.add("compact");
+    const map = klnMapHeaders(aoa);
+    const ad = { cinsiyet: "Cinsiyet", yas: "Yaş", triyaj: "Triyaj", sonuc: "Sonuç", bolge: "Kentsel/Kırsal" };
+    const kodVar = map.idx.kod >= 0 || map.idx.kod2 >= 0 || map.idx.kod1 >= 0;
+    const eksik = Object.keys(ad).filter(k => map.idx[k] < 0).map(k => ad[k]);
+    if (!kodVar) eksik.push("ICD10 Tanı Kodu");
+    const kritik = map.idx.cinsiyet < 0 || !kodVar;
     const wEl = $("#klnWarn");
     wEl.style.display = "block";
-    wEl.className = "kal-warn ok";
-    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + klnHeaders.filter(Boolean).length + " · <b>Satır:</b> " + klnRows.length.toLocaleString("tr-TR");
-    setKlnStatus(klnRows.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + ").");
+    wEl.className = "kal-warn" + (eksik.length ? "" : " ok");
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · " + (eksik.length
+      ? "<b>Bulunamayan başlıklar:</b> " + eksik.map(esc).join(", ") + "<br><b>Dosyadaki başlıklar:</b> " + esc(map.headers.slice(0, 80).join(" | "))
+      : "Gerekli tüm başlıklar bulundu.");
+    if (kritik) throw new Error("Gerekli sütunlar bulunamadı: " + eksik.join(", "));
+
+    const sonuc = klnIsle(aoa, map);
+    klnRows = sonuc.rows; klnInfo = sonuc.info; klnHeaders = map.headers;
+    klnFileName = file.name; klnSheetName = sheetName;
+    $("#klnDrop").classList.add("compact");
+    if (!klnRows.length) {
+      $("#klnSection").style.display = "none";
+      setKlnStatus("Dosya okundu (" + file.name + ") fakat vaka satırı bulunamadı.", true);
+      return;
+    }
+    setKlnStatus(klnRows.length.toLocaleString("tr-TR") + " vaka kaydı okundu (" + file.name + " · " + sheetName + ").");
     renderKln();
   } catch (e) {
     setKlnStatus("Dosya okunamadı: " + e.message, true);
@@ -1345,13 +1543,32 @@ function renderKln() {
   const sec = $("#klnSection"), body = $("#klnBody"), stats = $("#klnStats");
   if (!klnRows.length) { sec.style.display = "none"; body.innerHTML = ""; return; }
   sec.style.display = "block";
-  stats.textContent = klnRows.length.toLocaleString("tr-TR") + " kayıt · " + klnFileName;
-  const cols = klnHeaders.filter(Boolean);
-  body.innerHTML = '<div class="note" style="margin-bottom:8px">Dosya yüklendi. Algılanan sütunlar (' + cols.length + '): <b>' + cols.map(esc).join(", ") + '</b></div>';
+  stats.textContent = klnRows.length.toLocaleString("tr-TR") + " vaka · " + klnFileName;
+  const { aoa, merges, ay } = klnTablo();
+  const i = klnInfo, notlar = [];
+  if (i.cinsiyetYok) notlar.push("Cinsiyeti tanınmayan <b>" + i.cinsiyetYok + "</b> vaka (cinsiyet ve TOPLAM sütunlarına girmez)");
+  if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> vaka");
+  if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> vaka");
+  if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> vaka");
+  if (i.kodsuz) notlar.push("Tanı kodu olmayan/okunamayan <b>" + i.kodsuz + "</b> vaka (GENEL’e eklendi)");
+  const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
+  const gen = [...i.genel.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  let h = '<div class="btns" style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b em" id="klnBtnXls">⬇️ Excel indir</button><button type="button" class="b" id="klnBtnCopy">📋 Kopyala</button></div>';
+  h += '<div class="note" style="margin-bottom:8px">Sayfa adı: <b>' + esc(ay) + '</b> · Yaş aralığı: 50-65 sütunu 50–64, 65+ sütunu 65 ve üzeri yaşları gösterir.</div>';
+  h += klnHtmlTablo(aoa, merges);
+  if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
+  if (gen.length) {
+    h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">GENEL grubuna giren tanılar (ilk ' + gen.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>Tanı kodu</th><th>Tanı adı</th><th>Vaka</th></tr>" +
+      gen.map(([k, v]) => { const p = k.split("|"); return "<tr><td>" + esc(p[0]) + "</td><td style='text-align:left'>" + esc(p[1] || "") + "</td><td>" + v + "</td></tr>"; }).join("") + "</table></div></details>";
+  }
+  body.innerHTML = h;
+  $("#klnBtnXls").onclick = klnExcelIndir;
+  $("#klnBtnCopy").onclick = klnKopyala;
 }
 
 function resetKlnData(silent) {
-  klnRows = []; klnHeaders = []; klnFileName = ""; klnSheetName = "";
+  klnRows = []; klnHeaders = []; klnFileName = ""; klnSheetName = ""; klnInfo = null;
   $("#klnDrop").classList.remove("compact");
   $("#klnFile").value = "";
   $("#klnWarn").style.display = "none"; $("#klnWarn").innerHTML = "";
