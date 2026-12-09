@@ -543,6 +543,8 @@ const isHaricIstasyon = ist => {
   return /(^|[^A-Z0-9])GOKCEADA[\s.-]*0?2(?![0-9])/.test(u) ||
     /(^|[^A-Z0-9])MERKEZ[\s.-]*0?6(?![0-9])/.test(u) ||
     /(^|[^A-Z0-9])MERKEZ[\s.-]*10(?![0-9])/.test(u) ||
+    /(^|[^A-Z0-9])GOKCEADA[\s.-]*0?1(?![0-9])/.test(u) ||
+    /(^|[^A-Z0-9])BOZCAADA[\s.-]*0?1(?![0-9])/.test(u) ||
     u.includes("HELIKOPTER") ||
     u.includes("KOMUTA KONTROL") || u === "SKKM" || u === "SAKOM" ||
     u.includes("OAS") || u.includes("OZEL") ||
