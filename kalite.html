@@ -1320,6 +1320,7 @@ const KLN_GRUPLAR = [
   { kod: "H00-H59", ad: "GÖZ VE ADNEKSLERİNİN HASTALIKLARI", min: 700, max: 759 },
   { kod: "H60-H95", ad: "KULAK VE MASTOİD ÇIKINTI HASTALIKLARI", min: 760, max: 795 },
   { kod: "I00-I99", ad: "DOLAŞIM SİSTEMİ HASTALIKLARI", min: 800, max: 899 },
+  { kod: "J00-J99", ad: "SOLUNUM SİSTEMİ HASTALIKLARI", min: 900, max: 999 },
   { kod: "K00-K93", ad: "SİNDİRİM SİSTEMİ HASTALIKLARI", min: 1000, max: 1093 },
   { kod: "L00-L99", ad: "DERİ VE DERİALTI DOKUNUN HASTALIKLARI", min: 1100, max: 1199 },
   { kod: "M00-M99", ad: "KAS İSKELET SİSTEMİ VE BAĞ DOKUSU HASTALIKLARI", min: 1200, max: 1299 },
@@ -1637,7 +1638,7 @@ function renderKlnSummary() {
         '<div class="card"><div class="t">Dosyadaki Toplam Vaka</div><div class="n" style="color:var(--acc)">' + i.dosyaToplam.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ok"><div class="t">KDV İçeren Vaka (Raporlanan)</div><div class="n">' + i.toplam.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card blk"><div class="t">KDV İçermeyen (Hariç)</div><div class="n">' + i.kdvDisi.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (i.aralikDisi.length ? "bad" : "ok") + '"><div class="t">19 ICD10 Aralığına Eşleşen<br><span style="font-weight:500;color:var(--mut)">Aralık dışı / boş: ' + i.aralikDisi.length + '</span></div><div class="n">' + eslesen.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ' + (i.aralikDisi.length ? "bad" : "ok") + '"><div class="t">' + KLN_GRUPLAR.length + ' ICD10 Aralığına Eşleşen<br><span style="font-weight:500;color:var(--mut)">Aralık dışı / boş: ' + i.aralikDisi.length + '</span></div><div class="n">' + eslesen.toLocaleString("tr-TR") + '</div></div>' +
       '</div>' +
     '</section>';
 }
@@ -1654,17 +1655,17 @@ function renderKln() {
   if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> KDV vakası");
   if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> KDV vakası");
   if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> KDV vakası");
-  if (i.aralikDisi.length) notlar.push("Görseldeki 19 harf aralığı dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
+  if (i.aralikDisi.length) notlar.push("Tanımlı " + KLN_GRUPLAR.length + " harf aralığı dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
-  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak 19 harf aralığına göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
+  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak ' + KLN_GRUPLAR.length + ' harf aralığına göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
   h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy">📋 Kopyala</button><button type="button" class="pri" id="klnBtnXls">📗 Excel indir</button><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
 
   if (i.aralikDisi.length) {
-    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: 19 Aralık Dışında Kalan / Kodsuz KDV Kayıtları (' + i.aralikDisi.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th><th>KKM Açıklama</th></tr>" +
+    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: ' + KLN_GRUPLAR.length + ' Aralık Dışında Kalan / Kodsuz KDV Kayıtları (' + i.aralikDisi.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th><th>KKM Açıklama</th></tr>" +
       i.aralikDisi.slice(0, 100).map(x => "<tr><td>" + esc(x.kod) + "</td><td>" + esc(x.ilkKod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td><td style='text-align:left;white-space:normal;max-width:300px'>" + esc(x.acik) + "</td></tr>").join("") + "</table></div></details>";
   }
   if (i.erkekKd.length) {
