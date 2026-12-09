@@ -1307,6 +1307,7 @@ function resetSorunluData(silent) {
 }
 
 /* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu -> Teşhis Grupları tablosu ===== */
+/* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu -> Teşhis Grupları tablosu ===== */
 let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "", klnInfo = null;
 
 const KLN_GRUPLAR = ["DOLAŞIM", "METABOLİK", "NÖROLOJİK", "SİNDİRİM", "TRAVMA", "SOLUNUM", "KADIN DOĞUM", "YANIK", "ZEHİRLENME", "YENİDOĞAN", "ÜRİNER", "PSİKİYATRİ", "GENEL"];
@@ -1317,7 +1318,11 @@ const KLN_AYLAR = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEM
 const KLN_FIELDS = {
   cinsiyet: ["Cinsiyet", "Hasta Cinsiyeti"],
   yas: ["Yaş", "Hasta Yaşı", "Yaşı", "Hasta Yaş", "Yaş (Yıl)"],
-  triyaj: ["Triyaj", "Triyaj Kodu", "Triyaj Rengi", "Hasta Triyaj"],
+  yasDetay: ["Yaş Detay"],
+  protokol: ["KKM Protokol"],
+  istasyon: ["İstasyon Adı"],
+  ekip: ["Ekip No"],
+  triyaj: ["Triaj", "Triyaj", "Triaj Kodu", "Triyaj Kodu", "Triyaj Rengi", "Hasta Triyaj"],
   sonuc: ["Sonuç", "Vaka Sonucu"],
   bolge: ["Kentsel/Kırsal"],
   kod: ["ICD10 Tanı Kodu"],
@@ -1329,7 +1334,7 @@ const KLN_FIELDS = {
 const KLN_FALL = {
   cinsiyet: h => h.includes(hkey("Cinsiyet")),
   yas: h => h === hkey("Yaş") || h.startsWith(hkey("Hasta Yaş")) || h.startsWith(hkey("Yaş")),
-  triyaj: h => h.includes(hkey("Triyaj")),
+  triyaj: h => h.includes(hkey("Triyaj")) || h.includes(hkey("Triaj")),
   sonuc: h => h.includes(hkey("Vaka Sonuç")),
   bolge: h => h.includes(hkey("Kentsel")) && h.includes(hkey("Kırsal"))
 };
@@ -1394,7 +1399,7 @@ function klnMapHeaders(aoa) {
 }
 function klnIsle(aoa, map) {
   const idx = map.idx, rows = [];
-  const info = { toplam: 0, cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, kodsuz: 0, sonucYok: new Map(), genel: new Map(), ay: Array(12).fill(0) };
+  const info = { toplam: 0, cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, kodsuz: 0, erkekKd: [], sonucYok: new Map(), genel: new Map(), ay: Array(12).fill(0) };
   const get = (row, i) => i >= 0 ? String(row[i] ?? "").trim() : "";
   for (let R = map.hdrRow + 1; R < aoa.length; R++) {
     const row = aoa[R];
@@ -1409,6 +1414,7 @@ function klnIsle(aoa, map) {
     const ck = hkey(cins);
     const c = (ck === "ERKEK" || ck === "E") ? 0 : (ck === "KADIN" || ck === "K") ? 1 : -1;
     if (c < 0) info.cinsiyetYok++;
+    if (gAd === "KADIN DOĞUM" && c === 0) info.erkekKd.push({ kod: kodRaw || k2 || k1, ad: get(row, idx.ad), prot: get(row, idx.protokol), ist: get(row, idx.istasyon), ekip: get(row, idx.ekip), tarih: get(row, idx.tarih) });
     const bk = hkey(get(row, idx.bolge));
     const b = bk.includes("KENTSEL") ? 0 : bk.includes("KIRSAL") ? 1 : -1;
     if (b < 0) info.bolgeYok++;
@@ -1418,7 +1424,8 @@ function klnIsle(aoa, map) {
     const tk = hkey(get(row, idx.triyaj));
     const t = tk.includes("YEŞİL") ? 0 : tk.includes("SARI") ? 1 : tk.includes("SİYAH") ? 2 : tk.includes("KIRMIZI") ? 3 : -1;
     if (t < 0) info.triyajYok++;
-    const y = klnYasKova(idx.yas >= 0 ? row[idx.yas] : "");
+    let y = klnYasKova(idx.yas >= 0 ? row[idx.yas] : "");
+    if (y < 0 && idx.yasDetay >= 0) y = klnYasKova(row[idx.yasDetay]);
     if (y < 0) info.yasYok++;
     if (gAd === "GENEL") {
       const kk = String(kodRaw || k2 || k1 || "(kodsuz)").toUpperCase();
@@ -1510,7 +1517,7 @@ async function handleKlnFile(file) {
     if (!aoa.length) throw new Error("Sayfada veri bulunamadı.");
 
     const map = klnMapHeaders(aoa);
-    const ad = { cinsiyet: "Cinsiyet", yas: "Yaş", triyaj: "Triyaj", sonuc: "Sonuç", bolge: "Kentsel/Kırsal" };
+    const ad = { cinsiyet: "Cinsiyet", yas: "Yaş", triyaj: "Triaj", sonuc: "Sonuç", bolge: "Kentsel/Kırsal" };
     const kodVar = map.idx.kod >= 0 || map.idx.kod2 >= 0 || map.idx.kod1 >= 0;
     const eksik = Object.keys(ad).filter(k => map.idx[k] < 0).map(k => ad[k]);
     if (!kodVar) eksik.push("ICD10 Tanı Kodu");
@@ -1561,6 +1568,10 @@ function renderKln() {
   if (gen.length) {
     h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">GENEL grubuna giren tanılar (ilk ' + gen.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>Tanı kodu</th><th>Tanı adı</th><th>Vaka</th></tr>" +
       gen.map(([k, v]) => { const p = k.split("|"); return "<tr><td>" + esc(p[0]) + "</td><td style='text-align:left'>" + esc(p[1] || "") + "</td><td>" + v + "</td></tr>"; }).join("") + "</table></div></details>";
+  }
+  if (i.erkekKd.length) {
+    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: Erkek hastada KADIN DOĞUM grubuna giren vakalar (' + i.erkekKd.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>Tanı kodu</th><th>Tanı adı</th><th>İstasyon</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th></tr>" +
+      i.erkekKd.slice(0, 30).map(x => "<tr><td>" + esc(x.kod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td style='text-align:left'>" + esc(x.ist) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td></tr>").join("") + "</table></div></details>";
   }
   body.innerHTML = h;
   $("#klnBtnXls").onclick = klnExcelIndir;
