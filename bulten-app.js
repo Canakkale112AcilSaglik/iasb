@@ -2,6 +2,7 @@ const CFG = window.CFG || {}; CFG.URL = (CFG.URL || '').trim().replace(/\/rest\/
 const DEMO = !CFG.URL, NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const $ = (s, e = document) => e.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.flat().forEach(c => e.append(c)); return e; };
+const GORSEL_BIRIM = 'Ayniyat Birimi', GORSEL_MAX = 10, GORSEL_KENAR = 1600, GORSEL_TOPLAM = 4500000;   // görsel slaytları: yalnızca Ayniyat Birimi; birimin son slaydından sonra eklenir
 const FREE = { "12:0": 2 };                       // "slayt:tablo" -> bu satırdan itibaren tüm hücreler düzenlenebilir
 let SCH, user, week, prevWeek, unit, rows = {}, prevRows = {}, cur = {}, meta = {};
 
@@ -108,6 +109,7 @@ function render() {
     s.texts.forEach(t => card.append(el('textarea', { rows: Math.min(12, t.lines.length + 1), value: d[xk(si, t.id)] ?? '', disabled: locked, oninput: e => d[xk(si, t.id)] = e.target.value })));
     box.append(card);
   }
+  if (unit === GORSEL_BIRIM) box.append(gorselKarti(locked));
 }
 async function save(status) {
   if (!status) { const m = cur[unit], now = new Date().toISOString(); m._by = user.name || ''; m._at = now; if (!m._cby) { m._cby = m._by; m._cat = now; } }   // kim, ne zaman girdi
@@ -115,6 +117,93 @@ async function save(status) {
   await load(); toast('Kaydedildi');
 }
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); };
+
+/* ---------- Ayniyat: görsel slaytları (her resim, 15. slaytla 16. slayt arasına ayrı slayt olarak girer) ---------- */
+function resimOku(file) {      // dosya -> küçültülmüş JPEG (data URL)
+  return new Promise((ok, hata) => {
+    const fr = new FileReader();
+    fr.onerror = () => hata(new Error('Dosya okunamadı: ' + file.name));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => hata(new Error('Resim açılamadı: ' + file.name));
+      im.onload = () => {
+        const k = Math.min(1, GORSEL_KENAR / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        const cv = el('canvas', { width: w, height: h }), cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+        ok({ ad: file.name, d: cv.toDataURL('image/jpeg', 0.82), w, h });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function gorselKarti(locked) {
+  const d = cur[unit], L = () => d._gorseller || (d._gorseller = []), ilk = SCH.units[unit].slice(-1)[0] + 1;
+  const galeri = el('div', { className: 'gal' }), bilgi = el('div', { className: 'note', style: 'margin-top:8px;font-size:12px;color:#64748b' });
+  const boyut = () => L().reduce((t, g) => t + g.d.length, 0);
+  const ciz = () => {
+    galeri.replaceChildren(...L().map((g, i) => el('div', { className: 'gt' },
+      el('img', { src: g.d, alt: g.ad }),
+      el('small', { textContent: `${ilk + i}. slayt · ${g.ad}` }),
+      el('div', { className: 'gb' },
+        el('button', { className: 'b g', type: 'button', textContent: '◀', title: 'Öne al', disabled: locked || i === 0, onclick: () => { const a = L(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; ciz(); } }),
+        el('button', { className: 'b g', type: 'button', textContent: '▶', title: 'Sona al', disabled: locked || i === L().length - 1, onclick: () => { const a = L(); [a[i + 1], a[i]] = [a[i], a[i + 1]]; ciz(); } }),
+        el('button', { className: 'b ro', type: 'button', textContent: '✕', title: 'Kaldır', disabled: locked, onclick: () => { L().splice(i, 1); ciz(); } })))));
+    bilgi.textContent = L().length ? `${L().length} resim · yaklaşık ${(boyut() * 0.75 / 1048576).toFixed(1)} MB · Değişiklikler "Bu haftayı kaydet" ile kaydedilir.` : 'Henüz resim eklenmedi: sunuya yeni slayt eklenmez.';
+  };
+  const sec = el('section', { className: 'card' },
+    el('h3', {}, `🖼️ Görsel slaytları (${ilk}. slayttan itibaren eklenir)`),
+    el('p', { className: 'note', style: 'margin:0 0 8px;font-size:12px;color:#475569', textContent: `Yüklediğiniz her resim, sunuda ${ilk - 1}. slayttan sonra ayrı bir slayt olur (en fazla ${GORSEL_MAX} resim). Hiç resim eklemezseniz yeni slayt oluşmaz.` }),
+    el('input', { type: 'file', accept: 'image/*', multiple: true, disabled: locked, onchange: async e => {
+      const fs = [...e.target.files]; e.target.value = ''; let hata = '';
+      for (const f of fs) {
+        if (!/^image\//.test(f.type)) { hata = f.name + ' bir resim dosyası değil'; continue; }
+        if (L().length >= GORSEL_MAX) { hata = `En fazla ${GORSEL_MAX} resim eklenebilir`; break; }
+        try { const g = await resimOku(f); if (boyut() + g.d.length > GORSEL_TOPLAM) { hata = 'Toplam boyut sınırı aşıldı; daha az ya da daha küçük resim yükleyin'; break; } L().push(g); }
+        catch (x) { hata = x.message; }
+      }
+      ciz(); if (hata) bilgi.textContent = '⚠️ ' + hata;
+    } }), galeri, bilgi);
+  ciz(); return sec;
+}
+const GORSEL_ALAN = { x: 1080000, y: 1980000, w: 10080000, h: 4320000 };   // şablondaki içerik alanı (EMU)
+const xesc = t => String(t ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
+function gorselSlaytXml(g) {
+  const A = GORSEL_ALAN, k = Math.min(A.w / g.w, A.h / g.h), cx = Math.round(g.w * k), cy = Math.round(g.h * k);
+  const x = A.x + Math.round((A.w - cx) / 2), y = A.y + Math.round((A.h - cy) / 2);
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>'
+    + '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+    + '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Başlık"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" sz="quarter" idx="10"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="tr-TR" dirty="0"/><a:t>' + xesc(GORSEL_BIRIM) + '</a:t></a:r></a:p></p:txBody></p:sp>'
+    + '<p:pic><p:nvPicPr><p:cNvPr id="3" name="Görsel" descr="' + xesc(g.ad) + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+    + '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+    + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
+async function gorselSlaytlari(zip, gor, sonSlayt) {      // resimleri sonSlayt'tan hemen sonra yeni slaytlar olarak ekler
+  const oku = async p => await zip.file(p).async('string'), yaz = (p, v) => zip.file(p, v, { createFolders: false });
+  let pres = await oku('ppt/presentation.xml'), prel = await oku('ppt/_rels/presentation.xml.rels'), ct = await oku('[Content_Types].xml');
+  const lay = (await oku(`ppt/slides/_rels/slide${sonSlayt}.xml.rels`)).match(/Target="(\.\.\/slideLayouts\/[^"]+)"/)[1];
+  let no = Math.max(0, ...Object.keys(zip.files).map(f => +((f.match(/^ppt\/slides\/slide(\d+)\.xml$/) || [])[1] || 0)));
+  let rid = Math.max(0, ...[...prel.matchAll(/Id="rId(\d+)"/g)].map(m => +m[1])), sid = Math.max(255, ...[...pres.matchAll(/<p:sldId\b[^>]*\bid="(\d+)"/g)].map(m => +m[1]));
+  const sonRel = [...prel.matchAll(/<Relationship\b[^>]*\/>/g)].map(m => m[0]).find(r => r.includes('Target="slides/slide' + sonSlayt + '.xml"'));
+  if (!sonRel) throw new Error('Sunuda ' + sonSlayt + '. slayt bulunamadı');
+  const sonId = sonRel.match(/Id="(rId\d+)"/)[1], sonSld = pres.match(new RegExp('<p:sldId\\b[^>]*r:id="' + sonId + '"[^>]*/>'));
+  if (!sonSld) throw new Error('Slayt listesinde ' + sonSlayt + '. slayt bulunamadı');
+  let ekSld = '', ekRel = '', ekCt = '';
+  gor.forEach((g, i) => {
+    const n = ++no, r = 'rId' + (++rid), med = `ppt/media/bulten_gorsel_${i + 1}.jpeg`;
+    zip.file(med, g.d.slice(g.d.indexOf(',') + 1), { base64: true, createFolders: false });
+    yaz(`ppt/slides/slide${n}.xml`, gorselSlaytXml(g));
+    yaz(`ppt/slides/_rels/slide${n}.xml.rels`, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="' + lay + '"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/bulten_gorsel_' + (i + 1) + '.jpeg"/></Relationships>');
+    ekCt += `<Override PartName="/ppt/slides/slide${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`;
+    ekRel += `<Relationship Id="${r}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${n}.xml"/>`;
+    ekSld += `<p:sldId id="${++sid}" r:id="${r}"/>`;
+  });
+  if (!/Extension="jpeg"/i.test(ct)) ekCt = '<Default Extension="jpeg" ContentType="image/jpeg"/>' + ekCt;
+  yaz('ppt/presentation.xml', pres.replace(sonSld[0], sonSld[0] + ekSld));
+  yaz('ppt/_rels/presentation.xml.rels', prel.replace('</Relationships>', ekRel + '</Relationships>'));
+  yaz('[Content_Types].xml', ct.replace('</Types>', ekCt + '</Types>'));
+}
 
 /* ---------- PPTX üretimi (şablonu bozmadan hücre/metin doldurur) ---------- */
 function setCell(tc, v) {
@@ -150,6 +239,8 @@ async function exportPptx() {
     const d = rows[u]?.data || blankFor(u, prevRows[u]?.data), pd = prevRows[u]?.data;
     for (const si of sl) { const f = `ppt/slides/slide${si}.xml`; zip.file(f, fillSlide(await zip.file(f).async('string'), si, d, pd), { createFolders: false }); }
   }
+  const gor = rows[GORSEL_BIRIM]?.data?._gorseller || [];      // Ayniyat'ın görselleri: her biri yeni slayt (resim yoksa slayt eklenmez)
+  if (gor.length) await gorselSlaytlari(zip, gor, SCH.units[GORSEL_BIRIM].slice(-1)[0]);
   if ($('#range').value) { const f = 'ppt/slides/slide1.xml'; zip.file(f, (await zip.file(f).async('string')).replace(/\d{1,2}-\d{1,2}\.\d{2}\.\d{4}/, $('#range').value), { createFolders: false }); }
   if (pend.length && !confirm('Onaylanmamış birimler var: ' + pend.join(', ') + '\nYine de oluşturulsun mu?')) return;
   const a = el('a', { href: URL.createObjectURL(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' })), download: `Haftalık_Bülten_${week}.pptx` }); a.click();
@@ -176,7 +267,7 @@ async function rollWeek() {
   } catch (e) { $('#err').textContent = 'Hafta geçişi tamamlanamadı: ' + String(e.message).slice(0, 300); return; }
   await load(); toast('Yeni hafta: ' + nxt);
 }
-window.__t = { fillSlide, setSCH: s => SCH = s };   // test için
+window.__t = { fillSlide, gorselSlaytlari, gorselSlaytXml, setSCH: s => SCH = s };   // test için
 
 /* ---------- başlat ---------- */
 async function init() {
