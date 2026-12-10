@@ -153,8 +153,8 @@ function gorselKarti(locked) {
     bilgi.textContent = L().length ? `${L().length} resim · yaklaşık ${(boyut() * 0.75 / 1048576).toFixed(1)} MB · Değişiklikler "Bu haftayı kaydet" ile kaydedilir.` : 'Henüz resim eklenmedi: sunuya yeni slayt eklenmez.';
   };
   const sec = el('section', { className: 'card' },
-    el('h3', {}, `🖼️ Görsel slaytları (${ilk}. slayttan itibaren eklenir)`),
-    el('p', { className: 'note', style: 'margin:0 0 8px;font-size:12px;color:#475569', textContent: `Yüklediğiniz her resim, sunuda ${ilk - 1}. slayttan sonra ayrı bir slayt olur (en fazla ${GORSEL_MAX} resim). Hiç resim eklemezseniz yeni slayt oluşmaz.` }),
+    el('h3', {}, '🖼️ Görsel slaytları'),
+    el('p', { className: 'note', style: 'margin:0 0 8px;font-size:12px;color:#475569', textContent: `Yüklediğiniz her resim, ayrı bir slayt olur (en fazla ${GORSEL_MAX} resim). Hiç resim eklemezseniz yeni slayt oluşmaz.` }),
     el('input', { type: 'file', accept: 'image/*', multiple: true, disabled: locked, onchange: async e => {
       const fs = [...e.target.files]; e.target.value = ''; let hata = '';
       for (const f of fs) {
@@ -255,12 +255,15 @@ async function rollWeek() {
   if (!/^\d{4}-\d{2}$/.test(week)) { toast('Hafta 2026-38 biçiminde olmalı'); return; }
   const names = Object.keys(SCH.units), nxt = nextOf(week);
   const draft = names.filter(u => rows[u] && rows[u].status !== 'approved'), empty = names.filter(u => !rows[u]);
+  const gn = (rows[GORSEL_BIRIM]?.data?._gorseller || []).length;   // Ayniyat görselleri hafta kapanırken silinir
   const msg = `${week}. hafta onaylanıp kapatılacak, yeni hafta ${nxt} olacak.\n\n• Bu haftanın verileri "Geçen Hafta" olarak kalır, "Bu Hafta" tabloları boşalır.\n• ${prevWeek} ve öncesindeki tüm kayıtlar SİLİNİR.\n`
     + (draft.length ? `\nOnaysız birimler de kilitlenecek: ${draft.join(', ')}\n` : '') + (empty.length ? `\nBu hafta hiç kayıt girmeyen birimler: ${empty.join(', ')}\n` : '')
+    + (gn ? `\n${GORSEL_BIRIM} görselleri (${gn} resim) de silinir; bir sonraki sunuda görsel slayt olmaz.\n` : '')
     + '\nSunuyu oluşturduysanız devam edin. Emin misiniz?';
   if (!confirm(msg)) return;
   try {
     for (const u of draft) await putRow(u, rows[u].data, 'approved');
+    if (gn) await putRow(GORSEL_BIRIM, { ...rows[GORSEL_BIRIM].data, _gorseller: [] }, 'approved');   // resimleri veritabanından da kaldır
     await purge([week, nxt]);
     $('#week').value = nxt; $('#range').value = '';
     await putRow('_meta', { week: nxt, range: '' }, 'draft', '_config');
