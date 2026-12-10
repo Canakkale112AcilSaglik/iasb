@@ -426,6 +426,17 @@
     </div>
     <div id="nlStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
 
+    <div class="upl-row">
+      <div id="nlIzDrop" class="kal-drop">
+        <strong>İzin / Muafiyet Raporu Excel dosyasını buraya bırak ya da tıkla <span class="note">(isteğe bağlı)</span></strong>
+        <span>.xls / .xlsx dosyası – T.C No, Ad Soyad, İzin Tipi, Başlangıç/Bitiş Tarihi başlıklarına göre okunur. Yüklenince boşluk uyarılarında izinli günler sayılmaz, Eksik Mesai hedefinden düşülür.</span>
+        <span><b>Sadece ASOS/Raporlar/Personel/İzin-Muafiyet Raporu ile çalışır.</b></span>
+        <input id="nlIzFile" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+      </div>
+      <div id="nlIzWarn" class="kal-warn"></div>
+    </div>
+    <div id="nlIzStatus" class="note" style="margin:6px 2px;font-size:12.5px"></div>
+
     <div id="nlWork" style="display:none">
       <section class="panel-box">
         <div class="d-head">
@@ -1023,6 +1034,7 @@ let persActiveTab = "nobet";
 let nlRecords = [];        // Tüm okunan satırlar (hariç ekipler isHaric=true ile işaretlenir)
 let nlDayChecks = [];      // Ekip × Nöbet Günü kontrol sonuçları
 let nlBosGunler = [];      // Ekip × Gün: o gün hiç nöbetçisi olmayan (boş) günler
+let nlIzin = null;         // İzin / Muafiyet Raporu (isteğe bağlı): { byTc, byAd, ozet }
 let nlGapAll = [];         // >6 gün (7+ gün) boşluk uyarıları (kişi adı bazlı, tüm ekipler genelinde)
 let nlMesaiKoordList = []; // Ayrı listelenecek Mesai ve Koordinasyon kayıtları
 let nlHaricList = [];      // Ekip-gün kontrolünden hariç tutulan ekipler
@@ -1427,7 +1439,7 @@ function nlAnalizEt() {
     const key = r.persKey; // Normalize Ad Soyad
     let p = persMap.get(key);
     if (!p) {
-      p = { key, adSoyad: r.adSoyad, unvan: r.unvan, hasNormalUnit: false, tumEkipler: new Set(), dayMap: new Map() };
+      p = { key, tckn: r.tckn, adSoyad: r.adSoyad, unvan: r.unvan, hasNormalUnit: false, tumEkipler: new Set(), dayMap: new Map() };
       persMap.set(key, p);
     }
     if (!r.isHaric) p.hasNormalUnit = true;
@@ -1452,11 +1464,14 @@ function nlAnalizEt() {
     }));
     if (!days.length) continue;
     const tumEkipTxt = [...p.tumEkipler].sort((a, b) => a.localeCompare(b, "tr", { numeric: true })).join(", ");
+    const izEnt = nlIzinBul(p.tckn, p.key); // İzin raporu yüklüyse izinli/muaf günler boşluktan düşülür
 
     // İki ardışık nöbet arası boşluk (farklı ekiplerde tutulan nöbetler dâhil)
     for (let i = 1; i < days.length; i++) {
       const prev = days[i - 1], cur = days[i];
-      const gap = Math.round((cur.dayMs - prev.dayMs) / 86400000) - 1;
+      const gapHam = Math.round((cur.dayMs - prev.dayMs) / 86400000) - 1;
+      const izinGun = nlIzinGunSay(izEnt, prev.dayMs + 86400000, cur.dayMs - 86400000);
+      const gap = gapHam - izinGun;
       if (gap > NL_MAX_BOSLUK_GUN) {
         const ekKod = prev.ekipKod === cur.ekipKod ? prev.ekipKod : (prev.ekipKod + " → " + cur.ekipKod);
         const ekAd = prev.ekipAd === cur.ekipAd ? prev.ekipAd : (prev.ekipAd + " → " + cur.ekipAd);
@@ -1476,7 +1491,7 @@ function nlAnalizEt() {
           sonrakiTarih: nlFmtGun(cur.dayMs) + " (" + cur.ekipKod + ")",
           boslukAralik: nlFmtGun(prev.dayMs + 86400000) + " – " + nlFmtGun(cur.dayMs - 86400000),
           boslukGun: gap,
-          aciklama: nlFmtGun(prev.dayMs) + " (" + prev.ekipKod + ") ile " + nlFmtGun(cur.dayMs) + " (" + cur.ekipKod + ") arası " + gap + " gün boşluk (maks. 6 gün)"
+          aciklama: nlFmtGun(prev.dayMs) + " (" + prev.ekipKod + ") ile " + nlFmtGun(cur.dayMs) + " (" + cur.ekipKod + ") arası " + gap + " gün boşluk (maks. 6 gün)" + (izinGun ? " · " + izinGun + " gün izin düşüldü (ham boşluk " + gapHam + " gün)" : "")
         });
       }
     }
@@ -1484,7 +1499,9 @@ function nlAnalizEt() {
     // Dönem başı ve dönem sonu boşlukları (isteğe bağlı kutucukla kapatılabilir)
     if (periodSpan >= NL_MAX_BOSLUK_GUN + 1) {
       const first = days[0];
-      const startGap = Math.round((first.dayMs - nlMinDayMs) / 86400000);
+      const startHam = Math.round((first.dayMs - nlMinDayMs) / 86400000);
+      const startIzin = nlIzinGunSay(izEnt, nlMinDayMs, first.dayMs - 86400000);
+      const startGap = startHam - startIzin;
       if (startGap > NL_MAX_BOSLUK_GUN) {
         nlGapAll.push({
           persKey: p.key,
@@ -1502,11 +1519,13 @@ function nlAnalizEt() {
           sonrakiTarih: nlFmtGun(first.dayMs) + " (" + first.ekipKod + ")",
           boslukAralik: nlFmtGun(nlMinDayMs) + " – " + nlFmtGun(first.dayMs - 86400000),
           boslukGun: startGap,
-          aciklama: "Dönem başından ilk nöbete (" + nlFmtGun(first.dayMs) + " · " + first.ekipKod + ") kadar " + startGap + " gün boşluk"
+          aciklama: "Dönem başından ilk nöbete (" + nlFmtGun(first.dayMs) + " · " + first.ekipKod + ") kadar " + startGap + " gün boşluk" + (startIzin ? " · " + startIzin + " gün izin düşüldü" : "")
         });
       }
       const last = days[days.length - 1];
-      const endGap = Math.round((nlMaxDayMs - last.dayMs) / 86400000);
+      const endHam = Math.round((nlMaxDayMs - last.dayMs) / 86400000);
+      const endIzin = nlIzinGunSay(izEnt, last.dayMs + 86400000, nlMaxDayMs);
+      const endGap = endHam - endIzin;
       if (endGap > NL_MAX_BOSLUK_GUN) {
         nlGapAll.push({
           persKey: p.key,
@@ -1524,7 +1543,7 @@ function nlAnalizEt() {
           sonrakiTarih: "Dönem Sonu (" + nlFmtGun(nlMaxDayMs) + ")",
           boslukAralik: nlFmtGun(last.dayMs + 86400000) + " – " + nlFmtGun(nlMaxDayMs),
           boslukGun: endGap,
-          aciklama: "Son nöbetten (" + nlFmtGun(last.dayMs) + " · " + last.ekipKod + ") dönem sonuna kadar " + endGap + " gün boşluk"
+          aciklama: "Son nöbetten (" + nlFmtGun(last.dayMs) + " · " + last.ekipKod + ") dönem sonuna kadar " + endGap + " gün boşluk" + (endIzin ? " · " + endIzin + " gün izin düşüldü" : "")
         });
       }
     }
@@ -1666,6 +1685,7 @@ async function handleNlFile(file) {
       (nlHaricList.length ? " · <b>Ekip-gün dışı tutulan (" + nlHaricList.length + "):</b> " + nlHaricList.map(esc).join(", ") : "");
     setNlStatus(nlEkipler.length + " ekip / " + nlGunler.length + " gün / " + nlRecords.length.toLocaleString("tr-TR") + " nöbet satırı okundu (" + file.name + ").");
 
+    nlIzinOzetYaz();
     nlView = "uyari";
     renderNl();
   } catch (e) {
@@ -1695,8 +1715,149 @@ function buildNlBosAoa(list) {
     .concat(list.map(b => [b.ekipKodu, b.ekipAdi, b.tarihStr, topl.get(b.ekipKodu) || 0, nlBosNot(b)]));
 }
 
-/* ===== Eksik Mesai: toplam çalışma saati (nöbet süreleri + mesai) girilen saatin altında kalan personel =====
-   "Mesai" yazan her kayıt süresine bakılmadan 8 saat; diğer kayıtlar Nöbet Süresi (24 Saat, 12 Saat…) kadar sayılır. */
+/* ===== İzin / Muafiyet Raporu (isteğe bağlı) =====
+   Yüklenince: boşluk uyarılarında izinli/muaf günler sayılmaz; Eksik Mesai hedefinden izinli hafta içi günler (×8 saat) düşülür.
+   Bitiş tarihi "dönüş günü" olduğu için dahil edilmez; aynı gün başlayıp biten kayıt 1 gün sayılır.
+   Süt izni ve yarım gün çalışma izni (günlük kısmi izinler) dikkate alınmaz. Nöbet muafiyeti boşlukta sayılır, saat hedefini düşürmez. */
+const NL_IZ_FIELDS = {
+  tc: ["T.C No", "TC No", "T.C. No", "TCKN", "T.C. Kimlik No", "TC Kimlik No"],
+  ad: ["Ad Soyad", "Adı Soyadı", "Ad Soyadı"],
+  tur: ["İzin Türü"],
+  tip: ["İzin Tipi"],
+  bas: ["Başlangıç Tarihi", "Baslangic Tarihi"],
+  bit: ["Bitiş Tarihi", "Bitis Tarihi"],
+  silinmis: ["Silinmiş Mi", "Silinmis Mi"]
+};
+function nlIzinSinif(tur, tip) {
+  const k = nlHkey(tip) + "|" + nlHkey(tur);
+  if (k.includes("SUTIZNI") || k.includes("YARIMGUN")) return "kismi";
+  if (k.includes("MUAFIYET")) return "muaf";
+  return "izin";
+}
+function nlIzinGunleri(basMs, bitMs) {
+  const D = 86400000, d0 = Math.floor(basMs / D) * D;
+  let d1 = bitMs === null ? d0 + D : Math.floor(bitMs / D) * D;
+  if (d1 <= d0) d1 = d0 + D;
+  const out = [];
+  for (let t = d0; t < d1 && out.length < 1500; t += D) out.push(t);
+  return out;
+}
+function nlIzinOku(rows) {
+  let best = { r: -1, hits: -1, pos: {} };
+  for (let R = 0; R < Math.min(rows.length, 10); R++) {
+    const row = rows[R] || [], pos = {};
+    for (let c = 0; c < row.length; c++) { const t = nlHkey(cellText(row[c])); if (t && !(t in pos)) pos[t] = c; }
+    const hits = Object.values(NL_IZ_FIELDS).filter(al => al.some(a => nlHkey(a) in pos)).length;
+    if (hits > best.hits) best = { r: R, hits, pos };
+  }
+  const idx = {};
+  for (const [f, al] of Object.entries(NL_IZ_FIELDS)) {
+    const k = al.map(nlHkey).find(x => x in best.pos);
+    idx[f] = k !== undefined ? best.pos[k] : -1;
+  }
+  const eksik = [];
+  if (idx.tc < 0 && idx.ad < 0) eksik.push("T.C No / Ad Soyad");
+  if (idx.tip < 0 && idx.tur < 0) eksik.push("İzin Tipi");
+  if (idx.bas < 0) eksik.push("Başlangıç Tarihi");
+  if (idx.bit < 0) eksik.push("Bitiş Tarihi");
+  if (eksik.length) throw new Error("Gerekli başlıklar bulunamadı: " + eksik.join(", "));
+  const byTc = new Map(), byAd = new Map();
+  const ozet = { kayit: 0, silinmis: 0, kismi: 0, sayilan: 0, muaf: 0, kisi: new Set() };
+  for (let R = best.r + 1; R < rows.length; R++) {
+    const row = rows[R];
+    if (!row) continue;
+    const g = i => i >= 0 ? cellText(row[i]).replace(/\s+/g, " ").trim() : "";
+    const tc = g(idx.tc).replace(/\D/g, ""), ad = g(idx.ad);
+    if (!tc && !ad) continue;
+    ozet.kayit++;
+    if (nlHkey(g(idx.silinmis)) === "EVET") { ozet.silinmis++; continue; }
+    const tur = g(idx.tur), tip = g(idx.tip);
+    const sinif = nlIzinSinif(tur, tip);
+    if (sinif === "kismi") { ozet.kismi++; continue; }
+    const b = nlParseDateCell(idx.bas >= 0 ? row[idx.bas] : ""), e = nlParseDateCell(idx.bit >= 0 ? row[idx.bit] : "");
+    if (b.ms === null) continue;
+    const gunler = nlIzinGunleri(b.ms, e.ms);
+    const key = ad ? normTr(ad).replace(/\s+/g, " ").trim() : "";
+    const ent = (tc && byTc.get(tc)) || (key && byAd.get(key)) || { gun: new Set(), hedefGun: new Set(), liste: [] };
+    gunler.forEach(t => {
+      ent.gun.add(t);
+      const wd = new Date(t).getUTCDay();
+      if (sinif === "izin" && wd !== 0 && wd !== 6) ent.hedefGun.add(t);
+    });
+    ent.liste.push({ tip: tip || tur, sinif, bas: gunler[0], bit: gunler[gunler.length - 1] });
+    if (tc) byTc.set(tc, ent);
+    if (key) byAd.set(key, ent);
+    ozet.sayilan++;
+    if (sinif === "muaf") ozet.muaf++;
+    ozet.kisi.add(tc || key);
+  }
+  return { byTc, byAd, ozet };
+}
+function nlIzinBul(tckn, persKey) {
+  if (!nlIzin) return null;
+  const tc = String(tckn || "").replace(/\D/g, "");
+  return (tc && nlIzin.byTc.get(tc)) || (persKey && nlIzin.byAd.get(persKey)) || null;
+}
+function nlIzinGunSay(ent, fromMs, toMs) {
+  if (!ent || fromMs > toMs) return 0;
+  let n = 0;
+  for (let t = fromMs; t <= toMs; t += 86400000) if (ent.gun.has(t)) n++;
+  return n;
+}
+function nlIzinOzetYaz() {
+  const el = $("#nlIzStatus");
+  if (!el) return;
+  if (!nlIzin) { el.innerHTML = ""; return; }
+  const o = nlIzin.ozet;
+  let eslesen = 0, toplam = 0;
+  if (nlRecords.length) {
+    const seen = new Set();
+    for (const r of nlRecords) {
+      if (!r.persKey || seen.has(r.persKey)) continue;
+      seen.add(r.persKey);
+      if (nlIzinBul(r.tckn, r.persKey)) eslesen++;
+    }
+    toplam = seen.size;
+  }
+  el.innerHTML = "<b>İzin raporu:</b> " + o.kayit + " kayıt · " + o.kisi.size + " kişi · " + o.sayilan + " kayıt hesaba alındı" +
+    (o.muaf ? " (" + o.muaf + " nöbet muafiyeti)" : "") +
+    (o.kismi ? " · " + o.kismi + " süt izni / yarım gün çalışma izni dikkate alınmadı" : "") +
+    (o.silinmis ? " · " + o.silinmis + " silinmiş kayıt atlandı" : "") +
+    (nlRecords.length ? " · <b>Nöbet listesiyle eşleşen kişi:</b> " + eslesen + " / " + toplam : " · Nöbet listesi henüz yüklenmedi");
+}
+async function handleNlIzFile(file) {
+  try {
+    if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
+    $("#nlIzWarn").style.display = "none";
+    setNlStatus("İzin raporu okunuyor…");
+    await new Promise(r => setTimeout(r, 25));
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const wbInfo = XLSX.read(buf, { type: "array", bookSheets: true });
+    const sheetName = wbInfo.SheetNames[0];
+    const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
+    const ws = wb.Sheets[sheetName];
+    const rows = Array.isArray(ws["!data"])
+      ? ws["!data"]
+      : (Array.isArray(ws) ? ws : XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }));
+    if (!Array.isArray(rows) || !rows.length) throw new Error("Sayfada veri bulunamadı.");
+    nlIzin = nlIzinOku(rows);
+    nlIzin.dosya = file.name;
+    $("#nlIzDrop").classList.add("compact");
+    nlIzinOzetYaz();
+    setNlStatus("İzin raporu okundu (" + file.name + ").");
+    if (nlRecords.length) { nlAnalizEt(); renderNl(); }
+  } catch (e) {
+    nlIzin = null;
+    nlIzinOzetYaz();
+    const w = $("#nlIzWarn");
+    w.style.display = "block"; w.className = "kal-warn"; w.textContent = "İzin raporu okunamadı: " + e.message;
+    setNlStatus("İzin raporu okunamadı: " + e.message, true);
+  }
+}
+
+/* ===== Eksik Mesai: toplam çalışma saati (nöbet süreleri + mesai) hedef saatin altında kalan personel =====
+   "Mesai" yazan her kayıt süresine bakılmadan 8 saat; diğer kayıtlar Nöbet Süresi (24 Saat, 12 Saat…) kadar sayılır.
+   İzin raporu yüklüyse, kişinin listedeki döneme denk gelen izinli hafta içi günleri hedeften (gün × 8 saat) düşülür. */
 const NL_MESAI_SAAT = 8;
 function nlMesaiEsik() {
   const el = $("#nlMesaiSaat");
@@ -1722,26 +1883,38 @@ function nlEksikListe(fEkip) {
     const key = r.persKey || r.adSoyad;
     if (!key) continue;
     let p = m.get(key);
-    if (!p) { p = { adSoyad: r.adSoyad, unvan: r.unvan, brans: r.brans, ekipler: new Set(), nobetSay: 0, nobetSaat: 0, mesaiSay: 0, mesaiSaat: 0, saatsiz: 0 }; m.set(key, p); }
+    if (!p) { p = { key, tckn: r.tckn, adSoyad: r.adSoyad, unvan: r.unvan, brans: r.brans, ekipler: new Set(), nobetSay: 0, nobetSaat: 0, mesaiSay: 0, mesaiSaat: 0, saatsiz: 0 }; m.set(key, p); }
     p.ekipler.add(r.ekipAdi || r.ekipKodu);
     const h = nlKayitSaat(r);
     if (h === null) { p.saatsiz++; continue; }
     if (r.isMesai) { p.mesaiSay++; p.mesaiSaat += h; } else { p.nobetSay++; p.nobetSaat += h; }
   }
   return [...m.values()]
-    .map(p => ({ ...p, nobetSaat: r2(p.nobetSaat), mesaiSaat: r2(p.mesaiSaat), saat: r2(p.nobetSaat + p.mesaiSaat) }))
-    .filter(p => p.saat < esik && (!sadeceMesai || p.mesaiSay > 0))
-    .map(p => ({ ...p, eksik: r2(esik - p.saat) }))
+    .map(p => {
+      const ent = nlIzinBul(p.tckn, p.key);
+      let izinGun = 0, izinTxt = "";
+      if (ent && nlMinDayMs !== null && nlMaxDayMs !== null) {
+        for (const t of ent.hedefGun) if (t >= nlMinDayMs && t <= nlMaxDayMs) izinGun++;
+        const lst = ent.liste.filter(x => x.sinif === "izin" && x.bit >= nlMinDayMs && x.bas <= nlMaxDayMs);
+        izinTxt = lst.slice(0, 3).map(x => x.tip + " " + nlFmtGun(x.bas).slice(0, 5) + "–" + nlFmtGun(x.bit).slice(0, 5)).join(", ") + (lst.length > 3 ? " +" + (lst.length - 3) : "");
+      }
+      const nobetSaat = r2(p.nobetSaat), mesaiSaat = r2(p.mesaiSaat);
+      return { ...p, nobetSaat, mesaiSaat, saat: r2(nobetSaat + mesaiSaat), izinGun, izinTxt, hedef: Math.max(0, r2(esik - NL_MESAI_SAAT * izinGun)) };
+    })
+    .filter(p => p.saat < p.hedef && (!sadeceMesai || p.mesaiSay > 0))
+    .map(p => ({ ...p, eksik: r2(p.hedef - p.saat) }))
     .sort((a, b) => b.eksik - a.eksik || String(a.adSoyad).localeCompare(String(b.adSoyad), "tr"));
 }
 function nlEkipTxt(p) {
   const a = [...p.ekipler];
   return a.slice(0, 3).join(", ") + (a.length > 3 ? " +" + (a.length - 3) : "");
 }
+function nlEksikNot(p) {
+  return [p.saatsiz ? p.saatsiz + " kayıtta süre okunamadı" : "", p.izinTxt ? "İzin: " + p.izinTxt : ""].filter(Boolean).join(" · ");
+}
 function buildNlEksikMesaiAoa(list, esik) {
-  return [["Personel Adı", "Unvan / Branş", "Ekip(ler)", "Nöbet Kaydı", "Nöbet Saati", "Mesai Kaydı", "Mesai Saati", "Toplam Saat", "Girilen Saat", "Eksik (saat)", "Not"]]
-    .concat(list.map(p => [p.adSoyad, [p.unvan, p.brans].filter(Boolean).join(" / "), nlEkipTxt(p), p.nobetSay, p.nobetSaat, p.mesaiSay, p.mesaiSaat, p.saat, esik, p.eksik,
-      p.saatsiz ? p.saatsiz + " kayıtta süre okunamadı" : ""]));
+  return [["Personel Adı", "Unvan / Branş", "Ekip(ler)", "Nöbet Kaydı", "Nöbet Saati", "Mesai Kaydı", "Mesai Saati", "Toplam Saat", "İzin (hafta içi gün)", "Girilen Saat", "Hedef Saat", "Eksik (saat)", "Not"]]
+    .concat(list.map(p => [p.adSoyad, [p.unvan, p.brans].filter(Boolean).join(" / "), nlEkipTxt(p), p.nobetSay, p.nobetSaat, p.mesaiSay, p.mesaiSaat, p.saat, p.izinGun, esik, p.hedef, p.eksik, nlEksikNot(p)]));
 }
 
 function buildNlDayAoa(list) {
@@ -1848,18 +2021,18 @@ function renderNl() {
     if (!esik) {
       $("#nlStat").textContent = "Eksik Mesai";
       nlLastAoa = buildNlEksikMesaiAoa([], 0);
-      $("#nlTablo").innerHTML = '<div class="empty">Yukarıdaki <b>“Mesai saati”</b> kutusuna saat girin (örn. 168). Toplam çalışma saati (nöbet süreleri + mesai) bu saatin altında kalan personel burada listelenir. “Mesai” yazan her kayıt 8 saat sayılır.</div>';
+      $("#nlTablo").innerHTML = '<div class="empty">Yukarıdaki <b>“Mesai saati”</b> kutusuna saat girin (örn. 168). Toplam çalışma saati (nöbet süreleri + mesai) bu saatin altında kalan personel burada listelenir. “Mesai” yazan her kayıt 8 saat sayılır. İzin raporu yüklediyseniz izinli hafta içi günler (gün × 8 saat) hedeften düşülür.</div>';
       return;
     }
     const list = nlEksikListe(fEkip).filter(p => !q || sade([p.adSoyad, p.unvan, p.brans, [...p.ekipler].join(" ")].join(" ")).includes(q));
-    $("#nlStat").textContent = list.length.toLocaleString("tr-TR") + " personelin toplam saati " + esik.toLocaleString("tr-TR") + " saatin altında (nöbet süreleri + mesai; her mesai kaydı " + NL_MESAI_SAAT + " saat)";
+    $("#nlStat").textContent = list.length.toLocaleString("tr-TR") + " personelin toplam saati hedefin altında (hedef " + esik.toLocaleString("tr-TR") + " saat; her mesai kaydı " + NL_MESAI_SAAT + " saat" + (nlIzin ? "; izinli hafta içi günler hedeften düşüldü" : "") + ")";
     nlLastAoa = buildNlEksikMesaiAoa(list, esik);
     if (!list.length) {
-      $("#nlTablo").innerHTML = '<div class="empty">Toplam saati ' + esik.toLocaleString("tr-TR") + ' saatin altında kalan personel yok ✓</div>';
+      $("#nlTablo").innerHTML = '<div class="empty">Toplam saati hedefin (' + esik.toLocaleString("tr-TR") + ' saat) altında kalan personel yok ✓</div>';
       return;
     }
     const sa = x => x.toLocaleString("tr-TR");
-    $("#nlTablo").innerHTML = '<table><thead><tr><th>#</th><th>Personel Adı</th><th>Unvan / Branş</th><th>Ekip(ler)</th><th style="text-align:center">Nöbet</th><th style="text-align:center">Mesai</th><th style="text-align:center">Toplam</th><th style="text-align:center">Eksik</th><th>Not</th></tr></thead><tbody>' +
+    $("#nlTablo").innerHTML = '<table><thead><tr><th>#</th><th>Personel Adı</th><th>Unvan / Branş</th><th>Ekip(ler)</th><th style="text-align:center">Nöbet</th><th style="text-align:center">Mesai</th><th style="text-align:center">Toplam</th><th style="text-align:center">İzin</th><th style="text-align:center">Hedef</th><th style="text-align:center">Eksik</th><th>Not</th></tr></thead><tbody>' +
       list.slice(0, LIM).map((p, i) => '<tr>' +
         '<td class="rn">' + (i + 1) + '</td>' +
         '<td><b>' + esc(p.adSoyad) + '</b></td>' +
@@ -1868,8 +2041,10 @@ function renderNl() {
         '<td style="text-align:center">' + sa(p.nobetSaat) + ' s <span class="note">(' + p.nobetSay + ' kayıt)</span></td>' +
         '<td style="text-align:center">' + sa(p.mesaiSaat) + ' s <span class="note">(' + p.mesaiSay + ' kayıt)</span></td>' +
         '<td style="text-align:center"><b>' + sa(p.saat) + ' s</b></td>' +
+        '<td style="text-align:center">' + (p.izinGun ? p.izinGun + ' gün <span class="note">(−' + sa(p.izinGun * NL_MESAI_SAAT) + ' s)</span>' : '—') + '</td>' +
+        '<td style="text-align:center">' + sa(p.hedef) + ' s</td>' +
         '<td style="text-align:center"><span class="nl-gap-hi">' + sa(p.eksik) + ' s</span></td>' +
-        '<td>' + (p.saatsiz ? esc(p.saatsiz + " kayıtta süre okunamadı") : "") + '</td>' +
+        '<td>' + esc(nlEksikNot(p)) + '</td>' +
       '</tr>').join("") +
       '</tbody></table>' +
       (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
@@ -2031,6 +2206,10 @@ function resetNlData(silent) {
   nlMinDayMs = null; nlMaxDayMs = null; nlFileName = ""; nlLastAoa = [];
   $("#nlDrop").classList.remove("compact");
   $("#nlFile").value = "";
+  nlIzin = null;
+  if ($("#nlIzDrop")) $("#nlIzDrop").classList.remove("compact");
+  if ($("#nlIzWarn")) { $("#nlIzWarn").style.display = "none"; $("#nlIzWarn").innerHTML = ""; }
+  nlIzinOzetYaz();
   $("#nlWarn").style.display = "none"; $("#nlWarn").innerHTML = "";
   $("#nlWork").style.display = "none";
   $("#nlQ").value = "";
@@ -2056,6 +2235,12 @@ nlFi.addEventListener("change", () => { if (nlFi.files[0]) handleNlFile(nlFi.fil
 ["dragenter", "dragover"].forEach(e => nlDrop.addEventListener(e, ev => { ev.preventDefault(); nlDrop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(e => nlDrop.addEventListener(e, ev => { ev.preventDefault(); nlDrop.classList.remove("over"); }));
 nlDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleNlFile(f); });
+const nlIzDrop = $("#nlIzDrop"), nlIzFi = $("#nlIzFile");
+nlIzDrop.addEventListener("click", () => nlIzFi.click());
+nlIzFi.addEventListener("change", () => { if (nlIzFi.files[0]) handleNlIzFile(nlIzFi.files[0]); nlIzFi.value = ""; });
+["dragenter", "dragover"].forEach(e => nlIzDrop.addEventListener(e, ev => { ev.preventDefault(); nlIzDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => nlIzDrop.addEventListener(e, ev => { ev.preventDefault(); nlIzDrop.classList.remove("over"); }));
+nlIzDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleNlIzFile(f); });
 
 $("#nlSubTabs").addEventListener("click", ev => {
   const b = ev.target.closest(".stab"); if (!b) return;
