@@ -47,7 +47,6 @@
   .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:14px 16px}
   .d-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 
-  /* Bilgi Notu Form Yapısı */
   .bn-section{background:#f8fafd;border:1px solid #dce5f4;border-radius:12px;padding:12px 14px;margin-top:10px}
   .bn-section-title{font-size:12.5px;font-weight:700;color:#14213b;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
   .bn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
@@ -57,13 +56,11 @@
   .bn-field input[readonly]{background:#eef3fb;font-weight:700;color:#12233f}
   .bn-field-wide{grid-column:1 / -1}
 
-  /* Durum Rozetleri ve Tutarlılık Uyarıları */
   .stat-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
   .stat-ok{background:var(--okbg);color:#14693a;border:1px solid #b9e3c9}
   .stat-warn{background:var(--warnbg);color:#9a3412;border:1px solid #f0c5ad}
   .stat-neu{background:#e8eef8;color:#1e3a8a;border:1px solid #c7d6f0}
 
-  /* Çıktı Kartları */
   .bn-notes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:14px}
   .bn-card{background:#f9fbff;border:1px solid #d5dfef;border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
   .bn-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e8f2;padding-bottom:8px}
@@ -112,13 +109,11 @@
       <button type="button" class="danger" onclick="resetActiveForm()">Alanları Temizle</button>
     </div>
 
-    <!-- İki Ana Olay Türü Seçeneği -->
     <div class="subtabs" role="tablist">
       <button type="button" class="stab active" id="tab-acile" onclick="switchOlayMode('acile')">🏥 Direk Acile Başvuru ile Başlayan Olaylar</button>
       <button type="button" class="stab" id="tab-ihbar" onclick="switchOlayMode('ihbar')">🚑 İhbar ile Başlayan Olaylar</button>
     </div>
 
-    <!-- MOD 1: DİREK ACİLE BAŞVURU İLE BAŞLAYAN OLAYLAR -->
     <div id="panel-acile">
       <div class="bn-section">
         <div class="bn-section-title">
@@ -153,7 +148,6 @@
         </div>
       </div>
 
-      <!-- Başvuru Sayıları (İyi - Orta - Kötü + Otomatik Toplam) -->
       <div class="bn-section">
         <div class="bn-section-title">
           <span>2. Başvuru Sayısı (Genel Duruma Göre Dağılım)</span>
@@ -179,7 +173,6 @@
         </div>
       </div>
 
-      <!-- Sonuç Dağılımı: Taburcu + Tedavi + Sevk = Toplam Başvuru -->
       <div class="bn-section">
         <div class="bn-section-title">
           <span>3. Sonuç Dağılımı (Taburcu + Tedavi Devam Eden + Sevk = Başvuru Sayısı)</span>
@@ -206,7 +199,6 @@
       </div>
     </div>
 
-    <!-- MOD 2: İHBAR İLE BAŞLAYAN OLAYLAR (Hazırlık Altyapısı) -->
     <div id="panel-ihbar" class="hide">
       <div class="bn-section">
         <div class="bn-section-title">
@@ -250,7 +242,6 @@
       </div>
     </div>
 
-    <!-- İKİ AYRI KOPYALANABİLİR ÇIKTI KUTUSU -->
     <div class="bn-notes-grid">
       <div class="bn-card">
         <div class="bn-card-head">
@@ -392,8 +383,7 @@ function renderAcileTexts() {
     "",
     "............",
     "İl Sağlık Müdürü"
-  ].join("
-");
+  ].join("\n");
 
   document.getElementById("out-mudurum").value = [
     "Sayın Müdürüm,",
@@ -403,8 +393,7 @@ function renderAcileTexts() {
     "",
     "............",
     "112 Komuta Kontrol Merkezi"
-  ].join("
-");
+  ].join("\n");
 }
 
 function renderIhbarTexts() {
@@ -433,8 +422,7 @@ function renderIhbarTexts() {
     "",
     "............",
     "İl Sağlık Müdürü"
-  ].join("
-");
+  ].join("\n");
 
   document.getElementById("out-mudurum").value = [
     "Sayın Müdürüm,",
@@ -444,8 +432,7 @@ function renderIhbarTexts() {
     "",
     "............",
     "112 Komuta Kontrol Merkezi"
-  ].join("
-");
+  ].join("\n");
 }
 
 function resetActiveForm() {
