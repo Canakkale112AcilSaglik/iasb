@@ -63,6 +63,19 @@
   .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
   .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
   input[type="search"],input[type="text"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+
+  /* Bilgi Notu Form & Kart Düzeni */
+  .bn-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+  .bn-field{display:flex;flex-direction:column;gap:4px}
+  .bn-field label{font-size:11.5px;font-weight:600;color:#33415a}
+  .bn-field input,.bn-field select,.bn-field textarea{width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+  .bn-field-wide{grid-column:1 / -1}
+  .bn-notes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;margin-top:14px}
+  .bn-card{background:#f9fbff;border:1px solid #d5dfef;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .bn-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e8f2;padding-bottom:8px}
+  .bn-card-title{font-size:13px;font-weight:700;color:#12233f}
+  .bn-text{width:100%;min-height:260px;padding:10px 12px;border:1px solid #cfd9ea;border-radius:9px;background:#fff;color:#1c2430;font:13px/1.55 "Segoe UI",system-ui,Arial,sans-serif;resize:vertical}
+
   .tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
   table{border-collapse:collapse;width:100%;font-size:12.5px}
   th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
@@ -113,8 +126,96 @@
 <script src="ortak.js?v=9"></script>
 <main>
   <section class="panel-box">
-    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📡 SAKOM</h3></div>
-    <div class="note" style="padding:18px 4px">🛠️ SAKOM bölümü hazırlanıyor.</div>
+    <div class="d-head">
+      <h3 class="sec" style="font-size:15px;margin:0">📡 SAKOM</h3>
+    </div>
+
+    <!-- Alt Sekmeler -->
+    <div class="subtabs" id="sakom-subtabs" role="tablist">
+      <button type="button" class="stab active" data-subtab="bilgi-notu" onclick="switchSakomSubtab('bilgi-notu')">📝 Bilgi Notu</button>
+    </div>
+
+    <!-- Alt Sekme İçeriği: Bilgi Notu -->
+    <div id="subtab-bilgi-notu">
+      <div class="d-head">
+        <span class="note">Kutulara bilgi girdikçe Sayın Müdürüm ve Sayın Valim bilgi notları otomatik güncellenir.</span>
+        <button type="button" class="danger" onclick="clearBilgiNotuForm()">Alanları Temizle</button>
+      </div>
+
+      <div class="bn-form-grid" id="bn-form">
+        <div class="bn-field">
+          <label for="bn-il">İl</label>
+          <input type="text" id="bn-il" value="Çanakkale" placeholder="Örn: Çanakkale">
+        </div>
+        <div class="bn-field">
+          <label for="bn-ilce">İlçe</label>
+          <input type="text" id="bn-ilce" placeholder="Örn: Merkez">
+        </div>
+        <div class="bn-field">
+          <label for="bn-mahalle">Mahalle</label>
+          <input type="text" id="bn-mahalle" placeholder="Örn: İsmetpaşa Mah.">
+        </div>
+        <div class="bn-field">
+          <label for="bn-koy">Köy</label>
+          <input type="text" id="bn-koy" placeholder="Varsa köy adı">
+        </div>
+        <div class="bn-field">
+          <label for="bn-konum">Konum adı</label>
+          <input type="text" id="bn-konum" placeholder="Örn: Öğrenci Yurdu / Okul / Tesis">
+        </div>
+        <div class="bn-field">
+          <label for="bn-tarih">Tarih</label>
+          <input type="text" id="bn-tarih" placeholder="Örn: 10.12.2026">
+        </div>
+        <div class="bn-field">
+          <label for="bn-saat">Saat</label>
+          <input type="text" id="bn-saat" placeholder="Örn: 13.00">
+        </div>
+        <div class="bn-field">
+          <label for="bn-olay-turu">Olay Türü</label>
+          <input type="text" id="bn-olay-turu" placeholder="Örn: Gıda Zehirlenmesi Şüphesi">
+        </div>
+        <div class="bn-field">
+          <label for="bn-olay-adi">Olay Adı</label>
+          <input type="text" id="bn-olay-adi" placeholder="Örn: Toplu Başvuru / Zehirlenme">
+        </div>
+        <div class="bn-field">
+          <label for="bn-nakil-hastane">Hastane Adı ve nakil sayısı</label>
+          <input type="text" id="bn-nakil-hastane" placeholder="Örn: Çanakkale Devlet Hastanesi (2 nakil)">
+        </div>
+        <div class="bn-field">
+          <label for="bn-basvuru-hastane">acile başvuru hastane adı ve sayı</label>
+          <input type="text" id="bn-basvuru-hastane" placeholder="Örn: Mehmet Akif Ersoy Devlet Hastanesi (10)">
+        </div>
+        <div class="bn-field">
+          <label for="bn-sayi">Sayı (Etkilenen / Başvuran)</label>
+          <input type="text" id="bn-sayi" placeholder="Örn: 10">
+        </div>
+        <div class="bn-field bn-field-wide">
+          <label for="bn-sikayet">Şikayeti</label>
+          <input type="text" id="bn-sikayet" value="karın ağrısı, bulantı ve kusma" placeholder="Örn: karın ağrısı, bulantı ve kusma">
+        </div>
+      </div>
+
+      <!-- Ayrı Ayrı Kopyalanabilir Bilgi Notu Kutuları -->
+      <div class="bn-notes-grid">
+        <div class="bn-card">
+          <div class="bn-card-head">
+            <span class="bn-card-title">1. Bilgi Notu · Sayın Müdürüm</span>
+            <button type="button" class="pri" onclick="copyNoteText('not-mudurum', 'Sayın Müdürüm bilgi notu kopyalandı.')">Kopyala</button>
+          </div>
+          <textarea id="not-mudurum" class="bn-text" aria-label="Sayın Müdürüm Bilgi Notu"></textarea>
+        </div>
+
+        <div class="bn-card">
+          <div class="bn-card-head">
+            <span class="bn-card-title">2. Bilgi Notu · Sayın Valim</span>
+            <button type="button" class="okbtn" onclick="copyNoteText('not-valim', 'Sayın Valim bilgi notu kopyalandı.')">Kopyala</button>
+          </div>
+          <textarea id="not-valim" class="bn-text" aria-label="Sayın Valim Bilgi Notu"></textarea>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
@@ -124,6 +225,121 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove("hide");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.add("hide"), 2200);
+}
+
+function switchSakomSubtab(tabKey) {
+  document.querySelectorAll("#sakom-subtabs .stab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.subtab === tabKey);
+  });
+  const bnPanel = document.getElementById("subtab-bilgi-notu");
+  if (bnPanel) bnPanel.classList.toggle("hide", tabKey !== "bilgi-notu");
+}
+
+function valOf(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : "";
+}
+
+function buildBilgiNotlari() {
+  const il = valOf("bn-il") || "İl";
+  const ilce = valOf("bn-ilce") || "ilçe adı";
+  const mahalle = valOf("bn-mahalle");
+  const koy = valOf("bn-koy");
+  const konum = valOf("bn-konum") || "konum";
+  const tarih = valOf("bn-tarih");
+  const saat = valOf("bn-saat");
+  const olayTuru = valOf("bn-olay-turu");
+  const olayAdi = valOf("bn-olay-adi");
+  const nakilHastane = valOf("bn-nakil-hastane");
+  const basvuruHastane = valOf("bn-basvuru-hastane") || "hastane";
+  const sayi = valOf("bn-sayi") || "sayı";
+  const sikayet = valOf("bn-sikayet") || "karın ağrısı, bulantı ve kusma";
+
+  const yerDetaylari = [
+    ilce ? `${ilce} ilçesi` : "",
+    mahalle ? `${mahalle}` : "",
+    koy ? `${koy} Köyü` : "",
+    konum ? `${konum}` : ""
+  ].filter(Boolean).join(" / ");
+
+  const zamanBilgisi = [tarih, saat ? `${saat} saatinde` : ""].filter(Boolean).join(" ");
+  const olayBilgisi = [olayTuru, olayAdi].filter(Boolean).join(" - ");
+
+  const mudurumSatirlari = [
+    "Sayın Müdürüm,",
+    "",
+    `${il} / ${yerDetaylari || "konum"} bölgesinde${zamanBilgisi ? " (" + zamanBilgisi + ")" : ""} ${olayBilgisi ? olayAdi + " (" + olayTuru + ")" : "olay"} kapsamında ${sayi} kişi ${sikayet} şikâyetiyle değerlendirmeye alınmıştır.`,
+    basvuruHastane ? `Acile başvuru: ${basvuruHastane}.` : "",
+    nakilHastane ? `Nakil durumu: ${nakilHastane}.` : "",
+    "",
+    "Bilgilerinize arz ederim.",
+    "",
+    "............",
+    "112 Komuta Kontrol Merkezi"
+  ].filter((line, index, arr) => {
+    if (line !== "") return true;
+    return arr[index - 1] !== "";
+  });
+
+  const valimMetni = [
+    "Sayın Valim,",
+    "",
+    `${ilce} ilçemizde bulunan ${konum} kalan ${sayi} erkek öğrenci; ${sikayet} şikâyetleriyle ${basvuruHastane} Acil Servisine ayaktan başvurmuştur.`,
+    "",
+    "Yapılan ilk değerlendirmeler sonucunda öğrencilerden 7’si taburcu edilmiş olup, diğer 3 öğrencinin acil serviste tedavileri devam etmektedir. Öğrencilerin tamamının genel durumlarının iyi olduğu değerlendirilmiştir.",
+    "",
+    "Konunun olası gıda zehirlenmesi olabileceği düşünülerek durum İlçe Tarım Müdürlüğüne de gerekli bilgilendirilme yapılmıştır. Olayla ilgili etkilenen kişi sayısının artması durumunda güncel bilgi notu tarafınıza arz edilecektir.",
+    "",
+    "Bilgilerinize arz ederim.",
+    "",
+    "............",
+    "İl Sağlık Müdürü"
+  ].join("\n");
+
+  const mudurumEl = document.getElementById("not-mudurum");
+  const valimEl = document.getElementById("not-valim");
+  if (mudurumEl) mudurumEl.value = mudurumSatirlari.join("\n");
+  if (valimEl) valimEl.value = valimMetni;
+}
+
+function clearBilgiNotuForm() {
+  document.querySelectorAll("#bn-form input").forEach(inp => {
+    if (inp.id === "bn-il") inp.value = "Çanakkale";
+    else if (inp.id === "bn-sikayet") inp.value = "karın ağrısı, bulantı ve kusma";
+    else inp.value = "";
+  });
+  buildBilgiNotlari();
+  showToast("Alanlar temizlendi.");
+}
+
+async function copyNoteText(textareaId, successMsg) {
+  const el = document.getElementById(textareaId);
+  if (!el) return;
+  const text = el.value;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch (_) {
+    el.select();
+    document.execCommand("copy");
+    showToast(successMsg);
+  }
+}
+
+document.querySelectorAll("#bn-form input").forEach(inp => {
+  inp.addEventListener("input", buildBilgiNotlari);
+  inp.addEventListener("change", buildBilgiNotlari);
+});
+buildBilgiNotlari();
+
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
   const db = window.supabase.createClient("https://adylgqlzumwnzgehqjwf.supabase.co", "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4");
@@ -138,3 +354,6 @@
 </script>
 </body>
 </html>
+```[cite: 2]
+
+İlk taslak hazır; sıradaki düzenlemelerinizde **Sayın Müdürüm** ve **Sayın Valim** metinlerindeki cümle kalıplarını, otomatik sayı/taburcu/tedavi hesaplamalarını veya yeni ekleyeceğiniz alt sekmeleri (örneğin *Ayaktan Başvuru*, *Olay Yerine Hareket*) doğrudan bu yapı üzerine kurabiliriz. Hangi satırdan veya sekmeden devam edelim?
