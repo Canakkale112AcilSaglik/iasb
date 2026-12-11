@@ -19,6 +19,7 @@
     arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
+    gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // GÖREV-TANIMLARI-GEÇİCİ
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
   // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
@@ -132,7 +133,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <div class="ort-menu"><div class="ort-ic">${(()=>{
     const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
     const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
-    const ust=['index','ajanda','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
+    const ust=['index','ajanda','bulten','gorev'/*GÖREV-TANIMLARI-GEÇİCİ*/].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
     return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
