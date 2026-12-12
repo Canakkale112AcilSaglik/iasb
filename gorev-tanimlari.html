@@ -367,6 +367,24 @@
   .gr .dur{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 9px}
   .gr .dur.okundu{background:#a16207;color:#fff}.gr .dur.yeni{background:#e2e8f0;color:#334155}
   .gr-ed{margin:6px 0}
+
+  .gt-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 2px 8px;font-size:12.5px}
+  .gt-bar select{padding:4px 8px}
+  .gt-belge del.gd,.gt-bar del.gd{color:#b42318;text-decoration:line-through;background:#fff1f0}
+  .gt-belge ins.gi,.gt-bar ins.gi{color:#1d4ed8;text-decoration:underline;background:#eef4ff}
+  .gt-belge del.gd.ok,.gt-bar del.gd.ok{color:#6b7280;background:#f3f4f6}
+  .gt-belge ins.gi.ok,.gt-bar ins.gi.ok{color:#15803d;background:#ecfdf3}
+  .gt-belge p.gt-ekle{color:#1d4ed8;border-left:3px solid #1d4ed8;padding-left:8px;background:#f5f9ff}
+  .gt-belge p.gt-ekle.ok{color:#15803d;border-left-color:#15803d;background:#f3fbf6}
+  .gt-belge p.gt-deg{border-left:3px solid #f59e0b;padding-left:6px}
+  .gt-rc{display:inline-flex;gap:4px;align-items:center;margin-left:6px;font:11px/1.4 sans-serif;color:#64748b;white-space:nowrap;vertical-align:baseline}
+  .gt-rc button,.gt-ar button{padding:0 5px;font-size:11px;line-height:1.7}
+  .gt-ar{opacity:0;margin-left:6px;white-space:nowrap}
+  @media (hover:none){.gt-ar{opacity:.6}}
+  .gt-duzen p[data-pid]:hover{background:#fffbeb}.gt-duzen p[data-pid]:hover>.gt-ar{opacity:1}
+  .gt-ta{display:block;width:100%;font:14px/1.5 'Times New Roman',serif;border:2px solid #1d4ed8;border-radius:6px;padding:6px 8px;background:#fff}
+  .gt-ed-b{display:flex;gap:6px;margin:4px 0}
+  .gt-gizli{display:none}
 </style>
 <link rel="stylesheet" href="gorev/gorev.css">
 </head>
@@ -378,6 +396,12 @@
 <main>
   <div class="main-tabs" id="gtTabs"></div>
   <div class="note" style="margin:2px 2px 6px">Birim inceleme nüshası • v1.9.3 • Resmî onay öncesi taslak</div>
+  <div class="gt-bar" id="gtBar">
+    <label>Görünüm <select id="gtGor"><option value="isaret">İşaretlemeli</option><option value="temiz">Temiz (son hal)</option><option value="orijinal">Orijinal</option></select></label>
+    <button type="button" id="gtDuzen" class="hide">✏️ Düzenleme modu</button>
+    <span class="note" id="gtSay"></span>
+    <span class="note" style="margin-left:auto">Silinen: <del class="gd">metin</del> · Eklenen: <ins class="gi">metin</ins> · Kabul edilen: <del class="gd ok">metin</del> <ins class="gi ok">metin</ins></span>
+  </div>
   <div id="gtIcerik" class="gt-wrap"></div>
   <section class="panel-box" id="gtGorus">
     <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">💬 Görüş ve Öneriler <span class="chip" id="grN"></span></h3></div>
@@ -437,6 +461,7 @@ async function ac(id){
     if(aktif!==id)return;
     k.innerHTML=await r.text();
   }catch(e){k.innerHTML='<div class="note" style="padding:14px;color:#b42318">İçerik yüklenemedi.</div>'}
+  await izlemeBaslat(id);
   gorusYukle();
 }
 /* ---- Görüş ve öneriler ---- */
@@ -496,6 +521,117 @@ $("#grListe").addEventListener("click",async ev=>{
     });
   }
 });
+
+/* ---- Değişiklik izleme (Word'deki "değişiklikleri izle" gibi) ---- */
+let DEG=[],duzen=false,gorunum="isaret",degYok=false;
+const ORJ=new Map();
+const metinAl=p=>{let s="";(function w(n){n.childNodes.forEach(c=>{if(c.nodeType===3)s+=c.nodeValue;else if(c.nodeName==="BR")s+="\n";else if(c.nodeType===1&&!/gt-(ar|rc)/.test(c.className))w(c)})})(p);return s};
+const duzenleyebilir=()=>{const t=tab();return !!t&&(yon||(!!t.birim&&gorunur().some(x=>x.id===t.id)))};
+const sar=(o,h)=>o&&o.sp?`<span${o.sp}>${h}</span>`:h;
+const son=pid=>{let r=null;for(const x of DEG)if(x.p_id===pid&&x.tur!=="ekle"&&x.durum!=="red")r=x;return r};
+function parca(a,b,ok){
+  const T=s=>s.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu)||[];
+  const A=T(a),B=T(b),n=A.length,m=B.length,L=[];
+  for(let i=0;i<=n;i++)L.push(new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ops=[];let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){ops.push(["e",A[i]]);i++;j++}else if(L[i+1][j]>=L[i][j+1])ops.push(["d",A[i++]]);else ops.push(["i",B[j++]])}
+  while(i<n)ops.push(["d",A[i++]]);while(j<m)ops.push(["i",B[j++]]);
+  let h="",cur=null,buf="";
+  const f=()=>{if(!buf)return;h+=cur==="e"?esc(buf):cur==="d"?`<del class="gd${ok?" ok":""}">${esc(buf)}</del>`:`<ins class="gi${ok?" ok":""}">${esc(buf)}</ins>`;buf=""};
+  for(const[t,x]of ops){if(t!==cur){f();cur=t}buf+=x}
+  f();return h;
+}
+function rc(r){
+  let b="";
+  if(r.durum==="bekliyor"&&yon)b+=`<button type="button" data-a="kabul" data-r="${r.id}" title="Kabul et">✔</button><button type="button" data-a="red" data-r="${r.id}" title="Reddet">✖</button>`;
+  if(r.durum==="bekliyor"&&r.user_id===me.id)b+=`<button type="button" data-a="geri" data-r="${r.id}" title="Değişikliğimi geri al">↩️</button>`;
+  return `<span class="gt-rc" title="${esc((r.adsoyad||"")+" · "+tarih(r.created_at)+" · "+(r.durum==="kabul"?"kabul edildi":"bekliyor"))}"><small>${esc(r.adsoyad||"")}</small>${b}</span>`;
+}
+function barCiz(){
+  const bek=DEG.filter(x=>x.durum==="bekliyor").length,ok=DEG.filter(x=>x.durum==="kabul").length;
+  $("#gtSay").textContent=(bek?bek+" bekleyen":"")+(bek&&ok?" · ":"")+(ok?ok+" kabul edilen":"")+((bek||ok)?" değişiklik":"");
+  const d=$("#gtDuzen");d.classList.toggle("hide",!duzenleyebilir());d.textContent=duzen?"✔ Düzenlemeyi bitir":"✏️ Düzenleme modu";d.classList.toggle("pri",duzen);
+  $("#gtGor").value=gorunum;
+}
+function isaretle(){
+  const k=$("#gtIcerik");
+  k.querySelectorAll(".gt-yeni").forEach(e=>e.remove());
+  const ek=duzen&&duzenleyebilir()&&gorunum==="isaret";
+  k.classList.toggle("gt-duzen",ek);
+  k.querySelectorAll("p[data-pid]").forEach(p=>{
+    const pid=p.dataset.pid,o=ORJ.get(pid);if(!o)return;
+    p.innerHTML=o.html;p.classList.remove("gt-sil","gt-deg","gt-gizli","gt-ed");
+    const r=gorunum==="orijinal"?null:son(pid);
+    if(r){
+      const ok=r.durum==="kabul";
+      if(r.tur==="sil"){
+        if(gorunum==="temiz")p.classList.add("gt-gizli");
+        else{p.innerHTML=sar(o,`<del class="gd${ok?" ok":""}">${esc(o.text)}</del>`);p.classList.add("gt-sil")}
+      }else p.innerHTML=sar(o,gorunum==="temiz"?esc(r.yeni_metin):parca(o.text,r.yeni_metin,ok));
+      if(gorunum==="isaret"){p.classList.add("gt-deg");p.insertAdjacentHTML("beforeend",rc(r))}
+    }
+    if(ek&&o.text.trim()&&!p.dataset.ne)p.insertAdjacentHTML("beforeend",'<span class="gt-ar"><button type="button" data-e="duzenle" title="Düzenle">✏️</button><button type="button" data-e="sil" title="Paragrafı sil">🗑️</button><button type="button" data-e="ekle" title="Altına paragraf ekle">➕</button></span>');
+    if(gorunum!=="orijinal"){
+      let ref=p;const sinif=p.className.split(" ").filter(c=>c&&!c.startsWith("gt-")).join(" ");
+      DEG.filter(x=>x.tur==="ekle"&&x.p_id===pid&&x.durum!=="red").forEach(x=>{
+        const n=document.createElement("p");
+        n.className=sinif+" gt-yeni"+(gorunum==="isaret"?" gt-ekle"+(x.durum==="kabul"?" ok":""):"");
+        n.innerHTML=sar(o,esc(x.yeni_metin));
+        if(gorunum==="isaret")n.insertAdjacentHTML("beforeend",rc(x));
+        ref.after(n);ref=n;
+      });
+    }
+  });
+  barCiz();
+}
+async function degYukle(){
+  const{data,error}=await db.from("gorev_degisiklik").select("*").eq("bolum",aktif).order("id",{ascending:true}).limit(3000);
+  degYok=!!error;DEG=error?[]:(data||[]);
+}
+async function izlemeBaslat(id){
+  if(aktif!==id)return;
+  ORJ.clear();duzen=false;
+  $("#gtIcerik").querySelectorAll("p[data-pid]").forEach(p=>{
+    const sp=[...p.children].find(c=>c.tagName==="SPAN"&&c.textContent.trim());
+    ORJ.set(p.dataset.pid,{html:p.innerHTML,text:metinAl(p),sp:sp?` class="${esc(sp.className)}" style="${esc(sp.getAttribute("style")||"")}"`:""});
+  });
+  await degYukle();if(aktif!==id)return;isaretle();
+}
+async function yaz(rec){
+  const r=await db.from("gorev_degisiklik").insert({bolum:aktif,birim:tab().birim||null,adsoyad:me.adsoyad,...rec}).select("id");
+  if(r.error||!r.data||!r.data.length){toast(degYok?"Değişiklik tablosu kurulu değil (gorev_degisiklik.sql).":"Kaydedilemedi. Yetkiniz olmayabilir.");return false}
+  await degYukle();isaretle();return true;
+}
+const benimkiler=(pid,turler)=>db.from("gorev_degisiklik").delete().eq("bolum",aktif).eq("p_id",pid).eq("user_id",me.id).eq("durum","bekliyor").in("tur",turler);
+function editor(host,metin,kaydet,ekle){
+  let p=host;
+  if(ekle){p=document.createElement("p");p.className="gt-yeni gt-ed";host.after(p)}else p.classList.add("gt-ed");
+  p.innerHTML=`<textarea class="gt-ta" rows="${Math.min(14,Math.max(2,metin.split("\n").length+Math.ceil(metin.length/95)))}">${esc(metin)}</textarea><span class="gt-ed-b"><button type="button" class="pri" data-x="k">💾 Kaydet</button><button type="button" data-x="i">Vazgeç</button></span>`;
+  const ta=p.querySelector("textarea");ta.focus();
+  p.querySelector("[data-x=k]").onclick=async()=>{const v=ta.value.replace(/\s+$/,"");if(!v.trim()){toast("Metin boş olamaz; silmek için 🗑️ kullanın.");return}await kaydet(v)};
+  p.querySelector("[data-x=i]").onclick=()=>isaretle();
+}
+$("#gtIcerik").addEventListener("click",async ev=>{
+  const b=ev.target.closest("button");if(!b)return;const p=b.closest("p");if(!p)return;
+  if(b.dataset.e){
+    const pid=p.dataset.pid,o=ORJ.get(pid),e=b.dataset.e;
+    if(e==="sil"){if(!confirm("Bu paragraf silinsin mi? (Silinen metin üstü çizili görünür.)"))return;await benimkiler(pid,["duzenle","sil"]);await yaz({p_id:pid,tur:"sil",eski_metin:o.text});return}
+    if(e==="duzenle"){const r=son(pid);editor(p,r&&r.tur==="duzenle"?r.yeni_metin:o.text,async v=>{
+      await benimkiler(pid,["duzenle","sil"]);
+      if(v===o.text){await degYukle();isaretle();toast("Orijinal metne dönüldü.")}else await yaz({p_id:pid,tur:"duzenle",eski_metin:o.text,yeni_metin:v})});return}
+    if(e==="ekle"){editor(p,"",async v=>{await yaz({p_id:pid,tur:"ekle",yeni_metin:v})},true);return}
+  }
+  if(b.dataset.a){
+    const id=Number(b.dataset.r),a=b.dataset.a;let r;
+    if(a==="geri")r=await db.from("gorev_degisiklik").delete().eq("id",id).select("id");
+    else r=await db.from("gorev_degisiklik").update({durum:a==="kabul"?"kabul":"red",karar_by:me.adsoyad,karar_at:new Date().toISOString()}).eq("id",id).select("id");
+    if(r.error||!r.data||!r.data.length){toast("İşlem yapılamadı. Yetkiniz olmayabilir.");return}
+    await degYukle();isaretle();
+  }
+});
+$("#gtGor").addEventListener("change",e=>{gorunum=e.target.value;if(gorunum!=="isaret")duzen=false;isaretle()});
+$("#gtDuzen").addEventListener("click",()=>{duzen=!duzen;if(duzen)gorunum="isaret";isaretle()});
 $("#gtTabs").addEventListener("click",ev=>{const b=ev.target.closest(".mtab");if(b)ac(b.dataset.t)});
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&h!==aktif)ac(h)});
 (async()=>{
