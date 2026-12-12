@@ -42,7 +42,6 @@
     sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
   };
   const ALT='Çanakkale İASB © 2026 • Agonya V2.6.11';
-  const AMB='<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 25V8a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v17"/><path d="M29 12h7l7 7v6"/><path d="M3 25h5M17 25h12M39 25h4"/><path d="M3 15h26"/><path d="M13 6V3h6v3"/><circle cx="12.5" cy="26" r="3.5"/><circle cx="34.5" cy="26" r="3.5"/></svg>';
   const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
   const $=id=>document.getElementById(id);
   const SB_URL='https://adylgqlzumwnzgehqjwf.supabase.co';
@@ -94,7 +93,8 @@ body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgb
 .ort-ust::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
 .ort-ic{position:relative;z-index:1}
 .ort-nabiz{display:block;position:absolute;left:30%;bottom:6px;width:34%;height:52px;fill:none;stroke:#fb7185;stroke-width:2;opacity:.35;pointer-events:none}
-.ort-amblem{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);margin:0 6px}
+.ort-amblem{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:transparent;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);margin:0 6px}
+.ort-amblem img{width:100%;height:100%;display:block;border-radius:50%}
 .ort-ust h1 small{display:block;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2;margin-top:3px}
 .ort-kul{background:rgba(255,255,255,.08);border-radius:16px;backdrop-filter:blur(6px)}
 .ort-menu{background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(30,47,79,.07)}
@@ -116,7 +116,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);ou
 dialog{border-radius:22px;border-top:6px solid #1e2f4f;box-shadow:0 30px 70px rgba(11,20,40,.45)}
 dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 }
-@media screen and (max-width:700px){.ort-amblem{width:44px;height:44px;margin:0 4px}.ort-ust h1 small{font-size:9px;letter-spacing:.08em}.ort-menu a{padding:8px 9px}.ort-nabiz{display:none}}`;
+@media screen and (max-width:700px){.ort-amblem{width:48px;height:48px;margin:0 4px}.ort-ust h1 small{font-size:9px;letter-spacing:.08em}.ort-menu a{padding:8px 9px}.ort-nabiz{display:none}}`;
   if(TEMA)document.head.appendChild(tema);
 
   // Ana sayfada pencereyi açan düğme, diğer sayfalarda ana sayfaya yönlendiren bağlantı.
@@ -125,7 +125,7 @@ dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
     :`<a class="ort-b ${sinif}" id="${id}" href="index.html?${q}=1&amp;don=${SAYFALAR[aktif][0]}">${ad}</a>`;
 
   yer.innerHTML=`<div class="ort-ust">${NABIZ}<div class="ort-ic">
-<h1><i class="ort-amblem">${AMB}</i><span>Çanakkale İASB / ${SAYFALAR[aktif][2]}<small>İl Ambulans Servisi Başhekimliği</small></span></h1>
+<h1><i class="ort-amblem"><img src="logo-baslik.png" alt="İl Ambulans Servisi Başhekimliği Çanakkale" width="64" height="64"></i><span>Çanakkale İASB / ${SAYFALAR[aktif][2]}<small>İl Ambulans Servisi Başhekimliği</small></span></h1>
 <div class="ort-kul"><span id="clk"></span><b id="who"></b>
 ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
 ${dugme('pwbtn','sifre','','🔑 Şifre')}
