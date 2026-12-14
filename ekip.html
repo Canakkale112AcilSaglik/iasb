@@ -152,6 +152,18 @@ input,select{border-radius:8px;background:#fff}
 .eksik-satir{padding:7px 0;border-bottom:1px solid #f1f4f8;font-size:13.5px;color:#1e293b;font-weight:600}
 .eksik-satir:last-child{border-bottom:0}
 @media(max-width:700px){.dash-top{grid-template-columns:1fr}}
+
+/* ===== Renkli dashboard kutuları ===== */
+.kpi.t-red{background:#fef2f2;border-color:#fecaca;border-left-color:#dc2626}.kpi.t-red b{color:#b91c1c}.kpi.t-red span{color:#991b1b}
+.kpi.t-amber{background:#fffbeb;border-color:#fde68a;border-left-color:#d97706}.kpi.t-amber b{color:#b45309}.kpi.t-amber span{color:#92400e}
+.kpi.t-blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#2563eb}.kpi.t-blue b{color:#1d4ed8}.kpi.t-blue span{color:#1e40af}
+.kpi.t-purple{background:#faf5ff;border-color:#e9d5ff;border-left-color:#7c3aed}.kpi.t-purple b{color:#6d28d9}.kpi.t-purple span{color:#5b21b6}
+.kpi.t-green{background:#f0fdf4;border-color:#bbf7d0;border-left-color:#16a34a}.kpi.t-green b{color:#15803d}.kpi.t-green span{color:#166534}
+.eksik-kutu{background:#fff7f7;border-color:#fecaca;border-left-color:#dc2626}
+.eksik-kutu.t-green-box{background:#f0fdf4;border-color:#bbf7d0;border-left-color:#16a34a}
+.eksik-baslik{color:#991b1b}
+.eksik-satir{border-bottom-color:#fde2e2;color:#7f1d1d}
+.kpi.ok,.kpi.bad{background:#fff}
 </style>
 </head>
 <body>
@@ -467,21 +479,18 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
     ? girilmeyenler.map(f => '<div class="eksik-satir">' + esc(f.form) + (f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : "") + '</div>').join("")
     : '<div class="empty ok">Tüm kontrol formları girilmiş</div>';
 
+  const tone = (ok, kotu) => ok ? "t-green" : kotu;
+
   $("#dashKpi").innerHTML =
     '<div class="dash-top">' +
-      `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
-      '<div class="eksik-kutu"><div class="eksik-baslik">Girilmeyen formlar</div>' + listeHtml + '</div>' +
+      `<div class="kpi ${tone(girilmeyenler.length === 0, "t-red")}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
+      '<div class="eksik-kutu ' + (girilmeyenler.length ? "" : "t-green-box") + '"><div class="eksik-baslik">Girilmeyen formlar</div>' + listeHtml + '</div>' +
     '</div>' +
     '<div class="kpi-row">' +
-      `<div class="kpi ${sorSayi === 0 ? "ok" : "bad"}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
-      `<div class="kpi ${nobetSayi === 0 ? "ok" : ""}"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
-      `<div class="kpi ${vakaSayi === 0 ? "ok" : "bad"}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>` +
+      `<div class="kpi ${tone(sorSayi === 0, "t-amber")}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
+      `<div class="kpi t-blue"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
+      `<div class="kpi ${tone(vakaSayi === 0, "t-purple")}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>` +
     '</div>';
-  $("#dashOzet").innerHTML = "";
-
-  $("#dashOzet").innerHTML = girilmeyenler.length
-    ? `<div class="missing-strip">${girilmeyenler.map(f => `<span class="missing-chip">${esc(f.form)}</span>`).join("")}</div>`
-    : '<div class="empty ok">Seçili tarih için girilmeyen kontrol formu bulunmuyor</div>';
 }
 
 function renderKontrol(kayit, girilmeyenler) {
