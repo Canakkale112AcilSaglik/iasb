@@ -352,6 +352,7 @@
     </div>
     <div id="status"></div>
 
+    <div id="kontrolWork" style="display:none">
     <div class="bar" id="bar" style="display:none">
       <span class="note" id="sumTxt"></span>
     </div>
@@ -448,6 +449,7 @@
         <span class="note" id="cfgMsg"></span>
       </div>
     </section>
+    </div>
   </div>
 
 <!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
@@ -1077,6 +1079,7 @@ async function handleFile(file) {
     }
     statRecords = records;
     statBasliklar = dinBasliklar;
+    $("#kontrolWork").style.display = "block";
     $("#drop").classList.add("compact");
     setStatus(records.length.toLocaleString("tr-TR") + " vaka satırı okundu (" + file.name + ").");
     if (activeTab === "kriterler") activeTab = "hatali";
@@ -1126,6 +1129,7 @@ function applyTabVisibility() {
   const isKrit = activeTab === "kriterler";
   const isRap = activeTab === "raporla";
   const hasData = records.length > 0;
+  $("#kontrolWork").style.display = hasData ? "block" : "none";
   $("#secKriterler").style.display = isKrit ? "block" : "none";
   $("#secRaporla").style.display = isRap ? "block" : "none";
   $("#listsArea").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
