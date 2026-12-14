@@ -2508,7 +2508,7 @@ function acEkipGonderModal(tur) {
   if (tur === "kontrol_form") {
     if (!kalRecords.length) { alert("Önce Kontrol Formları Excel dosyasını yükleyin."); return; }
     baslik.textContent = "🚑 Kontrol Form Giriş — Ekibe Gönder";
-    aciklama.textContent = "Her ekip kendi 12 temel form + küvöz formu durumunu (girilen / eksik formlar) ekip portalında görür. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.";
+    aciklama.textContent = "Yalnızca eksik kontrol formu olan ekipler gönderilir; ekip portalında eksik formları görürler. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.";
     const ilkTarih = kalRecords.map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
     tarihInp.value = ilkTarih;
     const mx = buildKalMatrix();
@@ -2577,6 +2577,7 @@ $("#egOnay").onclick = async () => {
           updated_at: new Date().toISOString()
         };
       });
+      payload = payload.filter(x => x.ozet.eksik_sayisi > 0);
     } else {
       const pivAll = buildSorPivotRows(sorRecords);
       const byEkip = new Map();
@@ -2609,7 +2610,18 @@ $("#egOnay").onclick = async () => {
       }));
     }
 
-    if (!payload.length) throw new Error("Gönderilecek ekip kaydı bulunamadı.");
+    // Ekip kodu ekip_profil'de yoksa FK hatası verir; sadece kayıtlı ekipler gönderilir
+    const { data: profilKodlar, error: pErr } = await db.from("ekip_profil").select("ekip_kodu");
+    if (pErr) throw pErr;
+    const kayitliKodlar = new Set((profilKodlar || []).map(x => String(x.ekip_kodu).trim()));
+    const atlanan = [];
+    payload = payload.filter(item => {
+      const k = String(item.ekip_kod).trim();
+      if (kayitliKodlar.has(k)) { item.ekip_kod = k; return true; }
+      atlanan.push(item.ekip_kod);
+      return false;
+    });
+    if (!payload.length) throw new Error("Gönderilecek ekip kaydı bulunamadı" + (atlanan.length ? " (ekip_profil'de olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
 
     // Her ekip için RPC: aynı gün tekrar gönderimde eski satırlar atomik olarak temizlenir
     let guncellenen = 0;
@@ -2631,7 +2643,7 @@ $("#egOnay").onclick = async () => {
     }
     const yeniEklenen = payload.length - guncellenen;
     msg.style.color = "var(--ok)";
-    msg.textContent = "✓ Başarıyla gönderildi (" + yeniEklenen + " yeni, " + guncellenen + " gün içi güncelleme).";
+    msg.textContent = "✓ Başarıyla gönderildi (" + yeniEklenen + " yeni, " + guncellenen + " gün içi güncelleme)." + (atlanan.length ? " Atlanan (ekip_profil'de yok): " + atlanan.join(", ") : "");
     setTimeout(() => { $("#ekipGonderModal").classList.remove("open"); }, 1400);
   } catch (e) {
     msg.style.color = "var(--warn)";
