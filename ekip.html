@@ -106,6 +106,43 @@ dialog{border:0;border-radius:20px;padding:22px;width:min(440px,94vw);box-shadow
 dialog::backdrop{background:rgba(15,23,42,.6)}
 dialog h3{margin:0 0 6px;font-size:17px;color:#12233f}
 footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
+
+/* ===== Sade ve profesyonel görünüm ===== */
+body{background:#f3f5f9;font-size:14px}
+header{box-shadow:none}
+main{padding:18px 18px 40px}
+.tabs{background:#fff;box-shadow:none;border:1px solid var(--line);padding:6px;margin-bottom:16px}
+.tab{font-weight:600;color:#475569;padding:8px 14px}
+.tab:hover{background:#f1f5fb}
+.tab.active{background:#1e3a8a;box-shadow:none}
+.tab:not(.active) .pill{background:#eef2f8;color:#334155}
+.panel{box-shadow:none;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.d-head{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #edf0f5}
+.d-head h2{font-size:15px;font-weight:700;color:#0f172a}
+.note{font-size:12px;color:#64748b}
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 16px}
+.kpi{background:#fff;border:1px solid var(--line);border-left:4px solid #cbd5e1;border-radius:10px;padding:14px 16px;box-shadow:none}
+.kpi span{font-size:11.5px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
+.kpi b{font-size:24px;color:#0f172a;margin-top:4px}
+.kpi.ok{background:#fff;border-color:var(--line);border-left-color:#16a34a}.kpi.ok b{color:#15803d}
+.kpi.bad{background:#fff;border-color:var(--line);border-left-color:#dc2626}.kpi.bad b{color:#b91c1c}
+.tw{border:1px solid var(--line);border-radius:10px;max-height:60vh}
+table{font-size:13.5px}
+th{background:#f8fafc;color:#475569;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:10px 12px}
+td{padding:10px 12px;color:#1e293b}
+tr:hover td{background:#fafbfd}
+.hayir,.evet,.warn-b{background:transparent;border:0;padding:0;font-weight:600;border-radius:0}
+.hayir{color:#b91c1c}
+.evet{color:#15803d}
+.warn-b{color:#92400e}
+.missing-strip{gap:6px;margin-bottom:14px}
+.missing-chip{background:#f8fafc;color:#334155;border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:12.5px;font-weight:600}
+.empty{background:#fff;border:1px dashed #cbd5e1;color:#64748b;font-size:13px;border-radius:10px;padding:20px}
+.empty.ok{background:#f0fdf4;border-color:#bbf7d0;color:#15803d;font-weight:600}
+.nobet-kod{min-width:26px;height:24px;border-radius:6px;font-size:12px;padding:0 7px}
+.bar input{border-radius:8px}
+input,select{border-radius:8px;background:#fff}
+.b{border-radius:8px}
 </style>
 </head>
 <body>
@@ -152,10 +189,10 @@ footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:
 
   <main>
     <div class="tabs" id="mainTabs">
-      <button type="button" class="tab active" data-tab="dashboard">📊 Dashboard</button>
-      <button type="button" class="tab" data-tab="kontrol">📝 Kontrol Form &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
-      <button type="button" class="tab" data-tab="nobet">🗓️ Nöbet Listesi <span class="pill" id="cntNobet">0</span></button>
-      <button type="button" class="tab" data-tab="vakalar">🚨 Vaka Hataları <span class="pill" id="cntVakalar">0</span></button>
+      <button type="button" class="tab active" data-tab="dashboard">Genel Durum</button>
+      <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
+      <button type="button" class="tab" data-tab="nobet">Nöbet Listesi <span class="pill" id="cntNobet">0</span></button>
+      <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
       <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
         <label for="tarihSec" style="margin:0">Tarih:</label>
         <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
@@ -165,7 +202,7 @@ footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:
     <!-- DASHBOARD PANELİ (İLK AÇILAN EKRAN) -->
     <section id="viewDashboard" class="panel">
       <div class="d-head">
-        <h2>📊 İstasyon Genel Durum Dashboardu</h2>
+        <h2>Genel Durum</h2>
         <span class="note" id="dashMeta"></span>
       </div>
       <div id="dashKpi" class="kpi-grid"></div>
@@ -175,23 +212,23 @@ footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:
     <!-- KONTROL FORMU & SORUNLU FORMLAR PANELİ -->
     <section id="viewKontrol" class="panel hide">
       <div class="d-head">
-        <h2>📝 Doldurulmayan Kontrol Formları</h2>
+        <h2>Eksik Kontrol Formları</h2>
         <span class="note" id="kfMeta"></span>
       </div>
       <div id="kfKpi" class="kpi-grid"></div>
       <div class="bar">
-        <input type="search" id="kfAra" placeholder="Girilmeyen form ara..." style="min-width:220px">
+        <input type="search" id="kfAra" placeholder="Form ara…" style="min-width:220px">
       </div>
       <div id="kfListe"></div>
 
       <div class="sub-card" id="viewSorunlu">
         <div class="d-head">
-          <h2>⚠️ Sorunlu Formlar <span class="pill" id="cntSorunlu" style="background:#fdecec;color:#b42318">0</span></h2>
+          <h2>Sorunlu Formlar <span class="pill" id="cntSorunlu" style="background:#fdecec;color:#b42318">0</span></h2>
           <span class="note" id="sorMeta"></span>
         </div>
         <div id="sorKpi" class="kpi-grid"></div>
         <div class="bar">
-          <input type="search" id="sorAra" placeholder="Form, soru veya cevap ara..." style="min-width:240px">
+          <input type="search" id="sorAra" placeholder="Form, soru veya cevap ara…" style="min-width:240px">
         </div>
         <div id="sorListe"></div>
       </div>
@@ -200,8 +237,8 @@ footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:
     <!-- NÖBET LİSTESİ PANELİ (N = Nöbet, S = Sabah, A = Akşam) -->
     <section id="viewNobet" class="panel hide">
       <div class="d-head">
-        <h2>🗓️ Nöbet Listesi</h2>
-        <span class="note">Vardiya kodları: <strong>N</strong> = Nöbet · <strong>S</strong> = Sabah · <strong>A</strong> = Akşam</span>
+        <h2>Nöbet Listesi</h2>
+        <span class="note">Vardiya: <strong>N</strong> Nöbet · <strong>S</strong> Sabah · <strong>A</strong> Akşam</span>
       </div>
       <div id="nobetListe"></div>
     </section>
@@ -209,7 +246,7 @@ footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:
     <!-- VAKA HATALARI PANELİ -->
     <section id="viewVakalar" class="panel hide">
       <div class="d-head">
-        <h2>🚨 Vaka Hataları</h2>
+        <h2>Vaka Formu</h2>
         <span class="note" id="vakaMeta"></span>
       </div>
       <div id="vakaListe"></div>
@@ -417,8 +454,8 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
     `<div class="kpi ${vakaSayi === 0 ? "ok" : "bad"}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>`;
 
   $("#dashOzet").innerHTML = girilmeyenler.length
-    ? `<div class="missing-strip">${girilmeyenler.map(f => `<span class="missing-chip">${esc(f.form)} formu girilmemiş</span>`).join("")}</div>`
-    : '<div class="empty ok">Seçili tarih için girilmeyen kontrol formu bulunmuyor ✓</div>';
+    ? `<div class="missing-strip">${girilmeyenler.map(f => `<span class="missing-chip">${esc(f.form)}</span>`).join("")}</div>`
+    : '<div class="empty ok">Seçili tarih için girilmeyen kontrol formu bulunmuyor</div>';
 }
 
 function renderKontrol(kayit, girilmeyenler) {
@@ -441,16 +478,13 @@ function renderKontrol(kayit, girilmeyenler) {
   const filtreli = girilmeyenler.filter(f => !q || tr(f.form).includes(q));
 
   if (!filtreli.length) {
-    liste.innerHTML = '<div class="empty ok">Girilmeyen kontrol formu bulunmuyor ✓</div>';
+    liste.innerHTML = '<div class="empty ok">Girilmeyen kontrol formu bulunmuyor</div>';
     return;
   }
 
   liste.innerHTML =
-    '<div class="missing-strip">' +
-    filtreli.map(f => `<span class="missing-chip">${esc(f.form)} formu girilmemiş</span>`).join("") +
-    '</div>' +
-    '<div class="tw"><table><thead><tr><th>#</th><th>Eksik Form Durumu</th><th style="text-align:center">Girilen Adet</th></tr></thead><tbody>' +
-    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td><span class="hayir">${esc(f.form)} formu girilmemiş</span></td><td style="text-align:center;font-weight:700">${f.adet ?? 0}</td></tr>`).join("") +
+    '<div class="tw"><table><thead><tr><th>#</th><th>Form</th><th style="text-align:center">Adet</th></tr></thead><tbody>' +
+    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td><span class="hayir">${esc(f.form)}</span></td><td style="text-align:center;font-weight:700">${f.adet ?? 0}</td></tr>`).join("") +
     '</tbody></table></div>';
 }
 
@@ -459,7 +493,7 @@ function renderSorunlu(kayit) {
   if (!kayit || !Array.isArray(kayit.detay) || !kayit.detay.length) {
     meta.textContent = kayit ? ("Tarih: " + fmtTarih(kayit.tarih)) : "";
     kpi.innerHTML = "";
-    liste.innerHTML = '<div class="empty ok">Seçili tarih için ekibinize ait sorunlu form kaydı bulunmuyor ✓</div>';
+    liste.innerHTML = '<div class="empty ok">Seçili tarih için ekibinize ait sorunlu form kaydı bulunmuyor</div>';
     return;
   }
   const oz = kayit.ozet || {};
@@ -514,7 +548,7 @@ function renderVakalar(seciliTarih) {
   $("#vakaMeta").textContent = kayit ? ("Tarih: " + fmtTarih(kayit.tarih)) : "";
 
   if (!satirlar.length) {
-    $("#vakaListe").innerHTML = '<div class="empty ok">Seçili tarih için vaka hatası kaydı bulunmuyor ✓</div>';
+    $("#vakaListe").innerHTML = '<div class="empty ok">Seçili tarih için vaka hatası kaydı bulunmuyor</div>';
     return;
   }
 

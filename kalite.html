@@ -1283,7 +1283,7 @@ function renderSorPivot() {
   }
 
   body.innerHTML =
-    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">İstasyon bazlı sorunlu formlara ulaşmak için aşağıdan <b>ekip koduna</b> tıklayın. Yalnızca sorunlu formu olan ekip kodları görüntülenir. Aynı <b>Ekip + Form + Soru + Cevap</b> kayıtları pivot olarak gruplanır ve tekrar sayısı sağda gösterilir.</div>' +
+    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">İstasyon bazlı sorunlu formlara ulaşmak için aşağıdan <b>ekip koduna</b> tıklayın. Yalnızca sorunlu formu olan ekip kodları görüntülenir. Aynı <b>Ekip + Form + Soru + Cevap</b> kayıtları tek satırda gruplanır ve tekrar sayısı sağda gösterilir.</div>' +
     slicerHtml +
     '<div class="bar">' +
       '<select id="sorSelForm" style="max-width:300px"><option value="">Tüm Formlar (' + formlar.length + ')</option>' +
@@ -2525,7 +2525,7 @@ function acEkipGonderModal(tur) {
     const ekipler = [...new Set(pivAll.map(p => p.ekip))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
     hedefSel.innerHTML = '<option value="__ALL__">Sorunlu Formu Olan Tüm Ekipler (' + ekipler.length + ' ekip)</option>' +
       ekipler.map(ek => '<option value="' + esc(ek) + '"' + (sorSelEkip === ek ? " selected" : "") + '>' + esc(ek) + (ekipIst(ek, "") ? " · " + esc(ekipIst(ek, "")) : "") + '</option>').join("");
-    ozetKutu.innerHTML = "<b>Dosya:</b> " + esc(sorFileName) + "<br><b>Kapsam:</b> " + ekipler.length + " ekipte toplam " + pivAll.length + " sorun satırı (pivot) gönderilecek.";
+    ozetKutu.innerHTML = "<b>Dosya:</b> " + esc(sorFileName) + "<br><b>Kapsam:</b> " + ekipler.length + " ekipte toplam " + pivAll.length + " sorun satırı gönderilecek.";
   }
   modal.classList.add("open");
 }
