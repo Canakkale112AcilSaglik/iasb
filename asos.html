@@ -763,36 +763,36 @@ const PROT_SIL = '<div class="prot"><p>Vaka kayıtlarında hatanın önüne geç
 
 const INFO = {
   "HAN": {
-    todo: "Hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilmiş; hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilemez. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilemez. Hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilemez. Doğru hastane veya vaka sonucu bilgisinin güncellenmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_NAKIL,
     dilHata: "hastaneler arası nakilde sevk eden ve sevk edilen hastane aynı girilmiştir",
     dilAlan: ["Sevk eden hastane: ………………………………", "Sevk edilen hastane: ………………………………", "Vaka sonucu (değişecekse): ………………………………"]
   },
   "TTİN": {
-    todo: "Tıbbi Tetkik ile nakilde sevk eden ve sevk edilen hastane farklı girilmiş; hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Tıbbi Tetkik ile nakilde sevk eden ve sevk edilen hastane farklı girilemez. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Tıbbi Tetkik ile nakilde sevk eden ve sevk edilen hastane farklı girilemez. Hastaneleri kontrol edip düzeltin. Hastaneler doğru ise vaka sonucunu kontrol edin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Tıbbi Tetkik ile nakilde sevk eden ve sevk edilen hastane farklı girilemez. Doğru hastane veya vaka sonucu bilgisinin güncellenmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_NAKIL,
     dilHata: "tıbbi tetkik için nakilde sevk eden ve sevk edilen hastane farklı girilmiştir",
     dilAlan: ["Sevk eden hastane: ………………………………", "Sevk edilen hastane: ………………………………", "Vaka sonucu (değişecekse): ………………………………"]
   },
   "H ve D (hatalı)": {
-    todo: "Kara ambulansı ekibi hava/deniz nakil detayı seçemez; Sonuç Detay alanını uygun değerle düzeltin. (Teslim ettiyseniz Başka ekibe devir girin.)",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Kara ambulansı ekibi hava/deniz nakil detayı seçemez. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Kara ambulansı ekibi hava/deniz nakil detayı seçemez. Nakil detayını kontrol edip düzeltin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Kara ambulansı ekibi hava/deniz nakil detayı seçemez. Nakil detayının düzeltilmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_HAVADENIZ,
     dilHata: "kara ambulansı ekibi olduğum halde Sonuç Detay alanında hava/deniz nakil değeri seçilmiştir",
     dilAlan: ["Sonuç Detay (doğrusu): ………………………………  (teslim edildiyse: Başka Ekibe Devir)"]
   },
   "H Sil": {
-    todo: "Vaka sonucu nakil olmadığı halde hastane kaydı eklenmiş. Tüm hastane kayıtlarını silin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Hasta hastaneye nakil olmadığı halde hastane kaydı eklenmiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Hasta hastaneye nakil olmadığı halde hastane kaydı eklenmiş. Tüm hastane kayıtlarını silin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Hasta hastaneye nakil olmadığı halde hastane kaydı eklenmiş. Tüm hastane kayıtlarının silinmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_SIL,
     dilHata: "vaka sonucu nakil olmadığı halde hastane kaydı girilmiştir",
     dilAlan: ["Nakledilen, sevk eden ve sevk edilen hastane alanlarının tümü “-” olacaktır."]
   },
   "H Farklı": {
-    todo: "Geçerli hastane listesi dışında hastane girilmiş, hastaneyi kontrol edin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Geçerli hastane listesi dışında hastane adı girilmiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Geçerli hastane listesi dışında hastane adı girilmiş. Hastane bilgisini kontrol edip listedeki doğru hastaneyi seçin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Geçerli hastane listesi dışında hastane adı girilmiş. Doğru hastane bilgisinin güncellenmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => '<div class="prot"><p>Hastane adı ilimizdeki hastane adları listesinde bulunmamakta, hastaneyi kontrol edin.</p>' +
       '<div class="dil-note">Örnek: Bozcaada Toplum Sağlığı değil <b>Bozcaada Entegre Sağlık Merkezi</b> olmalı.</div>' +
       '<details><summary>Geçerli hastane adları listesi</summary><div class="hosp-list">' + cfg.hastaneler.filter(h => !POPUP_LISTE_HARIC.some(x => eq(x, h))).map(h => "<div>" + esc(h) + "</div>").join("") + '</div></details></div>',
@@ -800,15 +800,15 @@ const INFO = {
     dilAlan: ["Doğru hastane adı: ………………………………", "Düzeltilecek alan (Nakledilen / Sevk eden / Sevk edilen): ………………………………"]
   },
   "Yeni doğan - işaretsiz": {
-    todo: "Yaş 28 günden küçük “Yeni doğan” işaretini ekleyin ve APGAR’ı girin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. 0-28 yaşından küçük hasta kaydında Yenidoğan işaretlenmemiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "0-28 yaşından küçük hasta kaydı var. Hasta kimlik bilgilerini kontrol edin. Kimlik bilgileri doğru ise Yenidoğan seçeneğini işaretleyin. APGAR girin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. 0-28 yaşından küçük hasta kaydı var. Hasta kimlik bilgileri kontrol edilip doğru ise Yenidoğan işaretlenmesi ve APGAR girilmesi (ya da doğru kimlik/yaş bilgisi) için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_YENIDOGAN,
     dilHata: "hasta 28 günden küçük olduğu halde “Yeni doğan” işareti girilmemiştir",
     dilAlan: ["Yeni doğan işareti: eklenecektir", "APGAR: ………………………………"]
   },
   "Palet": {
-    todo: "Palet kullanımı işaretlenmiş; palet kullanılmadıysa “Palet Kullanım” alanını kontrol edip düzeltin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Palet kullanımı hatalı işaretlenmiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Palet kullanımı hatalı işaretlenmiş. Palet kullanım bilgisini kontrol edip düzeltin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Palet kullanımı hatalı işaretlenmiş. Palet kullanım bilgisinin düzeltilmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     adimlar: () => [
       "Vaka formunda “Palet Kullanım” alanı işaretli / kullanıldı olarak görünüyor.",
       "Vakada paletli ambulans / palet kullanımı olmadıysa ilgili kaydı açıp “Palet Kullanım” seçeneğini “Hayır” (veya kullanılmadı) olarak düzeltin."
@@ -817,8 +817,8 @@ const INFO = {
     dilAlan: ["Palet Kullanım (doğrusu): Hayır / Kullanılmadı"]
   },
   "Yeni doğan - yanlış": {
-    todo: "Hasta 28 günden büyük “Yeni doğan” işaretini kaldırın ve GKS girin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. 0-28 yaşından büyük hasta kaydında Yenidoğan işaretlenmiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "0-28 yaşından büyük hasta kaydı var. Hasta kimlik bilgilerini kontrol edin. Kimlik bilgileri doğru ise Yenidoğan işaretini kaldırın.",
+    hbysTodo: "HBYS onaylı hatalı vaka. 0-28 yaşından büyük hasta kaydı var. Hasta kimlik bilgileri kontrol edilip doğru ise Yenidoğan işaretinin kaldırılması (ya da doğru kimlik/yaş bilgisi) için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     protokol: () => PROT_YENIDOGAN,
     dilHata: "hasta 28 günden büyük olduğu halde “Yeni doğan” işareti konulmuştur",
     dilAlan: ["Yeni doğan işareti: kaldırılacaktır", "GKS: ………………………………"]
@@ -826,8 +826,8 @@ const INFO = {
 
   /* ---- Yalnızca yönetici kontrolü olan listeler (ekiplere gönderilmez) ---- */
   "N Diğer": {
-    todo: "Sonuç Detay standart dışı girilmiş; standart değerlerden uygun olanı seçin.",
-    dilTodo: "HBYS onaylı hatalı vaka kaydı. Sonuç detay alanı standart dışı girilmiş. Dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
+    todo: "Sonuç detay alanı standart dışı girilmiş. Vaka sonucunu kontrol edip uygun seçeneği işaretleyin.",
+    hbysTodo: "HBYS onaylı hatalı vaka. Sonuç detay alanı standart dışı girilmiş. Doğru vaka sonucunun güncellenmesi için dilekçenizi konuyu anlatır şekilde tarih, protokol bilgisi ve imzalı olarak gönderiniz.",
     adimlar: () => [
       "Sonuç Detay alanı standart değerlerden (Helikopter / Askeri Helikopterle / Deniz / Uçak Ambulansla Nakil, Başka Ekibe Devir, Diğer Ulaşılanlar, “-”) biri değil ve boş değil.",
       "Kaydı açıp Sonuç Detay alanını gerçeğe uygun standart değerle değiştirin; uygun değer yoksa “-” bırakın."
@@ -912,7 +912,7 @@ function buildChecks() {
   const isYeniDogan = v => eq(v, "Yeni doğan") || eq(v, "YENİDOĞAN");
   return [
     { sheet: "N Diğer", group: "kontrol", sendDefault: true, title: "Farklı Girilen Sonuçlar",
-      todo: INFO["N Diğer"].todo, dilTodo: INFO["N Diğer"].dilTodo, info: INFO["N Diğer"],
+      todo: INFO["N Diğer"].todo, info: INFO["N Diğer"],
       desc: "Sonuç detayı Helikopter/Askeri Helikopter/Deniz/Uçak Ambulansla Nakil, Başka Ekibe Devir, Diğer Ulaşılanlar, “-” veya boş olmayan vakalar.",
       cols: ["E","P","J","AU","AW","AX","AZ"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: null,
@@ -925,19 +925,19 @@ function buildChecks() {
       test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && containsAny(cfg.hdHaricIst, r[X.D]) &&
                  !notBlankZero(r[X.AW]) && (!notBlankZero(r[X.AX]) || !notBlankZero(r[X.AZ])) },
     { sheet: "H ve D (hatalı)", group: "havadeniz", sendDefault: true, title: "Hatalı Hava/Deniz Girenler",
-      todo: INFO["H ve D (hatalı)"].todo, dilTodo: INFO["H ve D (hatalı)"].dilTodo, info: INFO["H ve D (hatalı)"],
+      todo: INFO["H ve D (hatalı)"].todo, info: INFO["H ve D (hatalı)"],
       desc: "Sonuç detayı helikopter, askeri helikopter, deniz veya uçak ambulansla nakil olan vakalar (Gökçeada 2 Nolu ve Merkez 6 Nolu ASHİ istasyonları ile hariç tutulan ekipler dışında).",
       cols: ["E","P","J","AU","AW","AX","AZ"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
       test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && !containsAny(cfg.hdHaricIst, r[X.D]) },
     { sheet: "H Sil", group: "hatali", sendDefault: true, title: "Silinmesi Gereken Hastane Kayıtları",
-      todo: INFO["H Sil"].todo, dilTodo: INFO["H Sil"].dilTodo, info: INFO["H Sil"],
+      todo: INFO["H Sil"].todo, info: INFO["H Sil"],
       desc: "Sonucu listedeki (nakil olmayan) sonuçlardan biri olduğu hâlde nakledilen / sevk eden / sevk edilen hastane alanlarından biri “-” dışında dolu olan vakalar.",
       cols: ["E","P","J","AT","AU","AW","AX","AZ"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
       test: r => inList(cfg.silSonuc, r[X.AT]) && !inList(cfg.silHaricDetay, r[X.AU]) && (r[X.AW] !== "-" || r[X.AX] !== "-" || r[X.AZ] !== "-") },
     { sheet: "H Farklı", group: "hatali", sendDefault: true, title: "Çanakkale Hastaneleri Harici Hastaneler Listesi",
-      todo: INFO["H Farklı"].todo, dilTodo: INFO["H Farklı"].dilTodo, info: INFO["H Farklı"],
+      todo: INFO["H Farklı"].todo, info: INFO["H Farklı"],
       desc: "Geçerli hastane listesinde olmayıp adında “Çanakkale” geçen nakledilen, sevk eden veya (il = Çanakkale ise) sevk edilen hastane girilmiş vakalar.",
       cols: ["E","P","J","AT","AU","AW","AX","AZ","S"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE","EKİP SORUMLUSU"], sort: 0,
@@ -947,32 +947,32 @@ function buildChecks() {
                    eq(r[X.AY], "çanakkale") && notBlankZero(r[X.AZ]) && !inList(cfg.hastaneler, r[X.AZ]) ? r[X.AZ] : ""
                  ].some(h => h && tr(h).includes("ÇANAKKALE")) },
     { sheet: "TTİN", group: "hatali", sendDefault: true, title: "Hatalı Tıbbi Tetkik İçin Nakil Kayıtları",
-      todo: INFO["TTİN"].todo, dilTodo: INFO["TTİN"].dilTodo, info: INFO["TTİN"],
+      todo: INFO["TTİN"].todo, info: INFO["TTİN"],
       desc: "Sonucu “Nakil - Tıbbi Tetkik İçin” olup sevk eden ile sevk edilen hastane birbirinden farklı olan vakalar.",
       cols: ["E","P","J","AT","AX","AV","AZ","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SEVK EDEN HASTANE","UĞRANILAN HASTANE","SEVK EDİLEN HASTANE","HBYS TARİHİ","EKİP SOR"], sort: 0,
       test: r => eq(r[X.AT], "Nakil - Tıbbi Tetkik İçin") && !eq(r[X.AX], r[X.AZ]) },
     { sheet: "HAN", group: "hatali", sendDefault: true, title: "Hatalı Hastaneler Arası Nakil Kayıtları",
-      todo: INFO["HAN"].todo, dilTodo: INFO["HAN"].dilTodo, info: INFO["HAN"],
+      todo: INFO["HAN"].todo, info: INFO["HAN"],
       desc: "Sonucu “Nakil - hastaneler arası” olup sevk eden ve sevk edilen hastane aynı olan (Mehmet Akif Ersoy dışındaki) vakalar.",
       cols: ["E","P","J","AT","AX","AV","AZ","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SEVK EDEN HASTANE","UĞRANILAN HASTANE","SEVK EDİLEN HASTANE","HBYS TARİHİ","EKİP SOR"], sort: 0,
       test: r => eq(r[X.AT], "Nakil - hastaneler arası") && eq(r[X.AX], r[X.AZ]) && !eq(r[X.AX], cfg.hanHaric) },
     { sheet: "Palet", group: "kontrol", sendDefault: true, title: "Palet Kullanımı Kayıtları",
-      todo: INFO["Palet"].todo, dilTodo: INFO["Palet"].dilTodo, info: INFO["Palet"],
+      todo: INFO["Palet"].todo, info: INFO["Palet"],
       desc: "Palet Kullanım sütunu dolu/işaretli olan (boş, “-”, “0”, “Hayır”, “Yok”, “Kullanılmadı” dışındaki) vakalar.",
       cols: ["E","P","J","I","G","AT","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","PALET KULLANIM","AMBULANS PLAKA","SONUÇ","HBYS TARİHİ","EKİP SOR"], sort: 0,
       test: r => paletKullanildiMi(r[X.I]) },
 
     { sheet: "Yeni doğan - yanlış", group: "yenidogan", sendDefault: true, title: "Yeni doğan İşaretlenmemesi Gereken Kayıtlar",
-      todo: INFO["Yeni doğan - yanlış"].todo, dilTodo: INFO["Yeni doğan - yanlış"].dilTodo, info: INFO["Yeni doğan - yanlış"],
+      todo: INFO["Yeni doğan - yanlış"].todo, info: INFO["Yeni doğan - yanlış"],
       desc: "Yeni doğan işaretli ama yaş detayı yıl/ay içeren ya da 28 günden büyük olan vakalar.",
       cols: ["E","P","J","AC","AD","AE","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","Yeni Doğan","Yaş","Yaş Detay","HBYS TARİHİ","EKİP SOR"], sort: 0,
       test: r => { if (!isYeniDogan(r[X.AC])) return false; const a = age(r); return a.yil || a.ay || a.n >= 28; } },
     { sheet: "Yeni doğan - işaretsiz", group: "yenidogan", sendDefault: true, title: "Yeni doğan İşaretlenmesi Gereken Kayıtlar",
-      todo: INFO["Yeni doğan - işaretsiz"].todo, dilTodo: INFO["Yeni doğan - işaretsiz"].dilTodo, info: INFO["Yeni doğan - işaretsiz"],
+      todo: INFO["Yeni doğan - işaretsiz"].todo, info: INFO["Yeni doğan - işaretsiz"],
       desc: "Yeni doğan işaretli olmadığı hâlde yaşı 28 günden küçük görünen veya yaşı/yaş detayı boş olan vakalar.",
       cols: ["E","P","J","AC","AD","AE","DQ","S"],
       head: ["EKİP","PROTOKOL","TARİH","Yeni Doğan","Yaş","Yaş Detay","HBYS TARİHİ","EKİP SOR"], sort: 0,
@@ -2945,7 +2945,8 @@ async function copyText(text, area) {
 function openInfo(ch, r) {
   const i = ch && ch.info; if (!i) return;
   $("#infoTitle").textContent = ch.title;
-  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(i.todo) + '</div>' +
+  const uyariMetni = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
+  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(uyariMetni) + '</div>' +
     (i.protokol ? i.protokol() : '<h4 class="info-h">Ne girilmeli / ne yapılmalı?</h4><ol>' + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
   if (i.dilHata) {
     h += '<h4 class="info-h">Dilekçe örneği <span class="note">(HBYS tarihi olan kayıtlar için)</span></h4>' +
@@ -3002,7 +3003,7 @@ function buildRaporlaRows() {
         protokol_no: protokolNo,
         vaka_tarihi: vakaTarihi,
         kontrol_basligi: ch.title,
-        yapilmasi_gereken: hbys ? (ch.dilTodo || DIL_METNI) : ch.todo,
+        yapilmasi_gereken: hbys ? ((ch.info && ch.info.hbysTodo) || DIL_METNI) : ch.todo,
         hbys_var: hbys
       });
     }
@@ -3261,61 +3262,14 @@ const RH_IHBAR = () => ({ id:"ihbar", ad:"İhbar İşlemleri" });
 const RH_VERI = [
   { id:"liste", ad:"İstasyon Listesi", ik:"📋", renk:"#3B82A0",
     aciklama:"İstasyonların listesi ve bilgileri.",
-    alt:[ { id:"istasyon-listesi", ad:"İstasyon Listesi", tarih:"14.12.2026",
-      menu:"İstasyon Listesi",
-      ozet:"İldeki 112 Acil Sağlık Hizmetleri istasyonlarının konum bilgilerinin görüntülenmesi, güncellenmesi ve harita koordinatlarının yönetilmesi için kullanılır.",
-      gorevler:[
-        "Sol ana menüden <b>İstasyon Listesi</b> bölümünü açın.",
-        "Listeden konumu görüntülenecek veya güncellenecek istasyonun adını seçin.",
-        "Açılan ekranda istasyonun harita üzerindeki mevcut konumunu ve adres bilgilerini kontrol edin.",
-        "Konum değişikliği yapılacaksa harita üzerinden ilgili noktayı işaretleyin veya güncel koordinat bilgilerini girerek <b>Kaydet</b> butonuna basın."
-      ],
-      notlar:["İstasyon konumlarının güncel tutulması, vaka atamalarında ve harita tabanlı mesafe/süre hesaplamalarında doğrudan kullanıldığı için önemlidir."]
-    } ] },
+    alt:[ { id:"istasyon-listesi", ad:"İstasyon Listesi" } ] },
 
   { id:"istasyon", ad:"İstasyon", ik:"🚑", renk:"#2E8B7A",
     aciklama:"Depo, araç, sefer ve nöbet işlemleri.", alt:[
-    { id:"depo", ad:"Depo", tarih:"14.12.2026",
-      menu:"İstasyon › Depo",
-      ozet:"İstasyon deposundaki malzeme, sarf ve ilaç stoklarının görüntülenmesi, giriş/çıkış hareketlerinin takibi ve talep işlemlerinin yürütülmesi için kullanılır.",
-      gorevler:[
-        "<b>İstasyon › Depo</b> menüsüne girerek ilgili istasyon deposunu seçin.",
-        "Mevcut stok listesi üzerinden malzeme ve ilaç miktarlarını, kritik stok seviyelerini ve son kullanma tarihlerini kontrol edin.",
-        "Ana depodan (İl Ambulans Servisi Deposu) malzeme/ilaç isteği oluşturmak için yeni talep kaydı açıp kalem ve miktarları girin.",
-        "Teslim alınan malzemelerin stok giriş onayını verin; vaka veya miat nedeniyle düşümü yapılacak kalemlerin stok çıkış işlemlerini kaydedin."
-      ],
-      notlar:["Miadı yaklaşan ilaç ve sarf malzemelerinin düzenli aralıklarla kontrol edilerek ana depo ile koordineli şekilde devir/değişim işlemlerinin yapılması gerekir."]
-    },
-    { id:"arac", ad:"Araç", tarih:"14.12.2026",
-      menu:"İstasyon › Araç",
-      ozet:"İstasyona tanımlı ambulansların plaka, ekip kodu, görev durumu (aktif/arıza/bakım) ve kilometre/yakıt bilgilerinin takip edildiği ekrandır.",
-      gorevler:[
-        "<b>İstasyon › Araç</b> ekranından istasyona bağlı ambulansların listesini görüntüleyin.",
-        "Aracın aktif görev durumu, güncel kilometresi ve ekip eşleştirmesini kontrol edin.",
-        "Arıza, kaza veya periyodik bakım nedeniyle hizmet dışı kalacak araçlar için ilgili durum bilgisini güncelleyip yedek araç tanımlamasını kontrol edin."
-      ],
-      notlar:["Araç değişimi veya yedek ambulansa geçiş yapıldığında vaka formlarında plaka ve ekip eşleşmesinin doğru göründüğünden emin olun."]
-    },
-    { id:"sefer", ad:"Sefer", tarih:"14.12.2026",
-      menu:"İstasyon › Sefer",
-      ozet:"Ambulansların vaka dışı görevlendirmeleri (bakım, yakıt ikmali, malzeme temini, eğitim vb.) için sefer emri oluşturulması ve hareket kayıtlarının tutulması amacıyla kullanılır.",
-      gorevler:[
-        "<b>İstasyon › Sefer</b> bölümüne girerek <b>Yeni Sefer</b> kaydı oluşturun.",
-        "Araç plakası, görevli personel, çıkış saati, çıkış kilometresi ve sefer nedenini (yakıt, bakım/onarım, depo ikmali vb.) eksiksiz doldurun.",
-        "Görev tamamlanıp istasyona dönüldüğünde dönüş saati ve dönüş kilometresini girerek sefer kaydını kapatın."
-      ],
-      notlar:["Vaka dışı tüm araç hareketlerinin resmi kayıt altına alınması ve kilometre tutarlılığının sağlanması için sefer kaydı açılması zorunludur."]
-    },
-    { id:"nobet", ad:"Nöbet Listesi", tarih:"14.12.2026",
-      menu:"İstasyon › Nöbet Listesi",
-      ozet:"İstasyon personelinin aylık nöbet çizelgelerinin oluşturulması, görüntülenmesi ve vaka formlarına otomatik ekip bilgisi aktarılması için kullanılır.",
-      gorevler:[
-        "<b>İstasyon › Nöbet Listesi</b> menüsünden ilgili ayı ve istasyonu seçin.",
-        "Gün bazında ekipte görev yapacak personeli (Ekip Sorumlusu, Paramedik/ATT, Sürücü) ilgili görev unvanlarıyla listeye ekleyin.",
-        "Nöbet değişimi, izin veya geçici görevlendirme durumlarında ilgili günün nöbet kaydını güncelleyerek kaydedin."
-      ],
-      notlar:["Vaka formlarındaki <b>Ekip Sorumlusu</b> ve <b>Ekipteki Kişiler</b> alanları doğrudan nöbet listesinden çekildiği için nöbet girişlerinin vardiya başlamadan tamamlanmış olması gerekir."]
-    },
+    { id:"depo", ad:"Depo" },
+    { id:"arac", ad:"Araç" },
+    { id:"sefer", ad:"Sefer" },
+    { id:"nobet", ad:"Nöbet Listesi" },
     RH_LOK()
   ]},
 
