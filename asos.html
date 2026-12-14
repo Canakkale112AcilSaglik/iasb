@@ -512,6 +512,20 @@
 </div>
 
 <!-- Bilgi Popup'ı (ekipler ve yönetici) -->
+<div class="modal-bg" id="vkModal">
+  <div class="modal">
+    <h3>📤 Vaka Kontrol — Ekibe Gönder</h3>
+    <p class="note" style="margin:6px 0 12px;line-height:1.5">Listelenen vaka kayıtları ekip koduna göre ekip portalına gönderilir. Her ekibin önceki açık (yanıtlanmamış) vaka kayıtları bu listeyle değiştirilir.</p>
+    <label for="vkHedef" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Hedef Ekip</label>
+    <select id="vkHedef" style="width:100%"></select>
+    <div id="vkOzetKutu" class="kvkk-box" style="margin:10px 0"></div>
+    <div id="vkDurumMsg" class="note" style="margin:8px 0;font-weight:600"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button type="button" id="vkIptal">Vazgeç</button>
+      <button type="button" class="okbtn" id="vkOnay">📤 Gönder</button>
+    </div>
+  </div>
+</div>
 <div class="modal-bg" id="infoModal">
   <div class="modal info-modal">
     <div class="d-head">
@@ -3122,33 +3136,26 @@ function trTarihIso(s) {
   return m ? m[0] : "";
 }
 
-/* Bilgi popup'ındaki metnin düz hali (ekip portalında gösterilecek) */
-function infoDuzMetin(ch, r) {
-  if (!ch || !ch.info) return "";
-  const i = ch.info;
+/* Bilgi popup'ının HTML'i: asos'ta gösterilen ile aynı içerik; ekip portalında da aynen gösterilir */
+function infoHtml(ch, r) {
+  const i = ch && ch.info; if (!i) return "";
   const uyari = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
-  let h = "<p><b>Uyarı:</b> " + esc(uyari) + "</p>" +
-    (i.protokol ? i.protokol() : "<p>Ne girilmeli / ne yapılmalı?</p><ol>" + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
-  if (i.dilHata) h += "<p>Dilekçe örneği</p><p>" + esc(dilekceMetni(ch, r || {})).replace(/\n/g, "<br>") + "</p>";
-  h = h.replace(/<li>/gi, "• ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h4|li|ol|ul)>/gi, "\n");
-  const t = document.createElement("div");
-  t.innerHTML = h;
-  return t.textContent.split("\n").map(x => x.trim()).filter(Boolean).join("\n");
+  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(uyari) + '</div>' +
+    (i.protokol ? i.protokol() : '<h4 class="info-h">Ne girilmeli / ne yapılmalı?</h4><ol>' + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
+  if (i.dilHata) {
+    h += '<h4 class="info-h">Dilekçe örneği <span class="note">(HBYS tarihi olan kayıtlar için)</span></h4>' +
+      '<div class="dil-note"><b>HBYS tarihi olan kayıtlar sistemde düzenlenemez.</b> Aşağıdaki metni kopyalayıp kâğıda yazıp imzalayın (<b>protokol numarası</b> mutlaka yazılı olsun).</div>' +
+      '<div class="dil-ornek">' + esc(dilekceMetni(ch, r || {})) + '</div>';
+  }
+  return h;
 }
 
-$("#btnRapEkip").addEventListener("click", async () => {
-  const msg = $("#rapMsg");
-  if (!rapRows.length) { msg.textContent = "Gönderilecek kayıt yok."; return; }
-  if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
+let vkHazir = null;
 
-  // Ekip kodu ekip_profil'de olmalı (FK)
-  const { data: pk, error: pkErr } = await asosDb.from("ekip_profil").select("ekip_kodu");
-  if (pkErr) { msg.textContent = "Ekip listesi alınamadı: " + pkErr.message; return; }
-  const kayitli = new Set((pk || []).map(x => String(x.ekip_kodu).trim()));
-
+function vkGrupla(rows, kayitli) {
   const gruplar = new Map(), seen = new Set(), atlanan = new Set();
-  let eksikKayit = 0;
-  rapRows.forEach(r => {
+  let eksikKayit = 0, toplam = 0;
+  rows.forEach(r => {
     const ekip = String(r.ekip_no ?? "").trim();
     const vakaNo = String(r.protokol_no ?? "").trim();
     const hataTuru = String(r.kontrol_basligi ?? "").trim();
@@ -3164,21 +3171,56 @@ $("#btnRapEkip").addEventListener("click", async () => {
       vaka_no: vakaNo,
       hata_turu: hataTuru,
       aciklama: r.yapilmasi_gereken || "",
-      bilgi: infoDuzMetin(checks[r.chkIdx], r),
+      bilgi: infoHtml(checks[r.chkIdx], r),
       hbys_var: !!r.hbys_var
     });
+    toplam++;
   });
+  return { gruplar, atlanan, eksikKayit, toplam };
+}
 
-  const toplam = [...gruplar.values()].reduce((x, l) => x + l.length, 0);
-  if (!toplam) {
-    msg.textContent = "Gönderilecek geçerli kayıt yok" + (atlanan.size ? " (ekip_profil'de olmayan kodlar: " + [...atlanan].join(", ") + ")" : "") + ".";
-    return;
+function vkOzetGuncelle() {
+  if (!vkHazir) return;
+  const h = $("#vkHedef").value;
+  const liste = h === "__ALL__" ? [...vkHazir.gruplar.values()].flat() : (vkHazir.gruplar.get(h) || []);
+  const ekipSay = h === "__ALL__" ? vkHazir.gruplar.size : 1;
+  $("#vkOzetKutu").innerHTML = "<b>Kapsam:</b> " + ekipSay + " ekip · " + liste.length + " vaka kaydı" +
+    (vkHazir.atlanan.size ? "<br><b>Atlanan (ekip_profil'de yok):</b> " + esc([...vkHazir.atlanan].join(", ")) : "") +
+    (vkHazir.eksikKayit ? "<br><b>Tarih, protokol veya başlık eksik olduğu için atlanan:</b> " + vkHazir.eksikKayit : "");
+}
+
+async function vkModalAc() {
+  if (!rapRows.length) { alert("Gönderilecek kayıt yok."); return; }
+  if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
+  const { data: pk, error } = await asosDb.from("ekip_profil").select("ekip_kodu");
+  if (error) { alert("Ekip listesi alınamadı: " + error.message); return; }
+  const kayitli = new Set((pk || []).map(x => String(x.ekip_kodu).trim()));
+  vkHazir = vkGrupla(rapRows, kayitli);
+  const ekipler = [...vkHazir.gruplar.keys()].sort((x, y) => x.localeCompare(y, "tr", { numeric: true }));
+  $("#vkHedef").innerHTML = '<option value="__ALL__">Tüm Ekipler (' + ekipler.length + ' ekip · ' + vkHazir.toplam + ' kayıt)</option>' +
+    ekipler.map(ek => '<option value="' + esc(ek) + '">' + esc(ek) + ' (' + vkHazir.gruplar.get(ek).length + ' kayıt)</option>').join("");
+  $("#vkDurumMsg").textContent = "";
+  vkOzetGuncelle();
+  $("#vkModal").classList.add("open");
+}
+
+$("#btnRapEkip").addEventListener("click", vkModalAc);
+$("#vkHedef").addEventListener("change", vkOzetGuncelle);
+$("#vkIptal").addEventListener("click", () => $("#vkModal").classList.remove("open"));
+$("#vkModal").addEventListener("click", ev => { if (ev.target === $("#vkModal")) $("#vkModal").classList.remove("open"); });
+
+$("#vkOnay").addEventListener("click", async () => {
+  const msg = $("#vkDurumMsg"), btn = $("#vkOnay");
+  if (!vkHazir) return;
+  const h = $("#vkHedef").value;
+  const hedefler = h === "__ALL__" ? [...vkHazir.gruplar.entries()] : [[h, vkHazir.gruplar.get(h) || []]];
+  if (!hedefler.length || !hedefler[0][1].length) {
+    msg.style.color = "#b42318"; msg.textContent = "Gönderilecek kayıt yok."; return;
   }
-  if (!confirm(toplam + " kayıt, " + gruplar.size + " ekibe gönderilecek. Her ekibin önceki açık (yanıtlanmamış) vaka kayıtları bu listeyle değiştirilir. Devam edilsin mi?")) return;
-
+  btn.disabled = true;
+  msg.style.color = "#1d5fd1"; msg.textContent = "Gönderiliyor…";
   let tamam = 0, hata = null;
-  msg.textContent = "Gönderiliyor…";
-  for (const [ekip, liste] of gruplar) {
+  for (const [ekip, liste] of hedefler) {
     const { error } = await asosDb.rpc("kalite_vaka_gonder", {
       p_ekip: ekip,
       p_satirlar: liste,
@@ -3189,13 +3231,15 @@ $("#btnRapEkip").addEventListener("click", async () => {
     if (error) { hata = error.message; break; }
     tamam++;
   }
+  btn.disabled = false;
   if (hata) {
+    msg.style.color = "#b42318";
     msg.textContent = "Gönderim hatası (" + tamam + " ekip tamamlandı): " + hata;
     return;
   }
-  msg.textContent = "✓ " + toplam + " kayıt " + tamam + " ekibe gönderildi." +
-    (atlanan.size ? " Atlanan (ekip_profil'de yok): " + [...atlanan].join(", ") + "." : "") +
-    (eksikKayit ? " Tarih, protokol veya başlık eksik olduğu için atlanan: " + eksikKayit + "." : "");
+  msg.style.color = "#15803d";
+  msg.textContent = "✓ " + tamam + " ekibe gönderildi.";
+  setTimeout(() => $("#vkModal").classList.remove("open"), 1400);
 });
 
 /* ==================== OLAY DİNLEYİCİLER ==================== */

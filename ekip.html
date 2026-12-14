@@ -165,9 +165,42 @@ input,select{border-radius:8px;background:#fff}
 .eksik-satir{border-bottom-color:#fde2e2;color:#7f1d1d}
 .kpi.ok,.kpi.bad{background:#fff}
 
-.bilgi-det{margin-top:6px}
-.bilgi-det summary{cursor:pointer;color:#1d4ed8;font-weight:600;font-size:12.5px}
-.bilgi-det pre{white-space:pre-wrap;font:12.5px/1.5 "Segoe UI",system-ui,Arial,sans-serif;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 0;color:#1e293b}
+
+/* ===== Asos ile aynı bilgi popup'ı ===== */
+.dil-note{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:6px 0;line-height:1.5}
+.pgrp{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;background:#fafbfd}
+.pgrp h4{margin:0 0 2px;font-size:13.5px;color:#12233f}
+.pgrp .todo{color:var(--mut);font-size:12px;margin-bottom:6px}
+.kvkk-box{background:#eef7f2;border:1px solid #c6e4d3;color:#14532d;border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
+a.info-lnk{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
+a.info-lnk:hover{text-decoration:underline}
+.info-sum{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0;line-height:1.5}
+.info-modal h4.info-h{margin:14px 0 4px;font-size:13.5px;color:#12233f}
+.info-modal ol{margin:4px 0 8px 20px;padding:0;line-height:1.55;font-size:13px}
+.info-modal li{margin-bottom:6px}
+textarea.dil-ornek{width:100%;font:13px/1.55 Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fffef8;resize:vertical}
+.prot details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#f8fafd}
+.prot summary{cursor:pointer;font-weight:600;padding:8px 12px;font-size:13px}
+.prot details[open] summary{border-bottom:1px solid var(--line);background:#eef4ff}
+.prot ul{margin:8px 0;padding:0 14px 0 30px;line-height:1.55;font-size:13px}
+.prot li{margin-bottom:4px}
+.prot p{margin:8px 0;font-size:13px;line-height:1.5}
+.prot .stop{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:7px;padding:6px 10px;margin:6px 0;font-weight:600;font-size:13px}
+.modal-bg{position:fixed;inset:0;background:rgba(18,35,63,.52);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.modal h3{margin:0 0 6px;font-size:16px;color:#12233f}
+.panel-box,.box,.grp,.pgrp,.cg,.card,#detail,#secKriterler{border-radius:18px}
+.modal{border-radius:22px;border-top:6px solid #1e2f4f;box-shadow:0 30px 70px rgba(11,20,40,.45)}
+.modal-bg{backdrop-filter:blur(4px)}
+.info-lnk{cursor:pointer}
+#infoBody{font-size:13.5px}
+.vaka-kutu{background:#faf5ff;border:1px solid #e9d5ff;border-left:4px solid #7c3aed;border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.vaka-kutu .eksik-baslik{color:#5b21b6}
+.vaka-satir{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #f1e8fd;font-size:13.5px;color:#3b0764}
+.vaka-satir:last-child{border-bottom:0}
+.vaka-satir b{color:#6d28d9;white-space:nowrap}
+.dil-ornek{white-space:pre-wrap;font:13px/1.55 Consolas,monospace;background:#fffef8;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#1e293b}
 </style>
 </head>
 <body>
@@ -281,6 +314,7 @@ input,select{border-radius:8px;background:#fff}
   <footer>Çanakkale İl Ambulans Servisi Başhekimliği · İstasyon Ekip Portalı</footer>
 </div>
 
+<div class="modal-bg" id="infoModal"><div class="modal info-modal"><h3 id="infoTitle"></h3><div id="infoBody"></div><div style="text-align:right;margin-top:12px"><button type="button" class="b g" id="btnCloseInfo">Kapat</button></div></div></div>
 <dialog id="pwDlg">
   <form id="pwForm">
     <h3>🔑 Ekip Şifresi Değiştir</h3>
@@ -318,6 +352,7 @@ let ekip = null;
 let tumGonderimler = [];
 let nobetKayitlari = [];
 let vakaHatalari = [];
+let vakaSatirlari = [];
 let aktifTab = "dashboard";
 
 async function ekipListesiYukle() {
@@ -485,6 +520,15 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
 
   const tone = (ok, kotu) => ok ? "t-green" : kotu;
 
+  const vakaKayit = vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0];
+  const vakaGrup = {};
+  (Array.isArray(vakaKayit?.detay) ? vakaKayit.detay : []).forEach(v => { const k = v.tur || "Diğer"; vakaGrup[k] = (vakaGrup[k] || 0) + 1; });
+  const vakaSatirHtml = Object.entries(vakaGrup).sort((x, y) => y[1] - x[1]);
+  const vakaKutuHtml = '<div class="vaka-kutu"><div class="eksik-baslik">Vaka hataları</div>' +
+    (vakaSatirHtml.length
+      ? vakaSatirHtml.map(([k, n]) => '<div class="vaka-satir"><span>' + esc(k) + '</span><b>' + n + ' kayıt</b></div>').join("")
+      : '<div class="empty ok">Vaka hatası yok</div>') + '</div>';
+
   $("#dashKpi").innerHTML =
     '<div class="dash-top">' +
       `<div class="kpi ${tone(girilmeyenler.length === 0, "t-red")}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
@@ -494,7 +538,7 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
       `<div class="kpi ${tone(sorSayi === 0, "t-amber")}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
       `<div class="kpi t-blue"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
       `<div class="kpi ${tone(vakaSayi === 0, "t-purple")}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>` +
-    '</div>';
+    '</div>' + vakaKutuHtml;
 }
 
 function renderKontrol(kayit, girilmeyenler) {
@@ -591,10 +635,41 @@ function renderVakalar(seciliTarih) {
     return;
   }
 
+  vakaSatirlari = satirlar;
   $("#vakaListe").innerHTML = '<div class="tw"><table><thead><tr><th>#</th><th>Vaka No</th><th>Hata Türü</th><th>Açıklama</th><th>Durum</th></tr></thead><tbody>' +
-    satirlar.map((v, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(v.vaka_no || v.no || "")}</td><td>${esc(v.tur || v.hata || "")}</td><td>${esc(v.aciklama || "")}${v.bilgi ? '<details class="bilgi-det"><summary>Bilgi</summary><pre>' + esc(v.bilgi) + '</pre></details>' : ""}</td><td><span class="warn-b">${esc(v.durum || "Açık")}</span></td></tr>`).join("") +
+    satirlar.map((v, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(v.vaka_no || v.no || "")}</td><td>${esc(v.tur || v.hata || "")}</td><td class="wrap-cell">${esc(v.aciklama || "")}${v.bilgi ? ' <a href="#" class="info-lnk" data-vaka="' + i + '">(bilgi için tıklayın)</a>' : ""}</td><td><span class="warn-b">${esc(v.durum || "Açık")}</span></td></tr>`).join("") +
     '</tbody></table></div>';
 }
+
+
+/* Bilgi popup'ı: kaynak asos'tan gelen HTML; betik ve olay özniteliklerini temizleyerek gösterilir */
+function guvenliHtml(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html || "";
+  t.content.querySelectorAll("script,iframe,object,embed,link,style,img").forEach(n => n.remove());
+  t.content.querySelectorAll("*").forEach(n => [...n.attributes].forEach(at => {
+    if (/^on/i.test(at.name) || /javascript:/i.test(at.value)) n.removeAttribute(at.name);
+  }));
+  const d = document.createElement("div");
+  d.appendChild(t.content.cloneNode(true));
+  return d.innerHTML;
+}
+function bilgiAc(baslik, html) {
+  $("#infoTitle").textContent = baslik;
+  $("#infoBody").innerHTML = guvenliHtml(html);
+  $("#infoModal").classList.add("open");
+  $("#infoModal .modal").scrollTop = 0;
+}
+const bilgiKapat = () => $("#infoModal").classList.remove("open");
+$("#btnCloseInfo").addEventListener("click", bilgiKapat);
+$("#infoModal").addEventListener("click", ev => { if (ev.target === $("#infoModal")) bilgiKapat(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") bilgiKapat(); });
+$("#vakaListe").addEventListener("click", ev => {
+  const a = ev.target.closest(".info-lnk[data-vaka]"); if (!a) return;
+  ev.preventDefault();
+  const v = vakaSatirlari[+a.dataset.vaka];
+  if (v) bilgiAc(v.tur || "Vaka Hatası", v.bilgi);
+});
 
 $("#mainTabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab");
