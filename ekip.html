@@ -604,8 +604,7 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
   const sorSayi = sorKayit?.ozet?.sorun_satir ?? sorDetay.length;
   const nobetKayit = nobetKayitlari.find(x => !seciliTarih || x.tarih === seciliTarih) || nobetKayitlari[0];
   const nobetArr = Array.isArray(nobetKayit?.detay) ? nobetKayit.detay : [];
-  const vakaKayit = vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0];
-  const vakaArr = Array.isArray(vakaKayit?.detay) ? vakaKayit.detay : [];
+  const vakaArr = tumVakaSatirlari();
 
   $("#dashMeta").textContent = kfKayit ? ("Tarih: " + fmtTarih(kfKayit.tarih) + " · Güncelleme: " + fmtZaman(kfKayit.updated_at)) : "";
 
@@ -740,12 +739,18 @@ function renderNobet(seciliTarih) {
     '</tbody></table></div>';
 }
 
+/* Ekibin tüm vaka satırları (tarih filtresi yok; liste gönderildiği gibi görünür) */
+function tumVakaSatirlari() {
+  return vakaHatalari
+    .flatMap(k => Array.isArray(k.detay) ? k.detay : [])
+    .sort((a, b) => String(b.tarih || "").localeCompare(String(a.tarih || "")) || String(a.vaka_no || "").localeCompare(String(b.vaka_no || ""), "tr", { numeric: true }));
+}
+
 function renderVakalar(seciliTarih) {
-  const kayit = vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0];
-  const satirlar = Array.isArray(kayit?.detay) ? kayit.detay : [];
+  const satirlar = tumVakaSatirlari();
   $("#cntVakalar").textContent = satirlar.length;
   expVaka = satirlar;
-  $("#vakaMeta").textContent = kayit ? ("Tarih: " + fmtTarih(kayit.tarih)) : "";
+  $("#vakaMeta").textContent = satirlar.length ? (satirlar.length + " kayıt · tüm tarihler") : "";
   vakaSatirlari = satirlar;
 
   if (!satirlar.length) {
