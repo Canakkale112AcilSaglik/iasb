@@ -2960,16 +2960,7 @@ async function copyText(text, area) {
 function openInfo(ch, r) {
   const i = ch && ch.info; if (!i) return;
   $("#infoTitle").textContent = ch.title;
-  const uyariMetni = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
-  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(uyariMetni) + '</div>' +
-    (i.protokol ? i.protokol() : '<h4 class="info-h">Ne girilmeli / ne yapılmalı?</h4><ol>' + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
-  if (i.dilHata) {
-    h += '<h4 class="info-h">Dilekçe örneği <span class="note">(HBYS tarihi olan kayıtlar için)</span></h4>' +
-      '<div class="dil-note"><b>HBYS tarihi olan kayıtlar sistemde düzenlenemez.</b> Aşağıdaki metni <b>Kopyala</b> düğmesiyle kopyalayın, kâğıda yazıp imzalayın (<b>protokol numarası</b> mutlaka yazılı olsun).</div>' +
-      '<textarea id="dilOrnek" class="dil-ornek" readonly rows="15" onfocus="this.select()">' + esc(dilekceMetni(ch, r || {})) + '</textarea>' +
-      '<div class="bar"><button type="button" class="okbtn" id="btnDilKopya">Dilekçe metnini kopyala</button><span class="note" id="dilKopyaMsg"></span></div>';
-  }
-  $("#infoBody").innerHTML = h;
+  $("#infoBody").innerHTML = infoHtml(ch, r);
   $("#infoModal").classList.add("open");
   $("#infoModal .modal").scrollTop = 0;
 }
@@ -3136,16 +3127,17 @@ function trTarihIso(s) {
   return m ? m[0] : "";
 }
 
-/* Bilgi popup'ının HTML'i: asos'ta gösterilen ile aynı içerik; ekip portalında da aynen gösterilir */
+/* Bilgi popup'ının HTML'i: openInfo ile aynı içerik (asos'ta gösterilen ve ekip portalına gönderilen) */
 function infoHtml(ch, r) {
   const i = ch && ch.info; if (!i) return "";
-  const uyari = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
-  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(uyari) + '</div>' +
+  const uyariMetni = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
+  let h = '<div class="info-sum"><b>Uyarı:</b> ' + esc(uyariMetni) + '</div>' +
     (i.protokol ? i.protokol() : '<h4 class="info-h">Ne girilmeli / ne yapılmalı?</h4><ol>' + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
   if (i.dilHata) {
     h += '<h4 class="info-h">Dilekçe örneği <span class="note">(HBYS tarihi olan kayıtlar için)</span></h4>' +
-      '<div class="dil-note"><b>HBYS tarihi olan kayıtlar sistemde düzenlenemez.</b> Aşağıdaki metni kopyalayıp kâğıda yazıp imzalayın (<b>protokol numarası</b> mutlaka yazılı olsun).</div>' +
-      '<div class="dil-ornek">' + esc(dilekceMetni(ch, r || {})) + '</div>';
+      '<div class="dil-note"><b>HBYS tarihi olan kayıtlar sistemde düzenlenemez.</b> Aşağıdaki metni <b>Kopyala</b> düğmesiyle kopyalayın, kâğıda yazıp imzalayın (<b>protokol numarası</b> mutlaka yazılı olsun).</div>' +
+      '<textarea id="dilOrnek" class="dil-ornek" readonly rows="15" onfocus="this.select()">' + esc(dilekceMetni(ch, r || {})) + '</textarea>' +
+      '<div class="bar"><button type="button" class="okbtn" id="btnDilKopya">Dilekçe metnini kopyala</button><span class="note" id="dilKopyaMsg"></span></div>';
   }
   return h;
 }
