@@ -201,6 +201,45 @@ textarea.dil-ornek{width:100%;font:13px/1.55 Consolas,monospace;border:1px solid
 .vaka-satir:last-child{border-bottom:0}
 .vaka-satir b{color:#6d28d9;white-space:nowrap}
 .dil-ornek{white-space:pre-wrap;font:13px/1.55 Consolas,monospace;background:#fffef8;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#1e293b}
+
+/* ===== Popup ve liste sınıfları (asos ile aynı) ===== */
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.cg{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:#fafbfd}
+.cg h4{margin:0 0 8px;font-size:14px;color:#12233f;border-bottom:1px solid #e5eaf2;padding-bottom:5px}
+.rule-box{background:#eef4ff;border-left:3px solid var(--acc);padding:7px 10px;border-radius:6px;margin-bottom:10px;font-size:12px;color:#1c2b45;line-height:1.45}
+.rule-box div{margin-bottom:3px}
+.rule-box div:last-child{margin-bottom:0}
+.cf{margin-bottom:10px}
+.cf:last-child{margin-bottom:0}
+.cl{display:flex;align-items:center;gap:8px}
+.cl label{font-size:12.5px;font-weight:600}
+.ch{color:var(--mut);font-size:11.5px;margin:2px 0 4px}
+.cn{color:var(--mut);font-size:11px;margin-top:2px}
+.chg{background:#fff4d6;color:#8a5a00;border-radius:10px;padding:1px 7px;font-size:10.5px}
+.mini{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:6px;color:var(--mut)}
+.kvkk-box{background:#eef7f2;border:1px solid #c6e4d3;color:#14532d;border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
+.pill-ok{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+.pill-wait{background:var(--warnbg);color:var(--warn);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+.pill-info{background:#fff4d6;color:#8a5a00;padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+.hosp-list{margin-top:4px;padding:6px 10px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;font-size:12px;line-height:1.6}
+.panel-box,.box,.grp,.pgrp,.cg,.card,#detail,#secKriterler{border-radius:18px}
+.wrap-cell{white-space:normal;min-width:240px}
+
+/* ===== Dashboard: alt alta tek kutular ===== */
+.dash-bolum{background:#fff;border:1px solid var(--line);border-left:4px solid #cbd5e1;border-radius:10px;padding:14px 18px;margin-bottom:12px}
+.dash-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid rgba(15,23,42,.08)}
+.dash-baslik{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#334155}
+.dash-sayi{font-size:26px;font-weight:800;color:#0f172a}
+.dash-satir{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(15,23,42,.06);font-size:13.5px;color:#1e293b}
+.dash-satir:last-child{border-bottom:0}
+.dash-satir b{white-space:nowrap;font-weight:600;color:#334155}
+.dash-satir small{color:#64748b;margin-left:6px}
+.dash-bolum.t-red{background:#fef2f2;border-color:#fecaca;border-left-color:#dc2626}.dash-bolum.t-red .dash-sayi{color:#b91c1c}.dash-bolum.t-red .dash-baslik{color:#991b1b}
+.dash-bolum.t-amber{background:#fffbeb;border-color:#fde68a;border-left-color:#d97706}.dash-bolum.t-amber .dash-sayi{color:#b45309}.dash-bolum.t-amber .dash-baslik{color:#92400e}
+.dash-bolum.t-purple{background:#faf5ff;border-color:#e9d5ff;border-left-color:#7c3aed}.dash-bolum.t-purple .dash-sayi{color:#6d28d9}.dash-bolum.t-purple .dash-baslik{color:#5b21b6}
+.dash-bolum.t-blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#2563eb}.dash-bolum.t-blue .dash-sayi{color:#1d4ed8}.dash-bolum.t-blue .dash-baslik{color:#1e40af}
+.dash-bolum.t-green{background:#f0fdf4;border-color:#bbf7d0;border-left-color:#16a34a}.dash-bolum.t-green .dash-sayi{color:#15803d}.dash-bolum.t-green .dash-baslik{color:#166534}
 </style>
 </head>
 <body>
@@ -446,7 +485,7 @@ function gonderimleriDonustur(p) {
   gruplaTarihe(p.vaka || [], "vaka_tarihi").forEach((rows, tarih) => {
     out.push({
       tur: "vaka_hatasi", tarih, ...meta(rows),
-      detay: rows.map(r => ({ vaka_no: r.vaka_no, tur: r.hata_turu, aciklama: r.aciklama, durum: r.durum, bilgi: r.bilgi, hbys_var: r.hbys_var }))
+      detay: rows.map(r => ({ tarih: r.vaka_tarihi, vaka_no: r.vaka_no, tur: r.hata_turu, aciklama: r.aciklama, durum: r.durum, bilgi: r.bilgi, hbys_var: r.hbys_var }))
     });
   });
 
@@ -503,42 +542,54 @@ function eksikMetni(list) {
 }
 
 function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
-  const oz = kfKayit?.ozet || {};
-  const sorSayi = sorKayit?.ozet?.sorun_satir ?? (Array.isArray(sorKayit?.detay) ? sorKayit.detay.length : 0);
+  const seciliTarih = $("#tarihSec").value;
+  const sorDetay = Array.isArray(sorKayit?.detay) ? sorKayit.detay : [];
+  const sorSayi = sorKayit?.ozet?.sorun_satir ?? sorDetay.length;
+  const nobetKayit = nobetKayitlari.find(x => !seciliTarih || x.tarih === seciliTarih) || nobetKayitlari[0];
+  const nobetArr = Array.isArray(nobetKayit?.detay) ? nobetKayit.detay : [];
+  const vakaKayit = vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0];
+  const vakaArr = Array.isArray(vakaKayit?.detay) ? vakaKayit.detay : [];
+
   $("#dashMeta").textContent = kfKayit ? ("Tarih: " + fmtTarih(kfKayit.tarih) + " · Güncelleme: " + fmtZaman(kfKayit.updated_at)) : "";
 
-  const seciliTarih = $("#tarihSec").value;
-  const kuvozEksik = girilmeyenler.filter(f => f.tip === "kuvoz").length;
-  const digerEksik = girilmeyenler.length - kuvozEksik;
-  const eksikMetin = kuvozEksik ? digerEksik + " + " + kuvozEksik + " küvöz" : String(digerEksik);
-  const nobetSayi = (nobetKayitlari.find(x => !seciliTarih || x.tarih === seciliTarih) || nobetKayitlari[0])?.detay?.length || 0;
-  const vakaSayi = (vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0])?.detay?.length || 0;
+  const bolum = (sinif, baslik, sayi, icerik) =>
+    '<section class="dash-bolum ' + sinif + '">' +
+      '<div class="dash-ust"><div class="dash-baslik">' + baslik + '</div><div class="dash-sayi">' + sayi + '</div></div>' +
+      '<div class="dash-liste">' + icerik + '</div>' +
+    '</section>';
+  const satir = (sol, sag) => '<div class="dash-satir"><span>' + sol + '</span><b>' + sag + '</b></div>';
+  const bos = metin => '<div class="empty ok">' + metin + '</div>';
 
-  const listeHtml = girilmeyenler.length
-    ? girilmeyenler.map(f => '<div class="eksik-satir">' + esc(f.form) + (f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : "") + '</div>').join("")
-    : '<div class="empty ok">Tüm kontrol formları girilmiş</div>';
+  // 1) Kontrol formları
+  const kontrolIcerik = girilmeyenler.length
+    ? girilmeyenler.map(f => satir(esc(f.form) + (f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : ""), "Girilmedi")).join("")
+    : bos("Tüm kontrol formları girilmiş");
 
-  const tone = (ok, kotu) => ok ? "t-green" : kotu;
+  // 2) Sorunlu formlar
+  const sorunluIcerik = sorDetay.length
+    ? sorDetay.map(r => satir(esc(r.form) + " — " + esc(r.soru), esc(r.cevap || "") + '<small>' + (r.tekrar ?? 1) + ' tekrar</small>')).join("")
+    : bos("Sorunlu form kaydı yok");
 
-  const vakaKayit = vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0];
+  // 3) Vaka hataları: hata başlığına göre kayıt sayısı
   const vakaGrup = {};
-  (Array.isArray(vakaKayit?.detay) ? vakaKayit.detay : []).forEach(v => { const k = v.tur || "Diğer"; vakaGrup[k] = (vakaGrup[k] || 0) + 1; });
-  const vakaSatirHtml = Object.entries(vakaGrup).sort((x, y) => y[1] - x[1]);
-  const vakaKutuHtml = '<div class="vaka-kutu"><div class="eksik-baslik">Vaka hataları</div>' +
-    (vakaSatirHtml.length
-      ? vakaSatirHtml.map(([k, n]) => '<div class="vaka-satir"><span>' + esc(k) + '</span><b>' + n + ' kayıt</b></div>').join("")
-      : '<div class="empty ok">Vaka hatası yok</div>') + '</div>';
+  vakaArr.forEach(v => { const k = v.tur || "Diğer"; vakaGrup[k] = (vakaGrup[k] || 0) + 1; });
+  const vakaIcerik = Object.keys(vakaGrup).length
+    ? Object.entries(vakaGrup).sort((x, y) => y[1] - x[1]).map(([k, n]) => satir(esc(k), n + " kayıt")).join("")
+    : bos("Vaka hatası yok");
+
+  // 4) Nöbet listesi: vardiya dağılımı
+  const vardiyaSay = { N: 0, S: 0, A: 0 };
+  nobetArr.forEach(s => { const k = tr(s.vardiya || "N"); vardiyaSay[k] = (vardiyaSay[k] || 0) + 1; });
+  const nobetIcerik = nobetArr.length
+    ? [["N", "Nöbet"], ["S", "Sabah"], ["A", "Akşam"]].map(([k, ad]) => satir(ad + " (" + k + ")", vardiyaSay[k] + " personel")).join("")
+    : bos("Seçili tarih için nöbet listesi yok");
 
   $("#dashKpi").innerHTML =
-    '<div class="dash-top">' +
-      `<div class="kpi ${tone(girilmeyenler.length === 0, "t-red")}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
-      '<div class="eksik-kutu ' + (girilmeyenler.length ? "" : "t-green-box") + '"><div class="eksik-baslik">Girilmeyen formlar</div>' + listeHtml + '</div>' +
-    '</div>' +
-    '<div class="kpi-row">' +
-      `<div class="kpi ${tone(sorSayi === 0, "t-amber")}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
-      `<div class="kpi t-blue"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
-      `<div class="kpi ${tone(vakaSayi === 0, "t-purple")}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>` +
-    '</div>' + vakaKutuHtml;
+    bolum(girilmeyenler.length ? "t-red" : "t-green", "Kontrol Formları", eksikMetni(girilmeyenler), kontrolIcerik) +
+    bolum(sorSayi ? "t-amber" : "t-green", "Sorunlu Formlar", sorSayi, sorunluIcerik) +
+    bolum(vakaArr.length ? "t-purple" : "t-green", "Vaka Hataları", vakaArr.length, vakaIcerik) +
+    bolum(nobetArr.length ? "t-blue" : "t-green", "Nöbet Listesi", nobetArr.length, nobetIcerik);
+  $("#dashOzet").innerHTML = "";
 }
 
 function renderKontrol(kayit, girilmeyenler) {
@@ -629,18 +680,23 @@ function renderVakalar(seciliTarih) {
   const satirlar = Array.isArray(kayit?.detay) ? kayit.detay : [];
   $("#cntVakalar").textContent = satirlar.length;
   $("#vakaMeta").textContent = kayit ? ("Tarih: " + fmtTarih(kayit.tarih)) : "";
+  vakaSatirlari = satirlar;
 
   if (!satirlar.length) {
     $("#vakaListe").innerHTML = '<div class="empty ok">Seçili tarih için vaka hatası kaydı bulunmuyor</div>';
     return;
   }
-
-  vakaSatirlari = satirlar;
-  $("#vakaListe").innerHTML = '<div class="tw"><table><thead><tr><th>#</th><th>Vaka No</th><th>Hata Türü</th><th>Açıklama</th><th>Durum</th></tr></thead><tbody>' +
-    satirlar.map((v, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(v.vaka_no || v.no || "")}</td><td>${esc(v.tur || v.hata || "")}</td><td class="wrap-cell">${esc(v.aciklama || "")}${v.bilgi ? ' <a href="#" class="info-lnk" data-vaka="' + i + '">(bilgi için tıklayın)</a>' : ""}</td><td><span class="warn-b">${esc(v.durum || "Açık")}</span></td></tr>`).join("") +
+  $("#vakaListe").innerHTML =
+    '<div class="tw"><table><thead><tr><th>Protokol No</th><th>Tarih</th><th>Hata Başlığı</th><th>Yapılması Gereken</th><th>HBYS Tarihi</th></tr></thead><tbody>' +
+    satirlar.map((v, i) =>
+      '<tr><td style="font-weight:700">' + esc(v.vaka_no || "") + '</td>' +
+      '<td>' + fmtTarih(v.tarih) + '</td>' +
+      '<td>' + esc(v.tur || "") + (v.bilgi ? ' <a href="#" class="info-lnk" data-vaka="' + i + '">(bilgi için tıklayın)</a>' : "") + '</td>' +
+      '<td class="wrap-cell">' + esc(v.aciklama || "") + '</td>' +
+      '<td>' + (v.hbys_var ? '<span class="pill-wait">Var</span>' : '<span class="pill-ok">Yok</span>') + '</td></tr>'
+    ).join("") +
     '</tbody></table></div>';
 }
-
 
 /* Bilgi popup'ı: kaynak asos'tan gelen HTML; betik ve olay özniteliklerini temizleyerek gösterilir */
 function guvenliHtml(html) {
