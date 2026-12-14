@@ -2611,24 +2611,24 @@ $("#egOnay").onclick = async () => {
 
     if (!payload.length) throw new Error("Gönderilecek ekip kaydı bulunamadı.");
 
-    // Aynı (tur, tarih, ekip_kod) varsa gün içi güncelleme (upsert) yapar
-    const { data: mevcutlar } = await db
-      .from("ekip_kalite_gonderim")
-      .select("ekip_kod, guncelleme_sayisi")
-      .eq("tur", egAktifTur)
-      .eq("tarih", tarih)
-      .in("ekip_kod", payload.map(x => x.ekip_kod));
-
-    const sayacMap = new Map((mevcutlar || []).map(m => [m.ekip_kod, (m.guncelleme_sayisi || 1) + 1]));
-    payload.forEach(item => { item.guncelleme_sayisi = sayacMap.get(item.ekip_kod) || 1; });
-
-    const { error } = await db
-      .from("ekip_kalite_gonderim")
-      .upsert(payload, { onConflict: "tur,tarih,ekip_kod" });
-
-    if (error) throw error;
-
-    const guncellenen = sayacMap.size;
+    // Her ekip için RPC: aynı gün tekrar gönderimde eski satırlar atomik olarak temizlenir
+    let guncellenen = 0;
+    for (const item of payload) {
+      const rpcAd = egAktifTur === "kontrol_form" ? "kalite_kontrolform_gonder" : "kalite_sorunlu_form_gonder";
+      const satirlar = egAktifTur === "kontrol_form"
+        ? item.detay.map(f => ({ form: f.form, tip: f.tip, adet: f.adet }))
+        : item.detay;
+      const { data: gonNo, error: rpcErr } = await db.rpc(rpcAd, {
+        p_ekip: item.ekip_kod,
+        p_tarih: tarih,
+        p_satirlar: satirlar,
+        p_gonderen: u.id,
+        p_gonderen_ad: u.adsoyad || "",
+        p_dosya: egAktifTur === "kontrol_form" ? kalFileName : sorFileName
+      });
+      if (rpcErr) throw rpcErr;
+      if (Number(gonNo) > 1) guncellenen++;
+    }
     const yeniEklenen = payload.length - guncellenen;
     msg.style.color = "var(--ok)";
     msg.textContent = "✓ Başarıyla gönderildi (" + yeniEklenen + " yeni, " + guncellenen + " gün içi güncelleme).";

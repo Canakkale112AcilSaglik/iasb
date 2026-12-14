@@ -298,21 +298,72 @@ async function oturumAc() {
   await verileriGetir();
 }
 
+/* ekip_panel_getir RPC'sinden gelen tablo satırlarını eski render fonksiyonlarının beklediği yapıya çevirir */
+function gruplaTarihe(satirlar, alan) {
+  const map = new Map();
+  satirlar.forEach(s => {
+    const t = s[alan];
+    if (!map.has(t)) map.set(t, []);
+    map.get(t).push(s);
+  });
+  return map;
+}
+
+function gonderimleriDonustur(p) {
+  const out = [];
+  const meta = rows => ({
+    updated_at: rows.map(r => r.updated_at).sort().pop(),
+    guncelleme_sayisi: Math.max(1, ...rows.map(r => r.gonderim_no || 1)),
+    gonderen_ad: rows.find(r => r.gonderen_ad)?.gonderen_ad || ""
+  });
+
+  gruplaTarihe(p.kontrol || [], "tarih").forEach((rows, tarih) => {
+    const temel = rows.filter(r => r.form_tipi === "temel");
+    const girilen = temel.filter(r => r.adet > 0).length;
+    out.push({
+      tur: "kontrol_form", tarih, ...meta(rows),
+      ozet: { temel_girilen: girilen, temel_toplam: temel.length, eksik_sayisi: temel.length - girilen, tamam: girilen === temel.length },
+      detay: rows.map(r => ({ form: r.form_adi, tip: r.form_tipi, adet: r.adet, durum: r.adet > 0 ? "Evet" : "Hayır" }))
+    });
+  });
+
+  gruplaTarihe(p.sorunlu || [], "tarih").forEach((rows, tarih) => {
+    out.push({
+      tur: "sorunlu_form", tarih, ...meta(rows),
+      ozet: {
+        sorun_satir: rows.length,
+        toplam_tekrar: rows.reduce((a, r) => a + (r.tekrar || 0), 0),
+        form_sayisi: new Set(rows.map(r => r.form_adi)).size
+      },
+      detay: rows.map(r => ({ form: r.form_adi, soru: r.soru, cevap: r.cevap, tekrar: r.tekrar, gunler: r.gunler }))
+    });
+  });
+
+  gruplaTarihe(p.nobet || [], "nobet_tarihi").forEach((rows, tarih) => {
+    out.push({
+      tur: "nobet_listesi", tarih, ...meta(rows),
+      detay: rows.map(r => ({ ad: r.personel_ad_soyad, gorev: r.gorev, vardiya: r.vardiya_kodu }))
+    });
+  });
+
+  gruplaTarihe(p.vaka || [], "vaka_tarihi").forEach((rows, tarih) => {
+    out.push({
+      tur: "vaka_hatasi", tarih, ...meta(rows),
+      detay: rows.map(r => ({ vaka_no: r.vaka_no, tur: r.hata_turu, aciklama: r.aciklama, durum: r.durum }))
+    });
+  });
+
+  return out.sort((x, y) => y.tarih.localeCompare(x.tarih));
+}
+
 async function verileriGetir() {
   if (!ekip) return;
-  const { data, error } = await db
-    .from("ekip_kalite_gonderim")
-    .select("*")
-    .eq("ekip_kod", ekip.kod)
-    .order("tarih", { ascending: false })
-    .order("updated_at", { ascending: false })
-    .limit(90);
-
-  if (error) {
-    $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error.message) + '</div>';
+  const { data, error } = await db.rpc("ekip_panel_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  if (error || !data) {
+    $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error?.message || "Bilinmeyen hata") + '</div>';
     return;
   }
-  tumGonderimler = data || [];
+  tumGonderimler = gonderimleriDonustur(data);
   nobetKayitlari = tumGonderimler.filter(x => x.tur === "nobet_listesi");
   vakaHatalari = tumGonderimler.filter(x => x.tur === "vaka_hatasi");
 
