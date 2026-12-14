@@ -403,11 +403,18 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
   const sorSayi = sorKayit?.ozet?.sorun_satir ?? (Array.isArray(sorKayit?.detay) ? sorKayit.detay.length : 0);
   $("#dashMeta").textContent = kfKayit ? ("Tarih: " + fmtTarih(kfKayit.tarih) + " · Güncelleme: " + fmtZaman(kfKayit.updated_at)) : "";
 
+  const seciliTarih = $("#tarihSec").value;
+  const kuvozEksik = girilmeyenler.filter(f => f.tip === "kuvoz").length;
+  const digerEksik = girilmeyenler.length - kuvozEksik;
+  const eksikMetin = kuvozEksik ? digerEksik + " + " + kuvozEksik + " küvöz" : String(digerEksik);
+  const nobetSayi = (nobetKayitlari.find(x => !seciliTarih || x.tarih === seciliTarih) || nobetKayitlari[0])?.detay?.length || 0;
+  const vakaSayi = (vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0])?.detay?.length || 0;
+
   $("#dashKpi").innerHTML =
-    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Kontrol Formu</span><b>${girilmeyenler.length}</b></div>` +
+    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetin}</b></div>` +
     `<div class="kpi ${sorSayi === 0 ? "ok" : "bad"}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
-    `<div class="kpi"><span>12 Temel Form</span><b>${oz.temel_girilen ?? 0} / ${oz.temel_toplam ?? 12}</b></div>` +
-    `<div class="kpi"><span>İstasyon</span><b style="font-size:15px">${esc(ekip?.kod || "")}</b></div>`;
+    `<div class="kpi ${nobetSayi === 0 ? "ok" : ""}"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
+    `<div class="kpi ${vakaSayi === 0 ? "ok" : "bad"}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>`;
 
   $("#dashOzet").innerHTML = girilmeyenler.length
     ? `<div class="missing-strip">${girilmeyenler.map(f => `<span class="missing-chip">${esc(f.form)} formu girilmemiş</span>`).join("")}</div>`
