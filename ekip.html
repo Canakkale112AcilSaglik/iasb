@@ -294,6 +294,8 @@ button.okbtn:hover{filter:brightness(1.12)}
 #viewSorunlu .tw th{background:#fffbeb;color:#92400e}
 .xls-btn{color:#166534;border-color:#86efac;background:#f0fdf4;font-weight:600}
 .xls-btn:hover{background:#dcfce7}
+
+.ekip-foot{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:11.5px;color:#bfd3f2;letter-spacing:.02em;pointer-events:none}
 </style>
 </head>
 <body>
@@ -316,9 +318,9 @@ button.okbtn:hover{filter:brightness(1.12)}
       <input id="ekipPw" type="password" autocomplete="current-password" required placeholder="Ekip şifrenizi giriniz">
       <div class="err hide" id="lerr" role="alert"></div>
       <button class="b" id="lbtn" style="width:100%;justify-content:center;margin-top:18px;padding:13px">🔓 Ekip Girişi Yap</button>
-      <a class="b g" href="index.html" style="width:100%;justify-content:center;margin-top:10px;padding:11px">← Başhekimlik / Birim Girişine Dön</a>
     </form>
   </div>
+  <div class="ekip-foot">Çanakkale İASB © 2026 • Agonya V1.4.11</div>
 </div>
 
 <div id="app" class="hide">
@@ -404,7 +406,7 @@ button.okbtn:hover{filter:brightness(1.12)}
     </section>
   </main>
 
-  <footer>Çanakkale İl Ambulans Servisi Başhekimliği · İstasyon Ekip Portalı - Agonya V1.3</footer>
+  <footer>Çanakkale İASB © 2026 • Agonya V1.4.11</footer>
 </div>
 
 <div class="modal-bg" id="infoModal"><div class="modal info-modal"><h3 id="infoTitle"></h3><div id="infoBody"></div><div style="text-align:right;margin-top:12px"><button type="button" class="b g" id="btnCloseInfo">Kapat</button></div></div></div>
@@ -457,7 +459,7 @@ async function ekipListesiYukle() {
     return;
   }
   sel.innerHTML = '<option value="" disabled selected>İstasyon / ekip seçiniz...</option>' +
-    data.map(x => `<option value="${esc(x.kod)}">${esc(x.kod)} — ${esc(x.istasyon)} (${esc(x.ilce)})</option>`).join("");
+    data.map(x => `<option value="${esc(x.kod)}">${esc(x.kod)} — ${esc(x.istasyon)}</option>`).join("");
 }
 
 $("#lf").addEventListener("submit", async e => {
