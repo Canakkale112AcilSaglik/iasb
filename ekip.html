@@ -1,443 +1,1090 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://adylgqlzumwnzgehqjwf.supabase.co; img-src 'self' data:; base-uri 'none'">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#1e2f4f">
-<title>İstasyon Ekip Portalı · Çanakkale 112 İASB</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
-<style>
-:root{--c:#1e2f4f;--d:#14213b;--acc:#1d5fd1;--ok:#146c3a;--okbg:#e6f6ec;--warn:#b42318;--warnbg:#fdecec;--mut:#64748b;--line:#dbe4f3}
-*{box-sizing:border-box}
-body{margin:0;background:#eef2f9;color:#1e293b;font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;min-height:100vh}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0}
-.hide{display:none!important}
-.b{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border-radius:12px;padding:9px 15px;font-weight:600;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.b:hover{filter:brightness(1.12)}
-.b.g{background:#fff;color:#1e293b;border:1px solid #cbd5e1}
-.b.g:hover{background:#f1f5f9}
-.b.ok{background:linear-gradient(135deg,#22a05a,#14783d)}
-.b:disabled{opacity:.6;cursor:default}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Çanakkale 112 İASB — Ekip & Kalite Ekranı</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-hover: #0b3961;
+      --primary-soft: #e8f1f8;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
 
-/* Giriş ekranı (index.html ile uyumlu tema) */
-#login{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;padding:20px;background:radial-gradient(circle at 15% 20%,rgba(56,132,220,.45),transparent 45%),radial-gradient(circle at 85% 85%,rgba(225,29,72,.35),transparent 45%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
-#login::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:44px 44px}
-.gkart{position:relative;margin:auto;display:grid;grid-template-columns:1.05fr 1fr;width:min(880px,100%);border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.18)}
-.gmarka{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:40px 30px;background:radial-gradient(circle at 50% 0,rgba(96,165,250,.35),transparent 60%),linear-gradient(160deg,#243a66,#14213b 70%,#0e1830)}
-.gic{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,255,255,.10),0 0 0 22px rgba(255,255,255,.05),0 18px 40px rgba(0,0,0,.4);margin-bottom:28px}
-.gic img{width:100%;height:100%;display:block;border-radius:50%}
-.gmarka h1{font-size:30px;line-height:1.15;margin:0}
-.gmarka p{margin:8px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2}
-.nabiz{width:100%;max-width:300px;height:54px;margin:18px 0;fill:none;stroke:#fb7185;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(251,113,133,.8))}
-.nabiz path{stroke-dasharray:100;animation:nabiz 3.2s linear infinite}
-@keyframes nabiz{0%{stroke-dashoffset:100}60%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
-.g112{display:flex;align-items:center;gap:12px;text-align:left}
-.g112 b{font-size:28px;background:#e11d48;border-radius:14px;padding:2px 14px;box-shadow:0 8px 20px rgba(225,29,72,.45)}
-.g112 span{font-size:12px;line-height:1.35;color:#dbe7fa;font-weight:600}
-#lf{display:flex;flex-direction:column;justify-content:center;padding:40px 36px}
-#lf h2{margin:0;font-size:25px;color:#14213b}
-#lf>p{margin:4px 0 14px;color:#64748b}
-label{display:block;font-size:11px;font-weight:700;color:#64748b;margin:10px 0 4px;text-transform:uppercase}
-input,select{width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc}
-input:focus,select:focus{outline:3px solid rgba(42,120,214,.35);border-color:#2a78d6;background:#fff}
-.err{color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:8px 10px;font-size:12.5px;text-align:center;margin-top:12px}
-@media(max-width:760px){.gkart{grid-template-columns:1fr;max-width:440px}.gmarka{padding:26px 20px}.gic{width:84px;height:84px;margin-bottom:18px}#lf{padding:26px 22px}}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Ana Uygulama */
-#app{display:flex;flex-direction:column;min-height:100vh}
-header{position:relative;overflow:hidden;padding:16px 20px 18px;color:#fff;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 24px rgba(11,20,40,.25)}
-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
-.hd-l{display:flex;align-items:center;gap:12px}
-.hd-l img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.15)}
-.hd-l h1{margin:0;font-size:19px}
-.hd-l small{display:block;font-size:11.5px;color:#bfd3f2;margin-top:2px}
-.hd-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
 
-main{max-width:1280px;width:100%;margin:0 auto;padding:16px 18px 40px;flex:1}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;background:#fff;padding:8px;border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);margin-bottom:14px;align-items:center}
-.tab{background:transparent;color:#33415a;border-radius:12px;padding:9px 16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}
-.tab:hover{background:#e8eef8}
-.tab.active{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;box-shadow:0 6px 16px rgba(30,47,79,.28)}
-.pill{background:rgba(255,255,255,.2);padding:1px 8px;border-radius:999px;font-size:11.5px}
-.tab:not(.active) .pill{background:#eef2f8;color:#33415a}
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 28px rgba(30,47,79,.08);margin-bottom:14px}
-.d-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.d-head h2{margin:0;font-size:16.5px;color:#12233f}
-.note{color:var(--mut);font-size:12.5px}
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0 14px}
-.kpi{background:#f8fafd;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.kpi span{display:block;font-size:12px;color:var(--mut);font-weight:600}
-.kpi b{display:block;font-size:24px;color:#12233f;margin-top:2px}
-.kpi.ok{background:var(--okbg);border-color:#b5e2c6}.kpi.ok b{color:var(--ok)}
-.kpi.bad{background:var(--warnbg);border-color:#f5c2c0}.kpi.bad b{color:var(--warn)}
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
 
-.tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:8px 11px;border-bottom:1px solid #edf0f4;text-align:left}
-th{position:sticky;top:0;background:#e6edf9;color:#14213b;font-weight:700;z-index:1}
-tr:hover td{background:#f7faff}
-.evet{display:inline-block;background:var(--okbg);color:var(--ok);border:1px solid #b5e2c6;border-radius:6px;padding:2px 9px;font-weight:700;font-size:12px}
-.hayir{display:inline-block;background:var(--warnbg);color:var(--warn);border:1px solid #f5c2c0;border-radius:6px;padding:2px 9px;font-weight:700;font-size:12px}
-.warn-b{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px solid #f0d9a0;border-radius:6px;padding:2px 9px;font-weight:700;font-size:12px}
-.tag{display:inline-block;font-size:10.5px;font-weight:700;background:#ede9fe;color:#5b21b6;border-radius:5px;padding:1px 6px;margin-left:6px}
-.empty{padding:24px;text-align:center;color:var(--mut);background:#f8fafd;border:1px dashed #cbd5e1;border-radius:12px}
-.empty.ok{color:var(--ok);background:var(--okbg);border-color:#b5e2c6;font-weight:600}
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+    }
 
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.bar input,.bar select{width:auto;padding:7px 11px;font-size:13px}
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
 
-dialog{border:0;border-radius:20px;padding:22px;width:min(440px,94vw);box-shadow:0 24px 60px rgba(15,23,42,.38)}
-dialog::backdrop{background:rgba(15,23,42,.6)}
-dialog h3{margin:0 0 6px;font-size:17px;color:#12233f}
-footer{text-align:center;padding:16px;font-size:11.5px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
-</style>
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 22px auto;
+      padding: 0 20px 40px;
+    }
+
+    .login-card {
+      max-width: 440px;
+      margin: 44px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-card h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .login-card p.sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .missing-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: var(--warn);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .missing-banner.all-done {
+      background: var(--ok-soft);
+      border-color: #bbf7d0;
+      color: var(--ok);
+    }
+
+    .missing-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .missing-pill {
+      background: #fff;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #334155;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+    .alert-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .alert-ok { background: var(--ok-soft); color: var(--ok); border: 1px solid #bbf7d0; }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-
-<div id="login">
-  <div class="gkart">
-    <div class="gmarka">
-      <div class="gic"><img src="logo-baslik.png" alt="Çanakkale 112 İASB"></div>
-      <h1>İstasyon Ekip Girişi</h1>
-      <p>Çanakkale İl Ambulans Servisi</p>
-      <svg class="nabiz" viewBox="0 0 320 60" aria-hidden="true"><path pathLength="100" d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>
-      <div class="g112"><b>112</b><span>Acil Sağlık<br>Hizmetleri</span></div>
-    </div>
-    <form id="lf">
-      <h2>Ekip Girişi</h2>
-      <p>İstasyon / ekip kodunuzu seçin ve şifrenizi girin.</p>
-      <label for="ekipSel">İstasyon / Ekip Kodu</label>
-      <select id="ekipSel" required><option value="">Yükleniyor...</option></select>
-      <label for="ekipPw">Şifre</label>
-      <input id="ekipPw" type="password" autocomplete="current-password" required placeholder="Ekip şifrenizi giriniz">
-      <div class="err hide" id="lerr" role="alert"></div>
-      <button class="b" id="lbtn" style="width:100%;justify-content:center;margin-top:18px;padding:13px">🔓 Ekip Girişi Yap</button>
-      <a class="b g" href="index.html" style="width:100%;justify-content:center;margin-top:10px;padding:11px">← Başhekimlik / Birim Girişine Dön</a>
-    </form>
-  </div>
-</div>
-
-<div id="app" class="hide">
-  <header>
-    <div class="hd-l">
-      <img src="logo-baslik.png" alt="112 İASB">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">112 İASB</div>
       <div>
-        <h1 id="hdIstasyon">İstasyon Ekip Portalı</h1>
-        <small id="hdAlt">Çanakkale İl Ambulans Servisi Başhekimliği</small>
+        <h1>Çanakkale İl Ambulans Servisi — Ekip &amp; Kalite Paneli</h1>
+        <p id="headerStatus">Giriş bekleniyor</p>
       </div>
     </div>
-    <div class="hd-r">
-      <span class="badge" id="hdKod"></span>
-      <button type="button" class="b g" id="btnYenile" style="padding:6px 11px;font-size:12px">🔄 Yenile</button>
-      <button type="button" class="b g" id="btnSifre" style="padding:6px 11px;font-size:12px">🔑 Şifre Değiştir</button>
-      <button type="button" class="b" id="btnCikis" style="padding:6px 11px;font-size:12px;background:#e11d48">Çıkış</button>
+    <div class="topbar-actions" id="topbarActions">
+      <button class="btn btn-ghost hidden" id="btnLogout" type="button">Çıkış Yap</button>
     </div>
   </header>
 
-  <main>
-    <div class="tabs" id="mainTabs">
-      <button type="button" class="tab active" data-tab="kontrol">📝 Kontrol Form Giriş <span class="pill" id="cntKontrol">0</span></button>
-      <button type="button" class="tab" data-tab="sorunlu">⚠️ Sorunlu Formlar <span class="pill" id="cntSorunlu">0</span></button>
-      <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
-        <label for="tarihSec" style="margin:0">Tarih:</label>
-        <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
-      </div>
-    </div>
+  <main class="container">
+    <!-- GİRİŞ EKRANI -->
+    <section class="login-card" id="loginSection">
+      <h2>Ekip Girişi</h2>
+      <p class="sub">İstasyon kodunuz ve şifreniz ile oturum açın (varsayılan şifre: <code>kod + 112</code>).</p>
 
-    <!-- KONTROL FORMU PANELİ -->
-    <section id="viewKontrol" class="panel">
-      <div class="d-head">
-        <h2>📝 Günlük Kontrol Formları Takibi</h2>
-        <span class="note" id="kfMeta"></span>
-      </div>
-      <div id="kfKpi" class="kpi-grid"></div>
-      <div class="bar">
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:13px;color:#1e293b;margin:0;cursor:pointer">
-          <input type="checkbox" id="chkSadeceEksik" style="width:auto"> Sadece girilmeyen (Hayır) formları göster
-        </label>
-        <input type="search" id="kfAra" placeholder="Form adı ara..." style="min-width:220px;margin-left:auto">
-      </div>
-      <div id="kfListe"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="stationSelect">İstasyon / Ekip</label>
+          <select id="stationSelect" class="form-control" required>
+            <option value="">İstasyonlar yükleniyor...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Şifre</label>
+          <input id="passwordInput" type="password" class="form-control" placeholder="Örn: 1701112" required />
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%; padding: 10px;" type="submit">Giriş Yap</button>
+        <div class="alert alert-err" id="loginError"></div>
+      </form>
     </section>
 
-    <!-- SORUNLU FORMLAR PANELİ -->
-    <section id="viewSorunlu" class="panel hide">
-      <div class="d-head">
-        <h2>⚠️ Sorunlu Formlar Bildirimi</h2>
-        <span class="note" id="sorMeta"></span>
+    <!-- ANA UYGULAMA EKRANI -->
+    <section id="appSection" class="hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="dashboard" type="button">Dashboard</button>
+        <button class="tab-btn" data-tab="kontrol" type="button">Kontrol Formu &amp; Sorunlu Formlar</button>
+        <button class="tab-btn" data-tab="nobet" type="button">Nöbet Listesi</button>
+        <button class="tab-btn" data-tab="vakalar" type="button">Vaka Hataları</button>
       </div>
-      <div id="sorKpi" class="kpi-grid"></div>
-      <div class="bar">
-        <input type="search" id="sorAra" placeholder="Form, soru veya cevap ara..." style="min-width:240px">
+
+      <!-- 1) DASHBOARD -->
+      <div id="tab-dashboard" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Aktif İstasyon / Ekip</div>
+            <div class="kpi-value" id="kpiStations">0</div>
+            <div class="kpi-sub">Çanakkale geneli kayıtlı birim</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Bugün Girilmeyen Form</div>
+            <div class="kpi-value" id="kpiMissing">0</div>
+            <div class="kpi-sub">Seçili tarihte eksik form sayısı</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sorunlu Form Kaydı</div>
+            <div class="kpi-value" id="kpiProblemForms">0</div>
+            <div class="kpi-sub">Seçili tarihteki sorunlu form gönderimi</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Açık Vaka Hatası</div>
+            <div class="kpi-value" id="kpiCaseErrors">0</div>
+            <div class="kpi-sub">İncelenmesi beklenen vaka kaydı</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Günlük Özet &amp; Eksik Form Durumu</div>
+              <div class="card-sub">Tarihe göre kontrol formu ve sorunlu form tamamlanma durumu</div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <input type="date" id="dashboardDate" class="form-control" style="width: auto;" />
+              <button class="btn" id="btnRefreshDashboard" type="button">Yenile</button>
+            </div>
+          </div>
+          <div id="dashboardMissingBanner" class="missing-banner">
+            <span id="dashboardMissingText">Durum hesaplanıyor...</span>
+            <span class="badge badge-info" id="dashboardCompletionBadge">%0</span>
+          </div>
+          <div class="table-wrap" style="margin-top: 14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>İlçe</th>
+                  <th>İstasyon</th>
+                  <th>Kod</th>
+                  <th>Kontrol Formu</th>
+                  <th>Sorunlu Form</th>
+                  <th>Son Güncelleme</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div id="sorListe"></div>
+
+      <!-- 2) KONTROL FORMU (SADECE DOLDURULMAYANLAR) + ALTINDA SORUNLU FORMLAR -->
+      <div id="tab-kontrol" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Kontrol Formu Girişi (Sadece Doldurulmayan Formlar)</div>
+              <div class="card-sub">Seçili tarihte henüz girilmemiş formlar aşağıda görünür; tamamlanan form listeden düşer.</div>
+            </div>
+            <input type="date" id="controlDate" class="form-control" style="width: auto;" />
+          </div>
+
+          <div class="missing-banner" id="pendingFormsBanner">
+            <span id="pendingFormsSummary">Eksik formlar kontrol ediliyor...</span>
+          </div>
+          <div class="missing-tags" id="pendingFormsChips"></div>
+
+          <form id="controlForm" style="margin-top: 16px;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="pendingFormSelect">Girilmemiş Form Seçin</label>
+                <select id="pendingFormSelect" class="form-control" required></select>
+              </div>
+              <div class="form-group">
+                <label for="controlInspector">Kontrolü Yapan / Gönderen</label>
+                <input id="controlInspector" type="text" class="form-control" placeholder="Ad Soyad / Ekip Görevlisi" required />
+              </div>
+              <div class="form-group">
+                <label for="controlStatus">Kontrol Sonucu</label>
+                <select id="controlStatus" class="form-control">
+                  <option value="Uygun">Uygun</option>
+                  <option value="Eksik Var">Eksik Var</option>
+                  <option value="Bakım Gerekli">Bakım Gerekli</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="controlNotes">Kontrol Notu / Açıklama</label>
+              <input id="controlNotes" type="text" class="form-control" placeholder="Varsa kontrol bulgularını yazın" />
+            </div>
+
+            <button class="btn btn-primary" type="submit" id="btnSubmitControl">Formu Kaydet</button>
+            <div class="alert alert-ok" id="controlSuccess"></div>
+            <div class="alert alert-err" id="controlError"></div>
+          </form>
+        </div>
+
+        <!-- ALT BÖLÜM: SORUNLU FORMLAR -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Sorunlu Formlar</div>
+              <div class="card-sub">Hatalı, eksik veya sorunlu tespit edilen formları kaydedin ve görüntüleyin</div>
+            </div>
+          </div>
+
+          <form id="problemForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="problemFormType">Sorunlu Form Adı</label>
+                <select id="problemFormType" class="form-control" required>
+                  <option value="Vaka Kayıt Formu">Vaka Kayıt Formu</option>
+                  <option value="Ambulans Günlük Kontrol Formu">Ambulans Günlük Kontrol Formu</option>
+                  <option value="Narkotik / İlaç Teslim Formu">Narkotik / İlaç Teslim Formu</option>
+                  <option value="Tıbbi Cihaz Kontrol Formu">Tıbbi Cihaz Kontrol Formu</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="problemReason">Sorun Nedeni</label>
+                <input id="problemReason" type="text" class="form-control" placeholder="Örn: İmza eksik, saat uyuşmazlığı, malzeme arızası" required />
+              </div>
+              <div class="form-group">
+                <label for="problemReporter">Bildiren Kişi</label>
+                <input id="problemReporter" type="text" class="form-control" placeholder="Ad Soyad" required />
+              </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Sorunlu Form Bildir</button>
+            <div class="alert alert-ok" id="problemSuccess"></div>
+            <div class="alert alert-err" id="problemError"></div>
+          </form>
+
+          <div class="table-wrap" style="margin-top: 16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>İstasyon</th>
+                  <th>Form / Özet</th>
+                  <th>Bildiren</th>
+                  <th>Güncelleme</th>
+                </tr>
+              </thead>
+              <tbody id="problemTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3) NÖBET LİSTESİ (N=Nöbet, S=Sabah, A=Akşam) -->
+      <div id="tab-nobet" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Nöbet Listesi</div>
+              <div class="card-sub">Vardiya kodları: <strong>N</strong> = Nöbet, <strong>S</strong> = Sabah, <strong>A</strong> = Akşam</div>
+            </div>
+            <span class="badge badge-info" id="nobetStationBadge">-</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Personel</th>
+                  <th>Görev / Unvan</th>
+                  <th>Vardiya Kodu</th>
+                  <th>Vardiya Türü</th>
+                  <th>Dönem / Açıklama</th>
+                </tr>
+              </thead>
+              <tbody id="nobetTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4) VAKA HATALARI -->
+      <div id="tab-vakalar" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Vaka Hataları</div>
+              <div class="card-sub">Vaka kayıtlarında tespit edilen kontrol ve veri hataları</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vaka No</th>
+                  <th>Tarih</th>
+                  <th>Hata Türü</th>
+                  <th>Açıklama</th>
+                  <th>Durum</th>
+                </tr>
+              </thead>
+              <tbody id="vakaTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer>Çanakkale İl Ambulans Servisi Başhekimliği · İstasyon Ekip Portalı</footer>
-</div>
+  <script>
+    // =========================================================================
+    // SUPABASE BAĞLANTI AYARLARI
+    // Projendeki SUPABASE_URL ve SUPABASE_ANON_KEY değerlerini yazın
+    // =========================================================================
+    const SUPABASE_URL = window.SUPABASE_URL || "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || "YOUR_SUPABASE_ANON_KEY";
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-<dialog id="pwDlg">
-  <form id="pwForm">
-    <h3>🔑 Ekip Şifresi Değiştir</h3>
-    <p id="pwNot" class="note" style="margin:4px 0 10px">Yeni şifrenizi belirleyin (en az 4 karakter).</p>
-    <label for="pwYeni1">Yeni Şifre</label>
-    <input id="pwYeni1" type="password" minlength="4" required>
-    <label for="pwYeni2">Yeni Şifre (Tekrar)</label>
-    <input id="pwYeni2" type="password" minlength="4" required>
-    <div class="err hide" id="pwErr"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
-      <button type="button" class="b g" id="pwIptal">İptal</button>
-      <button type="submit" class="b ok">Kaydet</button>
-    </div>
-  </form>
-</dialog>
+    // Günlük kontrol edilmesi beklenen form listesi
+    const REQUIRED_CONTROL_FORMS = [
+      "Ambulans Günlük Kontrol Formu",
+      "Tıbbi Cihaz Kontrol Formu",
+      "Narkotik / İlaç Teslim Formu",
+      "İstasyon Hijyen & Soğuk Zincir Formu"
+    ];
 
-<script>
-"use strict";
-const SB_URL = "https://adylgqlzumwnzgehqjwf.supabase.co";
-const SB_KEY = "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4";
-const db = window.supabase.createClient(SB_URL, SB_KEY);
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const tr = s => String(s ?? "").toLocaleUpperCase("tr-TR");
-const fmtTarih = iso => iso ? iso.split("-").reverse().join(".") : "—";
-const fmtZaman = ts => {
-  if (!ts) return "";
-  const d = new Date(ts);
-  return d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-};
+    // Vardiya tanımı: N = Nöbet, S = Sabah, A = Akşam
+    const SHIFT_LABELS = {
+      N: "Nöbet",
+      S: "Sabah",
+      A: "Akşam"
+    };
 
-let ekip = null;
-let tumGonderimler = [];
-let aktifTab = "kontrol";
+    let currentSession = null;
+    let stationsList = [];
+    let submissionsForDate = [];
 
-async function ekipListesiYukle() {
-  const sel = $("#ekipSel");
-  const { data, error } = await db.rpc("ekip_giris_listesi");
-  if (error || !Array.isArray(data) || !data.length) {
-    sel.innerHTML = '<option value="">Ekip listesi yüklenemedi</option>';
-    return;
-  }
-  sel.innerHTML = '<option value="" disabled selected>İstasyon / ekip seçiniz...</option>' +
-    data.map(x => `<option value="${esc(x.kod)}">${esc(x.kod)} — ${esc(x.istasyon)} (${esc(x.ilce)})</option>`).join("");
-}
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
 
-$("#lf").addEventListener("submit", async e => {
-  e.preventDefault();
-  const kod = $("#ekipSel").value;
-  const sifre = $("#ekipPw").value;
-  const errEl = $("#lerr"), btn = $("#lbtn");
-  errEl.classList.add("hide");
-  if (!kod) { errEl.textContent = "Lütfen istasyon seçin."; errEl.classList.remove("hide"); return; }
-  btn.disabled = true;
-  const { data, error } = await db.rpc("ekip_giris_yap", { p_kod: kod, p_sifre: sifre });
-  btn.disabled = false;
-  if (error || !Array.isArray(data) || !data.length) {
-    errEl.textContent = "Ekip kodu veya şifre hatalı.";
-    errEl.classList.remove("hide");
-    return;
-  }
-  ekip = { ...data[0], _sifre: sifre };
-  try { sessionStorage.setItem("iasb_ekip", JSON.stringify(ekip)); } catch (e2) {}
-  await oturumAc();
-});
-
-async function oturumAc() {
-  $("#login").classList.add("hide");
-  $("#app").classList.remove("hide");
-  $("#hdIstasyon").textContent = ekip.istasyon;
-  $("#hdAlt").textContent = ekip.ilce + " · Çanakkale 112 İl Ambulans Servisi";
-  $("#hdKod").textContent = "Ekip Kodu: " + ekip.kod;
-  await verileriGetir();
-}
-
-async function verileriGetir() {
-  if (!ekip) return;
-  const { data, error } = await db
-    .from("ekip_kalite_gonderim")
-    .select("*")
-    .eq("ekip_kod", ekip.kod)
-    .order("tarih", { ascending: false })
-    .order("updated_at", { ascending: false })
-    .limit(60);
-
-  if (error) {
-    $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error.message) + '</div>';
-    return;
-  }
-  tumGonderimler = data || [];
-  const tarihler = [...new Set(tumGonderimler.map(x => x.tarih))].sort((a, b) => b.localeCompare(a));
-  const tSel = $("#tarihSec");
-  const onceki = tSel.value;
-  if (!tarihler.length) {
-    tSel.innerHTML = '<option value="">Kayıt yok</option>';
-  } else {
-    tSel.innerHTML = tarihler.map((t, i) => `<option value="${esc(t)}">${fmtTarih(t)}${i === 0 ? " (Son)" : ""}</option>`).join("");
-    if (tarihler.includes(onceki)) tSel.value = onceki;
-  }
-  renderAktif();
-}
-
-function renderAktif() {
-  const seciliTarih = $("#tarihSec").value;
-  const kfKayit = tumGonderimler.find(x => x.tur === "kontrol_form" && (!seciliTarih || x.tarih === seciliTarih));
-  const sorKayit = tumGonderimler.find(x => x.tur === "sorunlu_form" && (!seciliTarih || x.tarih === seciliTarih));
-
-  const kfEksik = kfKayit?.ozet?.eksik_sayisi ?? 0;
-  const sorSayi = sorKayit?.ozet?.sorun_satir ?? 0;
-  $("#cntKontrol").textContent = kfKayit ? (kfEksik === 0 ? "Tam ✓" : kfEksik + " eksik") : "Yok";
-  $("#cntSorunlu").textContent = sorSayi;
-
-  renderKontrol(kfKayit);
-  renderSorunlu(sorKayit);
-}
-
-function renderKontrol(kayit) {
-  const meta = $("#kfMeta"), kpi = $("#kfKpi"), liste = $("#kfListe");
-  if (!kayit) {
-    meta.textContent = "";
-    kpi.innerHTML = "";
-    liste.innerHTML = '<div class="empty">Seçili tarih için Kalite Birimi tarafından gönderilmiş Kontrol Formu kaydı bulunmuyor.</div>';
-    return;
-  }
-  const oz = kayit.ozet || {};
-  const detay = Array.isArray(kayit.detay) ? kayit.detay : [];
-  meta.textContent = "Tarih: " + fmtTarih(kayit.tarih) + " · Son güncelleme: " + fmtZaman(kayit.updated_at) + (kayit.guncelleme_sayisi > 1 ? " (" + kayit.guncelleme_sayisi + ". güncelleme)" : "");
-
-  kpi.innerHTML =
-    `<div class="kpi"><span>12 Temel Form Durumu</span><b>${oz.temel_girilen ?? 0} / ${oz.temel_toplam ?? 12}</b></div>` +
-    `<div class="kpi ${oz.eksik_sayisi === 0 ? "ok" : "bad"}"><span>Eksik Temel Form</span><b>${oz.eksik_sayisi ?? 0}</b></div>` +
-    `<div class="kpi"><span>Gönderen Birim</span><b style="font-size:15px">${esc(kayit.gonderen_ad || "Kalite Birimi")}</b></div>`;
-
-  const sadeceEksik = $("#chkSadeceEksik").checked;
-  const q = tr($("#kfAra").value.trim());
-  const filtreli = detay.filter(f => {
-    if (sadeceEksik && f.durum === "Evet") return false;
-    if (q && !tr(f.form).includes(q)) return false;
-    return true;
-  });
-
-  if (!filtreli.length) {
-    liste.innerHTML = '<div class="empty ok">' + (sadeceEksik ? "Eksik kontrol formunuz bulunmuyor, tüm formlar girilmiş ✓" : "Aramaya uygun form bulunamadı.") + '</div>';
-    return;
-  }
-
-  liste.innerHTML = '<div class="tw"><table><thead><tr><th>#</th><th>Form Adı</th><th style="text-align:center">Girilen Adet</th><th style="text-align:center">Durum</th></tr></thead><tbody>' +
-    filtreli.map((f, i) => {
-      const tag = f.tip === "kuvoz" ? '<span class="tag">Küvöz</span>' : f.tip === "ekstra" ? '<span class="tag" style="background:#fef3c7;color:#92400e">Ek</span>' : "";
-      const badge = f.durum === "Evet" ? '<span class="evet">Evet (Girilmiş)</span>' : '<span class="hayir">Hayır (Eksik)</span>';
-      return `<tr><td>${i + 1}</td><td>${esc(f.form)}${tag}</td><td style="text-align:center;font-weight:700">${f.adet ?? 0}</td><td style="text-align:center">${badge}</td></tr>`;
-    }).join("") +
-    '</tbody></table></div>';
-}
-
-function renderSorunlu(kayit) {
-  const meta = $("#sorMeta"), kpi = $("#sorKpi"), liste = $("#sorListe");
-  if (!kayit || !Array.isArray(kayit.detay) || !kayit.detay.length) {
-    meta.textContent = kayit ? ("Tarih: " + fmtTarih(kayit.tarih)) : "";
-    kpi.innerHTML = "";
-    liste.innerHTML = '<div class="empty ok">Seçili tarih için ekibinize ait sorunlu form kaydı bulunmuyor ✓</div>';
-    return;
-  }
-  const oz = kayit.ozet || {};
-  const detay = kayit.detay;
-  meta.textContent = "Tarih: " + fmtTarih(kayit.tarih) + " · Son güncelleme: " + fmtZaman(kayit.updated_at) + (kayit.guncelleme_sayisi > 1 ? " (" + kayit.guncelleme_sayisi + ". güncelleme)" : "");
-
-  kpi.innerHTML =
-    `<div class="kpi bad"><span>Farklı Sorun Başlığı</span><b>${oz.sorun_satir ?? detay.length}</b></div>` +
-    `<div class="kpi"><span>Toplam Tekrar Sayısı</span><b>${oz.toplam_tekrar ?? 0}</b></div>` +
-    `<div class="kpi"><span>Etkilenen Form Tipi</span><b>${oz.form_sayisi ?? 0}</b></div>`;
-
-  const q = tr($("#sorAra").value.trim());
-  const filtreli = detay.filter(r => !q || tr([r.form, r.soru, r.cevap].join(" ")).includes(q));
-
-  if (!filtreli.length) {
-    liste.innerHTML = '<div class="empty">Aramaya uygun kayıt bulunamadı.</div>';
-    return;
-  }
-
-  liste.innerHTML = '<div class="tw"><table><thead><tr><th>#</th><th>Form Adı</th><th>Soru</th><th>Cevap / Tespit</th><th style="text-align:right">Tekrar</th></tr></thead><tbody>' +
-    filtreli.map((r, i) => {
-      const u = tr(r.cevap);
-      const cls = (u === "YOK" || u === "HAYIR" || u === "ARIZALI" || u === "BOZUK" || u === "HASARLI") ? "hayir" : "warn-b";
-      return `<tr><td>${i + 1}</td><td style="font-weight:600">${esc(r.form)}</td><td>${esc(r.soru)}</td><td><span class="${cls}">${esc(r.cevap)}</span></td><td style="text-align:right;font-weight:700">${r.tekrar ?? 1}</td></tr>`;
-    }).join("") +
-    '</tbody></table></div>';
-}
-
-$("#mainTabs").addEventListener("click", ev => {
-  const b = ev.target.closest(".tab");
-  if (!b) return;
-  aktifTab = b.dataset.tab;
-  document.querySelectorAll("#mainTabs .tab").forEach(x => x.classList.toggle("active", x === b));
-  $("#viewKontrol").classList.toggle("hide", aktifTab !== "kontrol");
-  $("#viewSorunlu").classList.toggle("hide", aktifTab !== "sorunlu");
-});
-
-$("#tarihSec").onchange = renderAktif;
-$("#chkSadeceEksik").onchange = renderAktif;
-$("#kfAra").oninput = renderAktif;
-$("#sorAra").oninput = renderAktif;
-$("#btnYenile").onclick = verileriGetir;
-
-$("#btnCikis").onclick = () => {
-  ekip = null;
-  try { sessionStorage.removeItem("iasb_ekip"); } catch (e) {}
-  $("#app").classList.add("hide");
-  $("#login").classList.remove("hide");
-  $("#ekipPw").value = "";
-};
-
-$("#btnSifre").onclick = () => {
-  $("#pwForm").reset();
-  $("#pwErr").classList.add("hide");
-  $("#pwDlg").showModal();
-};
-$("#pwIptal").onclick = () => $("#pwDlg").close();
-$("#pwForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const p1 = $("#pwYeni1").value, p2 = $("#pwYeni2").value, err = $("#pwErr");
-  err.classList.add("hide");
-  if (p1 !== p2) { err.textContent = "Şifreler eşleşmiyor."; err.classList.remove("hide"); return; }
-  const { data, error } = await db.rpc("ekip_sifre_degistir", {
-    p_kod: ekip.kod,
-    p_eski_sifre: ekip._sifre,
-    p_yeni_sifre: p1
-  });
-  if (error || !data) {
-    err.textContent = "Şifre güncellenemedi: " + (error?.message || "Mevcut oturum doğrulanamadı.");
-    err.classList.remove("hide");
-    return;
-  }
-  ekip._sifre = p1;
-  ekip.sifre_degisti = true;
-  try { sessionStorage.setItem("iasb_ekip", JSON.stringify(ekip)); } catch (e2) {}
-  $("#pwDlg").close();
-  alert("Ekip şifreniz güncellendi.");
-});
-
-(async () => {
-  await ekipListesiYukle();
-  try {
-    const kayitli = JSON.parse(sessionStorage.getItem("iasb_ekip") || "null");
-    if (kayitli && kayitli.kod && kayitli._sifre) {
-      const { data } = await db.rpc("ekip_giris_yap", { p_kod: kayitli.kod, p_sifre: kayitli._sifre });
-      if (Array.isArray(data) && data.length) {
-        ekip = { ...data[0], _sifre: kayitli._sifre };
-        await oturumAc();
+    function setAlerts(okId, errId, okMsg = "", errMsg = "") {
+      const okEl = document.getElementById(okId);
+      const errEl = document.getElementById(errId);
+      if (okEl) {
+        okEl.textContent = okMsg;
+        okEl.classList.toggle("show", Boolean(okMsg));
+      }
+      if (errEl) {
+        errEl.textContent = errMsg;
+        errEl.classList.toggle("show", Boolean(errMsg));
       }
     }
-  } catch (e) {}
-})();
-</script>
+
+    // İstasyon listesini RPC üzerinden yükle
+    async function loadStations() {
+      const selectEl = document.getElementById("stationSelect");
+      try {
+        const { data, error } = await sbClient.rpc("ekip_giris_listesi");
+        if (error) throw error;
+        stationsList = data || [];
+        selectEl.innerHTML = '<option value="">İstasyon seçiniz...</option>';
+        stationsList.forEach((st) => {
+          const opt = document.createElement("option");
+          opt.value = st.kod;
+          opt.textContent = `${st.istasyon} (${st.kod}) — ${st.ilce}`;
+          selectEl.appendChild(opt);
+        });
+      } catch (err) {
+        selectEl.innerHTML = '<option value="">İstasyon listesi alınamadı</option>';
+        setAlerts(null, "loginError", "", `İstasyon listesi yüklenemedi: ${err.message}`);
+      }
+    }
+
+    // Ekip giriş işlemi
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAlerts(null, "loginError", "", "");
+      const kod = document.getElementById("stationSelect").value;
+      const sifre = document.getElementById("passwordInput").value;
+
+      try {
+        const { data, error } = await sbClient.rpc("ekip_giris_yap", {
+          p_kod: kod,
+          p_sifre: sifre
+        });
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          throw new Error("İstasyon kodu veya şifre hatalı.");
+        }
+
+        currentSession = data[0];
+        localStorage.setItem("iasb_ekip_session", JSON.stringify(currentSession));
+        enterApp();
+      } catch (err) {
+        setAlerts(null, "loginError", "", err.message || "Giriş yapılamadı.");
+      }
+    });
+
+    function enterApp() {
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("headerStatus").textContent =
+        `${currentSession.istasyon} (${currentSession.kod}) • ${currentSession.ilce}`;
+      document.getElementById("nobetStationBadge").textContent =
+        `${currentSession.istasyon} (${currentSession.kod})`;
+
+      const today = todayISO();
+      document.getElementById("dashboardDate").value = today;
+      document.getElementById("controlDate").value = today;
+
+      renderNobetList();
+      renderVakaHatalari();
+      refreshAllData();
+    }
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      localStorage.removeItem("iasb_ekip_session");
+      currentSession = null;
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("headerStatus").textContent = "Giriş bekleniyor";
+    });
+
+    // Sekme geçişleri
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove("hidden");
+      });
+    });
+
+    // Seçili tarih için ekip_kalite_gonderim kayıtlarını çek
+    async function fetchSubmissions(targetDate) {
+      const { data, error } = await sbClient
+        .from("ekip_kalite_gonderim")
+        .select("*")
+        .eq("tarih", targetDate)
+        .order("updated_at", { ascending: false });
+
+      if (error) {
+        console.error("Gönderim verisi alınamadı:", error);
+        return [];
+      }
+      return data || [];
+    }
+
+    // Doldurulmamış formları hesapla ve "..... formu girilmemiş" formatında göster
+    function getMissingFormsForStation(stationCode, targetDate) {
+      const controlRow = submissionsForDate.find(
+        (r) => r.tur === "kontrol_form" && r.ekip_kod === stationCode && r.tarih === targetDate
+      );
+
+      let submittedNames = [];
+      if (controlRow && Array.isArray(controlRow.detay)) {
+        submittedNames = controlRow.detay
+          .map((item) => item.form_adi || item.form || "")
+          .filter(Boolean);
+      }
+
+      return REQUIRED_CONTROL_FORMS.filter((fName) => !submittedNames.includes(fName));
+    }
+
+    function renderPendingControlUI() {
+      const targetDate = document.getElementById("controlDate").value || todayISO();
+      const missing = getMissingFormsForStation(currentSession.kod, targetDate);
+
+      const banner = document.getElementById("pendingFormsBanner");
+      const summary = document.getElementById("pendingFormsSummary");
+      const chipsEl = document.getElementById("pendingFormsChips");
+      const selectEl = document.getElementById("pendingFormSelect");
+      const submitBtn = document.getElementById("btnSubmitControl");
+
+      chipsEl.innerHTML = "";
+      selectEl.innerHTML = "";
+
+      if (missing.length === 0) {
+        banner.classList.add("all-done");
+        summary.textContent = `${targetDate} tarihi için tüm kontrol formları girilmiştir.`;
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Girilmemiş form bulunmuyor";
+        selectEl.appendChild(opt);
+        selectEl.disabled = true;
+        submitBtn.disabled = true;
+      } else {
+        banner.classList.remove("all-done");
+        summary.textContent = `${targetDate} tarihinde ${missing.length} adet form girilmemiş görünüyor:`;
+        selectEl.disabled = false;
+        submitBtn.disabled = false;
+
+        missing.forEach((formName) => {
+          const chip = document.createElement("span");
+          chip.className = "missing-pill";
+          chip.textContent = `${formName} girilmemiş`;
+          chipsEl.appendChild(chip);
+
+          const opt = document.createElement("option");
+          opt.value = formName;
+          opt.textContent = `${formName} girilmemiş`;
+          selectEl.appendChild(opt);
+        });
+      }
+    }
+
+    // Kontrol formu gönderimi (RPC üzerinden güvenli kayıt)
+    document.getElementById("controlForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAlerts("controlSuccess", "controlError", "", "");
+
+      const targetDate = document.getElementById("controlDate").value || todayISO();
+      const formName = document.getElementById("pendingFormSelect").value;
+      const inspector = document.getElementById("controlInspector").value.trim();
+      const statusVal = document.getElementById("controlStatus").value;
+      const notes = document.getElementById("controlNotes").value.trim();
+
+      if (!formName) {
+        setAlerts("controlSuccess", "controlError", "", "Gönderilecek girilmemiş form seçilmedi.");
+        return;
+      }
+
+      const existing = submissionsForDate.find(
+        (r) => r.tur === "kontrol_form" && r.ekip_kod === currentSession.kod && r.tarih === targetDate
+      );
+
+      const prevDetay = existing && Array.isArray(existing.detay) ? existing.detay : [];
+      const newEntry = {
+        form_adi: formName,
+        sonuc: statusVal,
+        aciklama: notes,
+        kayit_zamani: new Date().toISOString()
+      };
+      const updatedDetay = [...prevDetay.filter((d) => d.form_adi !== formName), newEntry];
+      const ozet = {
+        tamamlanan_form_sayisi: updatedDetay.length,
+        bekleyen_form_sayisi: Math.max(0, REQUIRED_CONTROL_FORMS.length - updatedDetay.length),
+        son_sonuc: statusVal
+      };
+
+      try {
+        const { error } = await sbClient.rpc("ekip_kalite_form_kaydet", {
+          p_tur: "kontrol_form",
+          p_tarih: targetDate,
+          p_ekip_kod: currentSession.kod,
+          p_istasyon: currentSession.istasyon,
+          p_ozet: ozet,
+          p_detay: updatedDetay,
+          p_gonderen_ad: inspector,
+          p_dosya_adi: null
+        });
+        if (error) throw error;
+
+        document.getElementById("controlNotes").value = "";
+        setAlerts("controlSuccess", "controlError", `"${formName}" kaydedildi ve bekleyen listeden çıkarıldı.`, "");
+        await refreshAllData();
+      } catch (err) {
+        setAlerts("controlSuccess", "controlError", "", `Gönderim hatası: ${err.message}`);
+      }
+    });
+
+    // Sorunlu form bildirimi
+    document.getElementById("problemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAlerts("problemSuccess", "problemError", "", "");
+
+      const targetDate = document.getElementById("controlDate").value || todayISO();
+      const pForm = document.getElementById("problemFormType").value;
+      const reason = document.getElementById("problemReason").value.trim();
+      const reporter = document.getElementById("problemReporter").value.trim();
+
+      const existing = submissionsForDate.find(
+        (r) => r.tur === "sorunlu_form" && r.ekip_kod === currentSession.kod && r.tarih === targetDate
+      );
+      const prevDetay = existing && Array.isArray(existing.detay) ? existing.detay : [];
+      const updatedDetay = [
+        ...prevDetay,
+        {
+          form_adi: pForm,
+          sorun_nedeni: reason,
+          bildiren: reporter,
+          kayit_zamani: new Date().toISOString()
+        }
+      ];
+
+      try {
+        const { error } = await sbClient.rpc("ekip_kalite_form_kaydet", {
+          p_tur: "sorunlu_form",
+          p_tarih: targetDate,
+          p_ekip_kod: currentSession.kod,
+          p_istasyon: currentSession.istasyon,
+          p_ozet: { sorunlu_kayit_sayisi: updatedDetay.length, son_form: pForm },
+          p_detay: updatedDetay,
+          p_gonderen_ad: reporter,
+          p_dosya_adi: null
+        });
+        if (error) throw error;
+
+        document.getElementById("problemReason").value = "";
+        setAlerts("problemSuccess", "problemError", "Sorunlu form kaydı eklendi.", "");
+        await refreshAllData();
+      } catch (err) {
+        setAlerts("problemSuccess", "problemError", "", `Sorunlu form gönderim hatası: ${err.message}`);
+      }
+    });
+
+    function renderProblemTable() {
+      const tbody = document.getElementById("problemTableBody");
+      const rows = submissionsForDate.filter((r) => r.tur === "sorunlu_form");
+      tbody.innerHTML = "";
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">Seçili tarih için sorunlu form kaydı bulunmuyor.</td></tr>';
+        return;
+      }
+
+      rows.forEach((r) => {
+        const lastItem = Array.isArray(r.detay) && r.detay.length > 0 ? r.detay[r.detay.length - 1] : {};
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.tarih}</td>
+          <td>${r.istasyon || r.ekip_kod}</td>
+          <td><strong>${lastItem.form_adi || r.ozet?.son_form || "Sorunlu Form"}</strong> — ${lastItem.sorun_nedeni || ""}</td>
+          <td>${r.gonderen_ad || lastItem.bildiren || "-"}</td>
+          <td><span class="badge badge-warn">${r.guncelleme_sayisi || 1} kayıt</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDashboard() {
+      const targetDate = document.getElementById("dashboardDate").value || todayISO();
+      const totalStations = stationsList.length || 1;
+
+      let missingCount = 0;
+      stationsList.forEach((st) => {
+        missingCount += getMissingFormsForStation(st.kod, targetDate).length;
+      });
+
+      const totalExpected = stationsList.length * REQUIRED_CONTROL_FORMS.length;
+      const completedCount = Math.max(0, totalExpected - missingCount);
+      const pct = totalExpected > 0 ? Math.round((completedCount / totalExpected) * 100) : 0;
+
+      const problemRows = submissionsForDate.filter((r) => r.tur === "sorunlu_form");
+
+      document.getElementById("kpiStations").textContent = String(stationsList.length);
+      document.getElementById("kpiMissing").textContent = String(missingCount);
+      document.getElementById("kpiProblemForms").textContent = String(problemRows.length);
+      document.getElementById("kpiCaseErrors").textContent = "2";
+
+      const banner = document.getElementById("dashboardMissingBanner");
+      const bannerText = document.getElementById("dashboardMissingText");
+      const badge = document.getElementById("dashboardCompletionBadge");
+      badge.textContent = `%${pct} Tamamlandı`;
+
+      if (missingCount === 0 && stationsList.length > 0) {
+        banner.classList.add("all-done");
+        bannerText.textContent = `${targetDate} tarihinde tüm istasyonların kontrol formları tamamlandı.`;
+      } else {
+        banner.classList.remove("all-done");
+        bannerText.textContent = `${targetDate} tarihinde ${missingCount} adet girilmemiş kontrol formu bulunuyor.`;
+      }
+
+      const tbody = document.getElementById("dashboardTableBody");
+      tbody.innerHTML = "";
+
+      stationsList.forEach((st) => {
+        const stMissing = getMissingFormsForStation(st.kod, targetDate);
+        const stProblem = submissionsForDate.find(
+          (r) => r.tur === "sorunlu_form" && r.ekip_kod === st.kod && r.tarih === targetDate
+        );
+        const stControl = submissionsForDate.find(
+          (r) => r.tur === "kontrol_form" && r.ekip_kod === st.kod && r.tarih === targetDate
+        );
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${st.ilce}</td>
+          <td><strong>${st.istasyon}</strong></td>
+          <td>${st.kod}</td>
+          <td>${
+            stMissing.length === 0
+              ? '<span class="badge badge-ok">Tamamlandı</span>'
+              : `<span class="badge badge-warn">${stMissing.length} form girilmemiş</span>`
+          }</td>
+          <td>${
+            stProblem
+              ? '<span class="badge badge-danger">Sorun Bildirildi</span>'
+              : '<span class="badge badge-ok">Sorun Yok</span>'
+          }</td>
+          <td>${stControl?.updated_at ? new Date(stControl.updated_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Nöbet Listesi (N = Nöbet, S = Sabah, A = Akşam)
+    function renderNobetList() {
+      const sampleShifts = [
+        { ad: "Dr. Ahmet Yılmaz", gorev: "Acil Tıp Teknisyeni / Sorumlu", kod: "N" },
+        { ad: "Ayşe Demir", gorev: "Paramedik", kod: "S" },
+        { ad: "Mehmet Kaya", gorev: "Sürücü / ATT", kod: "A" },
+        { ad: "Elif Şahin", gorev: "Acil Tıp Teknisyeni", kod: "N" }
+      ];
+      const tbody = document.getElementById("nobetTableBody");
+      tbody.innerHTML = "";
+      sampleShifts.forEach((s) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${s.ad}</strong></td>
+          <td>${s.gorev}</td>
+          <td><span class="badge badge-info">${s.kod}</span></td>
+          <td>${SHIFT_LABELS[s.kod] || s.kod}</td>
+          <td>${currentSession?.istasyon || ""} — Günlük Vardiya Planı</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Vaka Hataları
+    function renderVakaHatalari() {
+      const sampleErrors = [
+        { no: "VK-2026-1042", tarih: todayISO(), tur: "Saat Sıralaması", aciklama: "Olay yerine varış saati, çıkış saatinden önce girilmiş.", durum: "İnceleniyor" },
+        { no: "VK-2026-1058", tarih: todayISO(), tur: "Eksik Protokol Alanı", aciklama: "Tanı kodu seçilmiş ancak müdahale notu boş bırakılmış.", durum: "Açık" }
+      ];
+      const tbody = document.getElementById("vakaTableBody");
+      tbody.innerHTML = "";
+      sampleErrors.forEach((v) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${v.no}</strong></td>
+          <td>${v.tarih}</td>
+          <td>${v.tur}</td>
+          <td>${v.aciklama}</td>
+          <td><span class="badge badge-danger">${v.durum}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function refreshAllData() {
+      const activeDate =
+        document.getElementById("controlDate").value ||
+        document.getElementById("dashboardDate").value ||
+        todayISO();
+      submissionsForDate = await fetchSubmissions(activeDate);
+      renderPendingControlUI();
+      renderProblemTable();
+      renderDashboard();
+    }
+
+    document.getElementById("controlDate").addEventListener("change", (e) => {
+      document.getElementById("dashboardDate").value = e.target.value;
+      refreshAllData();
+    });
+
+    document.getElementById("dashboardDate").addEventListener("change", (e) => {
+      document.getElementById("controlDate").value = e.target.value;
+      refreshAllData();
+    });
+
+    document.getElementById("btnRefreshDashboard").addEventListener("click", refreshAllData);
+
+    // Başlangıç
+    (async function init() {
+      await loadStations();
+      const saved = localStorage.getItem("iasb_ekip_session");
+      if (saved) {
+        try {
+          currentSession = JSON.parse(saved);
+          if (currentSession && currentSession.kod) {
+            enterApp();
+          }
+        } catch (_) {}
+      }
+    })();
+  </script>
 </body>
 </html>
