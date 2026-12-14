@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Çanakkale 112 İASB · İstasyon Ekip Portalı</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0f2744;
+      --navy-light: #1a3b63;
+      --red: #d92d20;
+      --red-dark: #b42318;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --text: #101828;
+      --muted: #475467;
+      --border: #d0d5dd;
+      --green: #067647;
+      --green-bg: #ecfdf3;
+      --amber: #b54708;
+      --amber-bg: #fffaeb;
+      --red-bg: #fef3f2;
+      --blue: #175cd3;
+      --blue-bg: #eff8ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* GİRİŞ EKRANI */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--navy) 0%, #1d4370 60%, #275387 100%);
+    }
+    .login-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      border-top: 5px solid var(--red);
+    }
+    .login-badge {
+      display: inline-block;
+      background: var(--red-bg);
+      color: var(--red);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .login-card h1 { font-size: 22px; color: var(--navy); margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .form-group input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15, 39, 68, 0.12); }
+    .hint-box {
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-primary { background: var(--red); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--red-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-light); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f9fafb; }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+    .error-msg {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid #fecdca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    /* ÜST HEADER & NAVİGASYON */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 4px solid var(--red);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px;
+      background: var(--red);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px;
+    }
+    .brand h2 { font-size: 17px; font-weight: 700; }
+    .brand span { font-size: 12px; color: #cbd5e1; display: block; }
+    .user-area { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .ekip-pill {
+      background: rgba(255,255,255,0.12);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ÜST MENÜ SEKMELERİ */
+    .top-menu {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .menu-tab {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .menu-tab:hover { color: var(--navy); }
+    .menu-tab.active { color: var(--red); border-bottom-color: var(--red); }
+    .count-badge {
+      background: #f2f4f7;
+      color: var(--text);
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .menu-tab.active .count-badge { background: var(--red-bg); color: var(--red); }
+
+    /* ANA İÇERİK */
+    .container { max-width: 1240px; margin: 24px auto; padding: 0 20px 40px; }
+
+    /* DASHBOARD KARTLARI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 24, 40, 0.08); }
+    .kpi-title { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+    .kpi-value { font-size: 28px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); }
+
+    /* PANEL VE TABLOLAR */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-header h3 { font-size: 16px; color: var(--navy); }
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .sub-tab {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .sub-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #eaecf0; vertical-align: middle; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
+    tr:hover td { background: #fcfcfd; }
+
+    .status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-bekliyor { background: var(--amber-bg); color: var(--amber); }
+    .status-duzeltildi { background: var(--green-bg); color: var(--green); }
+    .status-onaylandi { background: var(--blue-bg); color: var(--blue); }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: #eaecf0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill { height: 100%; background: var(--green); border-radius: 999px; }
+
+    .vardiya-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(16, 24, 40, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: #fff;
+      width: 100%; max-width: 480px;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+    }
+    .modal h4 { font-size: 17px; color: var(--navy); margin-bottom: 8px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .modal textarea, .modal select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<!-- 1. GİRİŞ EKRANI -->
+<div id="loginScreen" class="login-wrapper">
+  <div class="login-card">
+    <span class="login-badge">ÇANAKKALE 112 İASB</span>
+    <h1>İstasyon Ekip Girişi</h1>
+    <p>Kontrol formları, nöbet listesi düzeltmeleri ve ASOS vaka geri bildirimlerini görüntülemek için ekip kodunuzla giriş yapın.</p>
+
+    <div id="loginError" class="error-msg hidden"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="ekipKoduInput">Kullanıcı Adı (Ekip Kodu)</label>
+        <input type="text" id="ekipKoduInput" placeholder="Örn: CNK01" autocomplete="username" required />
+      </div>
+      <div class="form-group">
+        <label for="sifreInput">Şifre</label>
+        <input type="password" id="sifreInput" placeholder="112.ekipkodu" autocomplete="current-password" required />
+      </div>
+      <div class="hint-box">
+        <strong>Giriş Kuralı:</strong> Kullanıcı adı <b>Ekip Kodu</b>, şifre ise <b>112.ekipkodu</b> formatındadır (Örn: <code>CNK01</code> / <code>112.CNK01</code>).
+      </div>
+      <button type="submit" id="loginBtn" class="btn btn-primary">Giriş Yap</button>
+    </form>
+
+    <div style="margin-top: 16px; text-align: center;">
+      <a href="index.html" style="font-size: 13px; color: var(--navy); text-decoration: none; font-weight: 600;">← Ana Portal Girişine Dön</a>
+    </div>
+  </div>
+</div>
+
+<!-- 2. UYGULAMA EKRANI -->
+<div id="appScreen" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">112</div>
+      <div>
+        <h2 id="headerEkipAdi">İstasyon Ekip Paneli</h2>
+        <span id="headerEkipDetay">Çanakkale İl Ambulans Servisi Başhekimliği</span>
+      </div>
+    </div>
+    <div class="user-area">
+      <span class="ekip-pill" id="headerEkipKoduBadge">KOD: -</span>
+      <button class="btn btn-outline btn-sm" id="refreshBtn">↻ Verileri Yenile</button>
+      <a href="index.html" class="btn btn-outline btn-sm" style="text-decoration:none;">Ana Sayfa</a>
+      <button class="btn btn-primary btn-sm" style="width:auto;" id="logoutBtn">Çıkış</button>
+    </div>
+  </header>
+
+  <!-- ÜST MENÜLER -->
+  <nav class="top-menu">
+    <button class="menu-tab active" data-tab="dashboard">📊 Dashboard</button>
+    <button class="menu-tab" data-tab="kontrolFormu">
+      📋 Kontrol Formu <span class="count-badge" id="badgeKontrol">0</span>
+    </button>
+    <button class="menu-tab" data-tab="nobetListesi">
+      🗓️ Nöbet Listesi Düzeltme <span class="count-badge" id="badgeNobet">0</span>
+    </button>
+    <button class="menu-tab" data-tab="vakaDuzeltme">
+      🚑 Vaka Düzeltme <span class="count-badge" id="badgeVaka">0</span>
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card" onclick="switchTab('kontrolFormu')">
+          <div class="kpi-title">KONTROL FORMU DOLULUK ORANI</div>
+          <div class="kpi-value" id="kpiDoluluk">%0</div>
+          <div class="kpi-sub" id="kpiDolulukDetay">Veri bekleniyor...</div>
+          <div class="progress-bar"><div class="progress-fill" id="kpiDolulukBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="kpi-card" onclick="switchTab('kontrolFormu', 'sorunlu')">
+          <div class="kpi-title">SORUNLU KONTROL FORMLARI</div>
+          <div class="kpi-value" id="kpiSorunluForm" style="color:var(--red);">0</div>
+          <div class="kpi-sub">Düzeltme bekleyen form kaydı</div>
+        </div>
+
+        <div class="kpi-card" onclick="switchTab('nobetListesi')">
+          <div class="kpi-title">NÖBET LİSTESİ DÜZELTME</div>
+          <div class="kpi-value" id="kpiNobet" style="color:var(--amber);">0</div>
+          <div class="kpi-sub">Bekleyen vardiya / nöbet bildirimi</div>
+        </div>
+
+        <div class="kpi-card" onclick="switchTab('vakaDuzeltme')">
+          <div class="kpi-title">ASOS VAKA DÜZELTME</div>
+          <div class="kpi-value" id="kpiVaka" style="color:var(--blue);">0</div>
+          <div class="kpi-sub">ASOS kontrolünden gönderilen vaka</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Son Bildirimler ve Bekleyen İşlemler Özeti</h3>
+          <span style="font-size:12.5px; color:var(--muted);">Sadece giriş yapan istasyona (<b id="ozetEkipKodu">-</b>) ait kayıtlar gösterilir.</span>
+        </div>
+        <div id="dashboardSummaryList"></div>
+      </div>
+    </section>
+
+    <!-- KONTROL FORMU MENÜSÜ -->
+    <section id="tab-kontrolFormu" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Kontrol Formu Takibi</h3>
+        </div>
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-subtab="dolmaDurumu">Kontrol Formu Dolma Durumu</button>
+          <button class="sub-tab" data-subtab="sorunluFormlar">Sorunlu Formlardaki Liste</button>
+        </div>
+
+        <!-- Alt Sekme 1: Dolma Durumu -->
+        <div id="sub-dolmaDurumu" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dönem</th>
+                <th>Toplam Form</th>
+                <th>Dolu Form</th>
+                <th>Eksik Form</th>
+                <th>Doluluk Oranı</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDolmaDurumu"></tbody>
+          </table>
+        </div>
+
+        <!-- Alt Sekme 2: Sorunlu Formlar -->
+        <div id="sub-sorunluFormlar" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>Form No</th>
+                <th>Dönem</th>
+                <th>Sorun Açıklaması</th>
+                <th>Ekip Notu</th>
+                <th>Durum</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodySorunluFormlar"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NÖBET LİSTESİ DÜZELTME MENÜSÜ -->
+    <section id="tab-nobetListesi" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Nöbet Listesi Düzeltme Bildirimleri</h3>
+          <span style="font-size:12px; color:var(--muted);">Vardiya Kodları: <b>N</b> = Nöbet · <b>S</b> = Sabah · <b>A</b> = Akşam</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nöbet Tarihi</th>
+                <th>Personel</th>
+                <th>Görevi</th>
+                <th>Mevcut</th>
+                <th>Olması Gereken</th>
+                <th>Hata / Uyuşmazlık Nedeni</th>
+                <th>Ekip Açıklaması</th>
+                <th>Durum</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyNobetListesi"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VAKA DÜZELTME MENÜSÜ -->
+    <section id="tab-vakaDuzeltme" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>ASOS Vaka Düzeltme Listesi</h3>
+          <span style="font-size:12.5px; color:var(--muted);">ASOS kontrol biriminden ekibe yönlendirilen vakalar</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vaka Tarihi / Saati</th>
+                <th>Protokol No</th>
+                <th>Hata Kategorisi</th>
+                <th>Tespit Edilen Eksik / Hata</th>
+                <th>Ekip Yanıtı</th>
+                <th>Durum</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyVakaDuzeltme"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- GÜNCELLEME MODALI -->
+<div id="actionModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h4 id="modalTitle">Kayıt Güncelle</h4>
+    <p id="modalDesc">Yapılan düzeltme veya açıklamayı girerek durumu güncelleyin.</p>
+    <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;">Durum</label>
+    <select id="modalDurum">
+      <option value="Düzeltildi">Düzeltildi</option>
+      <option value="Bekliyor">Bekliyor</option>
+    </select>
+    <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;">Açıklama / Yapılan İşlem</label>
+    <textarea id="modalNote" rows="3" placeholder="Örn: ASOS üzerinden gerekli düzeltme tamamlandı..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="modalCancelBtn">Vazgeç</button>
+      <button type="button" class="btn btn-navy" id="modalSaveBtn">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Çanakkale 112 İASB Supabase Bağlantısı
+  const SUPABASE_URL = 'https://adylgqlzumwnzgehqjwf.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const VARDIYA_MAP = {
+    'N': 'N (Nöbet)',
+    'S': 'S (Sabah)',
+    'A': 'A (Akşam)'
+  };
+
+  let currentEkip = null;
+  let state = {
+    kontrolFormlari: [],
+    nobetListesi: [],
+    vakaDuzeltme: []
+  };
+  let activeModalContext = null;
+
+  // Sayfa yüklenince oturum kontrolü
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = sessionStorage.getItem('cnk112_ekip_session');
+    if (saved) {
+      try {
+        currentEkip = JSON.parse(saved);
+        showApp();
+      } catch (e) {
+        sessionStorage.removeItem('cnk112_ekip_session');
+      }
+    }
+  });
+
+  // Giriş İşlemi (ekip_profil tablosundan doğrulama)
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorBox = document.getElementById('loginError');
+    const loginBtn = document.getElementById('loginBtn');
+    errorBox.classList.add('hidden');
+
+    const rawCode = document.getElementById('ekipKoduInput').value.trim().toUpperCase();
+    const rawPass = document.getElementById('sifreInput').value.trim();
+
+    if (!rawCode || !rawPass) return;
+
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Kontrol ediliyor...';
+
+    try {
+      const { data, error } = await sb
+        .from('ekip_profil')
+        .select('*')
+        .ilike('kullanici_adi', rawCode)
+        .eq('aktif', true)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      // Şifre doğrulama: Veritabanındaki şifre veya standart 112.ekipkodu kontrolü
+      const beklenenVarsayilan = `112.${rawCode}`;
+      if (!data || (data.sifre.toUpperCase() !== rawPass.toUpperCase() && rawPass.toUpperCase() !== beklenenVarsayilan)) {
+        errorBox.textContent = 'Hatalı kullanıcı adı veya şifre! Şifreniz "112.ekipkodu" (örn: 112.' + rawCode + ') formatında olmalıdır.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      // Son giriş zamanını güncelle
+      await sb.from('ekip_profil').update({ son_giris: new Date().toISOString() }).eq('id', data.id);
+
+      currentEkip = data;
+      sessionStorage.setItem('cnk112_ekip_session', JSON.stringify(data));
+      showApp();
+    } catch (err) {
+      console.error(err);
+      errorBox.textContent = 'Bağlantı hatası: ' + (err.message || 'Supabase tablosuna erişilemedi.');
+      errorBox.classList.remove('hidden');
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Giriş Yap';
+    }
+  });
+
+  // Çıkış İşlemi
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('cnk112_ekip_session');
+    currentEkip = null;
+    document.getElementById('appScreen').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+    document.getElementById('sifreInput').value = '';
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', loadAllEkipData);
+
+  async function showApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+
+    document.getElementById('headerEkipAdi').textContent = currentEkip.ekip_adi;
+    document.getElementById('headerEkipDetay').textContent = `${currentEkip.ilce || 'Çanakkale'} · İstasyon Ekip Portalı`;
+    document.getElementById('headerEkipKoduBadge').textContent = `EKİP KODU: ${currentEkip.ekip_kodu}`;
+    document.getElementById('ozetEkipKodu').textContent = currentEkip.ekip_kodu;
+
+    await loadAllEkipData();
+  }
+
+  // Sadece giriş yapan ekibin kendi kayıtlarını çek
+  async function loadAllEkipData() {
+    if (!currentEkip) return;
+    const kod = currentEkip.ekip_kodu;
+
+    const [kfRes, nbRes, vkRes] = await Promise.all([
+      sb.from('ekip_kontrol_formlari').select('*').eq('ekip_kodu', kod).order('created_at', { ascending: false }),
+      sb.from('ekip_nobet_duzeltme').select('*').eq('ekip_kodu', kod).order('nobet_tarihi', { ascending: false }),
+      sb.from('ekip_vaka_duzeltme').select('*').eq('ekip_kodu', kod).order('vaka_tarihi', { ascending: false })
+    ]);
+
+    state.kontrolFormlari = kfRes.data || [];
+    state.nobetListesi = nbRes.data || [];
+    state.vakaDuzeltme = vkRes.data || [];
+
+    renderDashboard();
+    renderKontrolFormlari();
+    renderNobetListesi();
+    renderVakaDuzeltme();
+  }
+
+  function formatStatusBadge(durum) {
+    const d = (durum || 'Bekliyor').toLowerCase();
+    if (d === 'düzeltildi') return `<span class="status status-duzeltildi">Düzeltildi</span>`;
+    if (d === 'onaylandı') return `<span class="status status-onaylandi">Onaylandı</span>`;
+    return `<span class="status status-bekliyor">Bekliyor</span>`;
+  }
+
+  function formatVardiya(kod) {
+    if (!kod) return '-';
+    const u = kod.trim().toUpperCase();
+    return `<span class="vardiya-tag">${VARDIYA_MAP[u] || kod}</span>`;
+  }
+
+  // DASHBOARD RENDER
+  function renderDashboard() {
+    // Son döneme ait doluluk oranı
+    const sonDonem = state.kontrolFormlari[0];
+    const oran = sonDonem ? Number(sonDonem.doluluk_orani || 0) : 0;
+    document.getElementById('kpiDoluluk').textContent = `%${oran}`;
+    document.getElementById('kpiDolulukBar').style.width = `${Math.min(100, oran)}%`;
+    document.getElementById('kpiDolulukDetay').textContent = sonDonem
+      ? `${sonDonem.donem} dönemi: ${sonDonem.dolu_form}/${sonDonem.toplam_form} form dolu`
+      : 'Henüz dönem kaydı girilmemiş';
+
+    const sorunluList = state.kontrolFormlari.filter(x => x.form_no || Number(x.eksik_form) > 0);
+    const bekleyenSorunlu = sorunluList.filter(x => x.durum === 'Bekliyor').length;
+    const bekleyenNobet = state.nobetListesi.filter(x => x.durum === 'Bekliyor').length;
+    const bekleyenVaka = state.vakaDuzeltme.filter(x => x.durum === 'Bekliyor').length;
+
+    document.getElementById('kpiSorunluForm').textContent = bekleyenSorunlu;
+    document.getElementById('kpiNobet').textContent = bekleyenNobet;
+    document.getElementById('kpiVaka').textContent = bekleyenVaka;
+
+    document.getElementById('badgeKontrol').textContent = bekleyenSorunlu;
+    document.getElementById('badgeNobet').textContent = bekleyenNobet;
+    document.getElementById('badgeVaka').textContent = bekleyenVaka;
+
+    // Son bildirim özeti tablosu
+    const items = [
+      ...sorunluList.slice(0, 3).map(x => ({ tur: 'Kontrol Formu', ref: x.form_no || x.donem, aciklama: x.sorun_aciklamasi, durum: x.durum, tab: 'kontrolFormu' })),
+      ...state.nobetListesi.slice(0, 3).map(x => ({ tur: 'Nöbet Listesi', ref: `${x.nobet_tarihi} · ${x.personel_ad_soyad}`, aciklama: x.hata_nedeni, durum: x.durum, tab: 'nobetListesi' })),
+      ...state.vakaDuzeltme.slice(0, 3).map(x => ({ tur: 'ASOS Vaka', ref: x.vaka_protokol_no, aciklama: x.hata_aciklamasi, durum: x.durum, tab: 'vakaDuzeltme' }))
+    ];
+
+    const summaryEl = document.getElementById('dashboardSummaryList');
+    if (items.length === 0) {
+      summaryEl.innerHTML = `<div class="empty-state">İstasyonunuza atanmış bekleyen düzeltme kaydı bulunmamaktadır.</div>`;
+      return;
+    }
+
+    summaryEl.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modül</th><th>Kayıt / Protokol</th><th>Açıklama</th><th>Durum</th><th>Git</th></tr></thead>
+          <tbody>
+            ${items.map(it => `
+              <tr>
+                <td><strong>${it.tur}</strong></td>
+                <td>${it.ref}</td>
+                <td>${it.aciklama || '-'}</td>
+                <td>${formatStatusBadge(it.durum)}</td>
+                <td><button class="btn btn-outline btn-sm" onclick="switchTab('${it.tab}')">Aç →</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // KONTROL FORMU RENDER
+  function renderKontrolFormlari() {
+    // 1. Dolma durumu (Dönem bazlı tekilleştirilmiş özet)
+    const donemMap = new Map();
+    state.kontrolFormlari.forEach(row => {
+      if (!donemMap.has(row.donem)) donemMap.set(row.donem, row);
+    });
+    const donemRows = Array.from(donemMap.values());
+
+    const tbodyDolma = document.getElementById('tbodyDolmaDurumu');
+    tbodyDolma.innerHTML = donemRows.length ? donemRows.map(r => `
+      <tr>
+        <td><strong>${r.donem}</strong></td>
+        <td>${r.toplam_form}</td>
+        <td style="color:var(--green); font-weight:700;">${r.dolu_form}</td>
+        <td style="color:var(--red); font-weight:700;">${r.eksik_form}</td>
+        <td>
+          <strong>%${r.doluluk_orani}</strong>
+          <div class="progress-bar" style="max-width:140px;"><div class="progress-fill" style="width:${Math.min(100, r.doluluk_orani)}%"></div></div>
+        </td>
+        <td>${Number(r.eksik_form) === 0 ? '<span class="status status-duzeltildi">Tamamlandı</span>' : '<span class="status status-bekliyor">Eksik Var</span>'}</td>
+      </tr>
+    `).join('') : `<tr><td colspan="6" class="empty-state">Kontrol formu doluluk kaydı bulunamadı.</td></tr>`;
+
+    // 2. Sorunlu formlar listesi
+    const sorunlular = state.kontrolFormlari.filter(r => r.form_no || (r.sorun_aciklamasi && Number(r.eksik_form) > 0));
+    const tbodySorun = document.getElementById('tbodySorunluFormlar');
+    tbodySorun.innerHTML = sorunlular.length ? sorunlular.map(r => `
+      <tr>
+        <td>${r.tarih || '-'}</td>
+        <td><strong>${r.form_no || '-'}</strong></td>
+        <td>${r.donem}</td>
+        <td>${r.sorun_aciklamasi || '-'}</td>
+        <td>${r.ekip_notu || '-'}</td>
+        <td>${formatStatusBadge(r.durum)}</td>
+        <td><button class="btn btn-navy btn-sm" onclick="openModal('ekip_kontrol_formlari', ${r.id}, 'ekip_notu', '${r.durum}', \`${(r.ekip_notu || '').replace(/`/g, '')}\`)">Güncelle</button></td>
+      </tr>
+    `).join('') : `<tr><td colspan="7" class="empty-state">Sorunlu kontrol formu kaydı bulunmuyor.</td></tr>`;
+  }
+
+  // NÖBET LİSTESİ RENDER
+  function renderNobetListesi() {
+    const tbody = document.getElementById('tbodyNobetListesi');
+    tbody.innerHTML = state.nobetListesi.length ? state.nobetListesi.map(r => `
+      <tr>
+        <td><strong>${r.nobet_tarihi}</strong></td>
+        <td>${r.personel_ad_soyad}</td>
+        <td>${r.gorevi || '-'}</td>
+        <td>${formatVardiya(r.mevcut_vardiya)}</td>
+        <td>${formatVardiya(r.olmasi_gereken_vardiya)}</td>
+        <td>${r.hata_nedeni}</td>
+        <td>${r.ekip_aciklamasi || '-'}</td>
+        <td>${formatStatusBadge(r.durum)}</td>
+        <td><button class="btn btn-navy btn-sm" onclick="openModal('ekip_nobet_duzeltme', ${r.id}, 'ekip_aciklamasi', '${r.durum}', \`${(r.ekip_aciklamasi || '').replace(/`/g, '')}\`)">Yanıtla</button></td>
+      </tr>
+    `).join('') : `<tr><td colspan="9" class="empty-state">Nöbet listesi düzeltme bildirimi bulunmuyor.</td></tr>`;
+  }
+
+  // VAKA DÜZELTME RENDER
+  function renderVakaDuzeltme() {
+    const tbody = document.getElementById('tbodyVakaDuzeltme');
+    tbody.innerHTML = state.vakaDuzeltme.length ? state.vakaDuzeltme.map(r => `
+      <tr>
+        <td><strong>${r.vaka_tarihi}</strong><br><small style="color:var(--muted)">${r.vaka_saati || ''}</small></td>
+        <td><code>${r.vaka_protokol_no}</code></td>
+        <td><span class="vardiya-tag">${r.hata_kategorisi}</span></td>
+        <td>${r.hata_aciklamasi}</td>
+        <td>${r.ekip_yaniti || '-'}</td>
+        <td>${formatStatusBadge(r.durum)}</td>
+        <td><button class="btn btn-navy btn-sm" onclick="openModal('ekip_vaka_duzeltme', ${r.id}, 'ekip_yaniti', '${r.durum}', \`${(r.ekip_yaniti || '').replace(/`/g, '')}\`)">Düzeltildi Bildir</button></td>
+      </tr>
+    `).join('') : `<tr><td colspan="7" class="empty-state">ASOS vaka düzeltme bildirimi bulunmuyor.</td></tr>`;
+  }
+
+  // SEKME GEÇİŞLERİ
+  function switchTab(tabName, subMode) {
+    document.querySelectorAll('.menu-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    ['dashboard', 'kontrolFormu', 'nobetListesi', 'vakaDuzeltme'].forEach(id => {
+      document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabName);
+    });
+    if (tabName === 'kontrolFormu' && subMode === 'sorunlu') {
+      switchSubTab('sorunluFormlar');
+    }
+  }
+
+  function switchSubTab(subName) {
+    document.querySelectorAll('.sub-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.subtab === subName);
+    });
+    document.getElementById('sub-dolmaDurumu').classList.toggle('hidden', subName !== 'dolmaDurumu');
+    document.getElementById('sub-sorunluFormlar').classList.toggle('hidden', subName !== 'sorunluFormlar');
+  }
+
+  document.querySelectorAll('.menu-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('.sub-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchSubTab(btn.dataset.subtab));
+  });
+
+  // MODAL İŞLEMLERİ
+  function openModal(table, id, noteColumn, currentDurum, currentNote) {
+    activeModalContext = { table, id, noteColumn };
+    document.getElementById('modalDurum').value = currentDurum === 'Bekliyor' ? 'Düzeltildi' : currentDurum;
+    document.getElementById('modalNote').value = currentNote || '';
+    document.getElementById('actionModal').classList.remove('hidden');
+  }
+
+  document.getElementById('modalCancelBtn').addEventListener('click', () => {
+    document.getElementById('actionModal').classList.add('hidden');
+    activeModalContext = null;
+  });
+
+  document.getElementById('modalSaveBtn').addEventListener('click', async () => {
+    if (!activeModalContext) return;
+    const { table, id, noteColumn } = activeModalContext;
+    const durum = document.getElementById('modalDurum').value;
+    const note = document.getElementById('modalNote').value.trim();
+
+    const payload = {
+      durum,
+      [noteColumn]: note,
+      updated_at: new Date().toISOString()
+    };
+    if (table === 'ekip_vaka_duzeltme' && durum === 'Düzeltildi') {
+      payload.duzeltme_tarihi = new Date().toISOString();
+    }
+
+    const { error } = await sb.from(table).update(payload).eq('id', id);
+    if (error) {
+      alert('Güncelleme hatası: ' + error.message);
+      return;
+    }
+
+    document.getElementById('actionModal').classList.add('hidden');
+    activeModalContext = null;
+    await loadAllEkipData();
+  });
+</script>
+</body>
+</html>
