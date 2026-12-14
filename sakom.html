@@ -27,11 +27,12 @@
   .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
   .hide{display:none!important}
   #app{display:flex;flex-direction:column;min-height:100vh}
-  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
+  main{max-width:1480px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
   button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
   button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
   button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  button.warnbtn{background:#b45309;border-color:#b45309;color:#fff;font-weight:600}
   button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
   button.danger:hover{background:var(--warnbg)}
   button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
@@ -49,23 +50,36 @@
 
   .bn-section{background:#f8fafd;border:1px solid #dce5f4;border-radius:12px;padding:12px 14px;margin-top:10px}
   .bn-section-title{font-size:12.5px;font-weight:700;color:#14213b;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
-  .bn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .bn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px}
   .bn-field{display:flex;flex-direction:column;gap:4px}
   .bn-field label{font-size:11.5px;font-weight:600;color:#33415a}
   .bn-field input,.bn-field select,.bn-field textarea{width:100%;padding:6px 10px;border:1px solid #cbd6e8;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
   .bn-field input[readonly]{background:#eef3fb;font-weight:700;color:#12233f}
   .bn-field-wide{grid-column:1 / -1}
+  .bn-field-2{grid-column:span 2}
+  @media(max-width:640px){.bn-field-2{grid-column:1 / -1}}
 
   .stat-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
   .stat-ok{background:var(--okbg);color:#14693a;border:1px solid #b9e3c9}
   .stat-warn{background:var(--warnbg);color:#9a3412;border:1px solid #f0c5ad}
   .stat-neu{background:#e8eef8;color:#1e3a8a;border:1px solid #c7d6f0}
 
-  .bn-notes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:14px}
+  .dyn-list{display:flex;flex-direction:column;gap:8px}
+  .dyn-row{display:grid;grid-template-columns:2fr 95px 1.4fr auto;gap:8px;align-items:center;background:#fff;border:1px solid #d5dfef;padding:8px 10px;border-radius:9px}
+  .dyn-row input,.dyn-row select{padding:5px 8px;border:1px solid #cbd6e8;border-radius:7px;font:inherit;font-size:12.5px}
+  @media(max-width:760px){.dyn-row{grid-template-columns:1fr}}
+
+  .chk-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed #d3dff2}
+  .chk-item{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#1e2f4f;cursor:pointer;user-select:none}
+  .chk-item input{width:15px;height:15px;accent-color:#1d5fd1;cursor:pointer}
+
+  .bn-notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+  @media(max-width:1180px){.bn-notes-grid{grid-template-columns:1fr}}
   .bn-card{background:#f9fbff;border:1px solid #d5dfef;border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
   .bn-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e8f2;padding-bottom:8px}
-  .bn-card-title{font-size:13.5px;font-weight:700;color:#12233f}
-  .bn-text{width:100%;min-height:270px;padding:11px 13px;border:1px solid #cfd9ea;border-radius:10px;background:#fff;color:#1c2430;font:13px/1.55 "Segoe UI",system-ui,Arial,sans-serif;resize:vertical}
+  .bn-card-title{font-size:13.5px;font-weight:700;color:#12233f;display:flex;flex-direction:column;gap:2px}
+  .bn-card-sub{font-size:11px;font-weight:500;color:#5a6b85}
+  .bn-text{width:100%;min-height:310px;padding:11px 13px;border:1px solid #cfd9ea;border-radius:10px;background:#fff;color:#1c2430;font:12.8px/1.55 "Segoe UI",system-ui,Arial,sans-serif;resize:vertical}
 
   .note{color:var(--mut);font-size:12px}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
@@ -90,7 +104,8 @@
   .panel-box{border-radius:18px;border-color:#dbe4f3;box-shadow:0 10px 28px rgba(30,47,79,.09)}
   button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
   button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
-  button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
+  button.warnbtn{background:linear-gradient(135deg,#d97706,#9a3412);border-color:transparent;box-shadow:0 6px 14px rgba(180,83,9,.22)}
+  button.pri:hover,button.okbtn:hover,button.warnbtn:hover{filter:brightness(1.12)}
   input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
   .ort-alt{text-align:center;padding:18px;font-size:11px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
   @media(max-width:760px){.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
@@ -106,7 +121,13 @@
   <section class="panel-box">
     <div class="d-head">
       <h3 class="sec" style="font-size:15px;margin:0">📡 SAKOM · Bilgi Notu Oluşturucu</h3>
-      <button type="button" class="danger" onclick="resetActiveForm()">Alanları Temizle</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="bn-field" style="flex-direction:row;align-items:center;gap:6px">
+          <label for="global-il" style="margin:0;white-space:nowrap">İl Adı:</label>
+          <input type="text" id="global-il" value="Çanakkale" style="width:125px;padding:4px 8px;font-weight:600">
+        </div>
+        <button type="button" class="danger" onclick="resetActiveForm()">Alanları Temizle</button>
+      </div>
     </div>
 
     <div class="subtabs" role="tablist">
@@ -114,36 +135,41 @@
       <button type="button" class="stab" id="tab-ihbar" onclick="switchOlayMode('ihbar')">🚑 İhbar ile Başlayan Olaylar</button>
     </div>
 
+    <!-- ==================== 1. SEKMESİ: DİREK ACİLE BAŞVURU ==================== -->
     <div id="panel-acile">
       <div class="bn-section">
         <div class="bn-section-title">
-          <span>1. Olay ve Başvuru Bilgileri</span>
-          <span class="note">Bilgiler yazıldıkça aşağıdaki Sayın Valim ve Sayın Müdürüm metinleri anlık güncellenir.</span>
+          <span>1. Olay, Grup ve Başvuru Bilgileri</span>
+          <span class="note">Kutular dolduruldukça Bakanlık, Valilik ve Müdürlük üslubuna uygun 3 metin anlık oluşur.</span>
         </div>
         <div class="bn-grid">
           <div class="bn-field">
             <label for="ac-ilce">İlçe</label>
-            <input type="text" id="ac-ilce" placeholder="Örn: Merkez / Biga / Çan">
+            <input type="text" id="ac-ilce" placeholder="Örn: Eceabat / Merkez / Biga">
           </div>
           <div class="bn-field">
-            <label for="ac-adres">Olay Adresi / Konum Adı</label>
+            <label for="ac-adres">Olay Yeri / Kurum / Konum</label>
             <input type="text" id="ac-adres" placeholder="Örn: ... Öğrenci Yurdu / ... Mahallesi">
           </div>
           <div class="bn-field">
             <label for="ac-tarih">Tarih</label>
-            <input type="text" id="ac-tarih" placeholder="Örn: 10.12.2026">
+            <input type="text" id="ac-tarih" placeholder="Örn: 14.12.2026">
           </div>
           <div class="bn-field">
-            <label for="ac-saat">Saat</label>
-            <input type="text" id="ac-saat" placeholder="Örn: 14.30">
+            <label for="ac-saat">Başvuru / Olay Saati</label>
+            <input type="text" id="ac-saat" placeholder="Örn: 18.30">
+          </div>
+          <div class="bn-field bn-field-2">
+            <label for="ac-grup">Başvuran Kişi / Grup Tanımı (Varsa)</label>
+            <input type="text" id="ac-grup" placeholder="Örn: ilimize turistik gezi amacıyla Bursa ilinden gelen öğrenciler / fabrika çalışanları">
           </div>
           <div class="bn-field">
             <label for="ac-hastane">Başvurulan Hastane</label>
-            <input type="text" id="ac-hastane" placeholder="Örn: Çanakkale Mehmet Akif Ersoy Devlet Hastanesi">
+            <input type="text" id="ac-hastane" placeholder="Örn: Eceabat Devlet Hastanesi">
           </div>
           <div class="bn-field">
-            <label for="ac-sikayet">Şikâyet / Olay Özeti</label>
-            <input type="text" id="ac-sikayet" placeholder="Örn: karın ağrısı, bulantı ve kusma">
+            <label for="ac-sikayet">Şikâyet / Ön Tanı</label>
+            <input type="text" id="ac-sikayet" placeholder="Örn: gıda zehirlenmesi ön tanısı / karın ağrısı ve bulantı">
           </div>
         </div>
       </div>
@@ -155,19 +181,19 @@
         </div>
         <div class="bn-grid">
           <div class="bn-field">
-            <label for="ac-durum-iyi">İyi Durumda Başvuru Sayısı</label>
-            <input type="number" id="ac-durum-iyi" min="0" value="0" placeholder="0">
+            <label for="ac-durum-iyi">Genel Durumu İyi Sayısı</label>
+            <input type="number" id="ac-durum-iyi" min="0" value="0">
           </div>
           <div class="bn-field">
-            <label for="ac-durum-orta">Orta Durumda Başvuru Sayısı</label>
-            <input type="number" id="ac-durum-orta" min="0" value="0" placeholder="0">
+            <label for="ac-durum-orta">Genel Durumu Orta Sayısı</label>
+            <input type="number" id="ac-durum-orta" min="0" value="0">
           </div>
           <div class="bn-field">
-            <label for="ac-durum-kotu">Kötü Durumda Başvuru Sayısı</label>
-            <input type="number" id="ac-durum-kotu" min="0" value="0" placeholder="0">
+            <label for="ac-durum-kotu">Genel Durumu Ciddi / Kötü Sayısı</label>
+            <input type="number" id="ac-durum-kotu" min="0" value="0">
           </div>
           <div class="bn-field">
-            <label for="ac-basvuru-toplam">Başvuru Sayısı (Toplam)</label>
+            <label for="ac-basvuru-toplam">Toplam Başvuru Sayısı</label>
             <input type="number" id="ac-basvuru-toplam" readonly value="0">
           </div>
         </div>
@@ -175,77 +201,215 @@
 
       <div class="bn-section">
         <div class="bn-section-title">
-          <span>3. Sonuç Dağılımı (Taburcu + Tedavi Devam Eden + Sevk = Başvuru Sayısı)</span>
+          <span>3. Sonuç Dağılımı (Taburcu + Tedavi + Yatış + Sevk = Toplam Başvuru)</span>
           <span class="stat-pill stat-ok" id="ac-denge-durum">Sayılar dengeli (0 / 0)</span>
         </div>
         <div class="bn-grid">
           <div class="bn-field">
-            <label for="ac-taburcu">Taburcu Sayısı</label>
-            <input type="number" id="ac-taburcu" min="0" value="0" placeholder="0">
+            <label for="ac-taburcu">Taburcu Edilen Sayısı</label>
+            <input type="number" id="ac-taburcu" min="0" value="0">
           </div>
           <div class="bn-field">
-            <label for="ac-tedavi">Tedavi Devam Eden Sayısı</label>
-            <input type="number" id="ac-tedavi" min="0" value="0" placeholder="0">
+            <label for="ac-tedavi">Acilde Tedavisi Devam Eden</label>
+            <input type="number" id="ac-tedavi" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ac-yatis-sayi">Servise / YBÜ'ye Yatış Sayısı</label>
+            <input type="number" id="ac-yatis-sayi" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ac-yatis-servis">Yatış Yapılan Servis Adı</label>
+            <input type="text" id="ac-yatis-servis" placeholder="Örn: Çocuk Sağlığı Servisi / Dahiliye">
           </div>
           <div class="bn-field">
             <label for="ac-sevk-sayi">Sevk Edilen Sayısı</label>
-            <input type="number" id="ac-sevk-sayi" min="0" value="0" placeholder="0">
+            <input type="number" id="ac-sevk-sayi" min="0" value="0">
           </div>
           <div class="bn-field">
             <label for="ac-sevk-hastane">Sevk Edilen Hastane Adı</label>
-            <input type="text" id="ac-sevk-hastane" placeholder="Sevk varsa hastane adı">
+            <input type="text" id="ac-sevk-hastane" placeholder="Örn: Çanakkale Mehmet Akif Ersoy Devlet Hastanesi">
+          </div>
+        </div>
+      </div>
+
+      <div class="bn-section">
+        <div class="bn-section-title">
+          <label class="chk-item" style="margin:0">
+            <input type="checkbox" id="ac-son-aktif" onchange="toggleSonDurum('ac')">
+            <span>4. "Saat ... itibarıyla son durum;" Paragrafı Ekle (Güncelleme Notu İçin)</span>
+          </label>
+          <span class="note">Örnekteki 15 başvurudan sonra 6 ek başvuru / taburcu güncellemesi gibi durumlar için</span>
+        </div>
+        <div id="ac-son-box" class="bn-grid hide">
+          <div class="bn-field">
+            <label for="ac-son-saat">Son Durum Saati</label>
+            <input type="text" id="ac-son-saat" placeholder="Örn: 19.55">
+          </div>
+          <div class="bn-field">
+            <label for="ac-son-ek">Ek Başvuru Sayısı (Varsa)</label>
+            <input type="number" id="ac-son-ek" min="0" value="0">
+          </div>
+          <div class="bn-field bn-field-2">
+            <label for="ac-son-metin">Son Durum Özeti (Boş bırakılırsa yukarıdaki sonuç dağılımını özetler)</label>
+            <input type="text" id="ac-son-metin" placeholder="Örn: Etkilenen kişilerin tamamının taburcu edildiği, acil serviste takip ve tedavisi devam eden etkilenen bulunmadığı">
           </div>
         </div>
       </div>
     </div>
 
+    <!-- ==================== 2. SEKMESİ: İHBAR İLE BAŞLAYAN OLAYLAR ==================== -->
     <div id="panel-ihbar" class="hide">
       <div class="bn-section">
         <div class="bn-section-title">
-          <span>İhbar ile Başlayan Olay Bilgileri</span>
-          <span class="note">İhbar akışı ve üslup kalıbı tanımlandığında bu alan genişletilecektir.</span>
+          <span>1. İhbar, Konum ve Olay Bilgileri</span>
+          <span class="note">Örnek kazalardaki gibi ihbar saati, varış süresi ve olay tanımı otomatik metne işlenir.</span>
         </div>
         <div class="bn-grid">
           <div class="bn-field">
             <label for="ih-ilce">İlçe</label>
-            <input type="text" id="ih-ilce" placeholder="Örn: Merkez">
+            <input type="text" id="ih-ilce" placeholder="Örn: Merkez / Gelibolu / Ezine">
           </div>
           <div class="bn-field">
-            <label for="ih-adres">Olay Adresi</label>
-            <input type="text" id="ih-adres" placeholder="Olay yeri açık adresi">
+            <label for="ih-adres">Mahalle / Mevki / İstikamet</label>
+            <input type="text" id="ih-adres" placeholder="Örn: İsmetpaşa Mahallesi / İzmir Karayolu 12. km">
           </div>
           <div class="bn-field">
             <label for="ih-tarih">Tarih</label>
-            <input type="text" id="ih-tarih" placeholder="Örn: 10.12.2026">
+            <input type="text" id="ih-tarih" placeholder="Örn: 14.12.2026">
           </div>
           <div class="bn-field">
             <label for="ih-saat">İhbar Saati</label>
-            <input type="text" id="ih-saat" placeholder="Örn: 14.30">
+            <input type="text" id="ih-saat" placeholder="Örn: 08.20">
           </div>
           <div class="bn-field">
-            <label for="ih-olay">Olay Türü / Tanımı</label>
-            <input type="text" id="ih-olay" placeholder="Örn: Trafik Kazası / Yangın / İş Kazası">
+            <label for="ih-varis">İlk Ekip Varış Saati (Opsiyonel)</label>
+            <input type="text" id="ih-varis" placeholder="Örn: 08.28">
+          </div>
+          <div class="bn-field bn-field-2">
+            <label for="ih-olay">Olay Türü ve Oluş Şekli</label>
+            <input type="text" id="ih-olay" placeholder="Örn: bir otomobil ile tırın çarpışması sonucu çift taraflı trafik kazası / tek taraflı otobüs kazası">
           </div>
           <div class="bn-field">
-            <label for="ih-ekip">Görevlendirilen Ekip Sayısı</label>
-            <input type="text" id="ih-ekip" placeholder="Örn: 2 Acil Yardım Ambulansı, 1 UMKE">
+            <label for="ih-amb-sayi">Görevlendirilen Ambulans Sayısı</label>
+            <input type="number" id="ih-amb-sayi" min="0" value="1">
           </div>
           <div class="bn-field">
-            <label for="ih-nakil-hastane">Nakil Yapılan Hastane ve Sayı</label>
-            <input type="text" id="ih-nakil-hastane" placeholder="Örn: Çanakkale Devlet Hastanesi (3 yaralı)">
+            <label for="ih-pers-sayi">Görevlendirilen Sağlık Personeli Sayısı</label>
+            <input type="number" id="ih-pers-sayi" min="0" value="3">
           </div>
           <div class="bn-field">
-            <label for="ih-durum">Genel Durum / Açıklama</label>
-            <input type="text" id="ih-durum" placeholder="Yaralı durumları ve saha bilgisi">
+            <label for="ih-ek-ekip">Ek Görevlendirme (UMKE vb. - Opsiyonel)</label>
+            <input type="text" id="ih-ek-ekip" placeholder="Örn: 1 UMKE ekibi">
+          </div>
+        </div>
+      </div>
+
+      <div class="bn-section">
+        <div class="bn-section-title">
+          <span>2. Etkilenen / Yaralı ve Genel Durum Dağılımı</span>
+          <span class="stat-pill stat-neu" id="ih-yarali-ozet">Toplam Etkilenen: 0</span>
+        </div>
+        <div class="bn-grid">
+          <div class="bn-field">
+            <label for="ih-durum-iyi">Genel Durumu İyi</label>
+            <input type="number" id="ih-durum-iyi" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-durum-orta">Genel Durumu Orta</label>
+            <input type="number" id="ih-durum-orta" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-durum-ciddi">Genel Durumu Ciddi / Ağır</label>
+            <input type="number" id="ih-durum-ciddi" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-ex">Olay Yeri Ex (Vefat)</label>
+            <input type="number" id="ih-ex" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-yetiskin">Yetişkin Sayısı (Opsiyonel kırılım)</label>
+            <input type="number" id="ih-yetiskin" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-cocuk">Çocuk Sayısı (Opsiyonel kırılım)</label>
+            <input type="number" id="ih-cocuk" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-ayaktan">Ayaktan Başvuran Ek Kişi (Varsa)</label>
+            <input type="number" id="ih-ayaktan" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-yarali-toplam">Toplam Etkilenen Kişi</label>
+            <input type="number" id="ih-yarali-toplam" readonly value="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="bn-section">
+        <div class="bn-section-title">
+          <span>3. Hastane Nakilleri, Nakil Reddi ve Saha Sonucu</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="stat-pill stat-ok" id="ih-denge-durum">Dağılım dengeli (0 / 0)</span>
+            <button type="button" class="pri" style="padding:3px 10px;font-size:12px" onclick="addNakilRow()">+ Hastane Satırı Ekle</button>
+          </div>
+        </div>
+        <div id="ih-nakil-list" class="dyn-list"></div>
+
+        <div class="bn-grid" style="margin-top:10px">
+          <div class="bn-field">
+            <label for="ih-red">Nakil Reddi Veren Kişi Sayısı</label>
+            <input type="number" id="ih-red" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-taburcu">Hastanelerde Taburcu Edilen (Varsa)</label>
+            <input type="number" id="ih-taburcu" min="0" value="0">
+          </div>
+          <div class="bn-field">
+            <label for="ih-yatis-bilgi">Klinik / Servis Yatış Bilgisi (Varsa)</label>
+            <input type="text" id="ih-yatis-bilgi" placeholder="Örn: 1 yaralının Beyin ve Sinir Cerrahisi Servisi'ne yatışı yapılmış">
+          </div>
+          <div class="bn-field">
+            <label for="ih-saha-durum">Saha Durumu</label>
+            <select id="ih-saha-durum">
+              <option value="kalmadi">Olay yerinde etkilenen kalmamıştır.</option>
+              <option value="devam">Ekiplerimizin olay yerindeki müdahale ve tarama çalışmaları devam etmektedir.</option>
+              <option value="yok">Olay yerinde tıbbi müdahale gerektiren hasta/yaralı bulunmamaktadır.</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chk-bar">
+          <label class="chk-item">
+            <input type="checkbox" id="ih-son-aktif" onchange="toggleSonDurum('ih')">
+            <span>"Saat ... itibarıyla son durum;" Paragrafı Ekle</span>
+          </label>
+          <div id="ih-son-inline" class="hide" style="display:flex;gap:8px;align-items:center;flex:1;min-width:260px">
+            <input type="text" id="ih-son-saat" placeholder="Son durum saati (Örn: 09.10)" style="width:185px;padding:5px 9px;border:1px solid #cbd6e8;border-radius:7px;font:inherit;font-size:12.5px">
+            <input type="text" id="ih-son-ek-not" placeholder="Varsa son durum ek açıklaması (opsiyonel)" style="flex:1;padding:5px 9px;border:1px solid #cbd6e8;border-radius:7px;font:inherit;font-size:12.5px">
           </div>
         </div>
       </div>
     </div>
 
+    <!-- ==================== 3 FARKLI ÜSLUPTA BİLGİ NOTU ÇIKTISI ==================== -->
     <div class="bn-notes-grid">
       <div class="bn-card">
         <div class="bn-card-head">
-          <span class="bn-card-title">1. Bilgi Notu · Sayın Valim</span>
+          <div class="bn-card-title">
+            <span>1. Sayın Bakanım</span>
+            <span class="bn-card-sub">Bakanlık bildirim üslubu · İl Sağlık Müdürü arzı</span>
+          </div>
+          <button type="button" class="warnbtn" onclick="copyTextBox('out-bakanim', 'Sayın Bakanım bilgi notu kopyalandı.')">Kopyala</button>
+        </div>
+        <textarea id="out-bakanim" class="bn-text" aria-label="Sayın Bakanım Bilgi Notu"></textarea>
+      </div>
+
+      <div class="bn-card">
+        <div class="bn-card-head">
+          <div class="bn-card-title">
+            <span>2. Sayın Valim</span>
+            <span class="bn-card-sub">Mülki amirlik üslubu · İl Sağlık Müdürü arzı</span>
+          </div>
           <button type="button" class="okbtn" onclick="copyTextBox('out-valim', 'Sayın Valim bilgi notu kopyalandı.')">Kopyala</button>
         </div>
         <textarea id="out-valim" class="bn-text" aria-label="Sayın Valim Bilgi Notu"></textarea>
@@ -253,7 +417,10 @@
 
       <div class="bn-card">
         <div class="bn-card-head">
-          <span class="bn-card-title">2. Bilgi Notu · Sayın Müdürüm</span>
+          <div class="bn-card-title">
+            <span>3. Sayın Müdürüm</span>
+            <span class="bn-card-sub">Kurum içi operasyonel üslup · İl SAKOM arzı</span>
+          </div>
           <button type="button" class="pri" onclick="copyTextBox('out-mudurum', 'Sayın Müdürüm bilgi notu kopyalandı.')">Kopyala</button>
         </div>
         <textarea id="out-mudurum" class="bn-text" aria-label="Sayın Müdürüm Bilgi Notu"></textarea>
@@ -289,6 +456,19 @@ function switchOlayMode(mode) {
   renderOutputTexts();
 }
 
+function toggleSonDurum(prefix) {
+  if (prefix === "ac") {
+    const on = document.getElementById("ac-son-aktif").checked;
+    document.getElementById("ac-son-box").classList.toggle("hide", !on);
+  } else {
+    const on = document.getElementById("ih-son-aktif").checked;
+    const el = document.getElementById("ih-son-inline");
+    el.classList.toggle("hide", !on);
+    el.style.display = on ? "flex" : "none";
+  }
+  renderOutputTexts();
+}
+
 function getStr(id) {
   const el = document.getElementById(id);
   return el ? el.value.trim() : "";
@@ -301,6 +481,91 @@ function getNum(id) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/* ===== TÜRKÇE EK YARDIMCILARI ===== */
+function iyelikEki(n) {
+  const s = String(Math.abs(n));
+  const son = s[s.length - 1];
+  if (son === "0") {
+    if (s.endsWith("10") || s.endsWith("30")) return `${n}’unun`;
+    if (s.endsWith("20") || s.endsWith("50")) return `${n}’sinin`;
+    if (s.endsWith("40") || s.endsWith("60") || s.endsWith("90")) return `${n}’ının`;
+    if (s.endsWith("70") || s.endsWith("80")) return `${n}’inin`;
+    return `${n}’ının`;
+  }
+  const map = {
+    "1": "’inin", "2": "’sinin", "3": "’ünün", "4": "’ünün", "5": "’inin",
+    "6": "’sının", "7": "’sinin", "8": "’inin", "9": "’unun"
+  };
+  return `${n}${map[son] || "’inin"}`;
+}
+
+function belirtmeEki(n) {
+  const s = String(Math.abs(n));
+  const son = s[s.length - 1];
+  if (son === "0") {
+    if (s.endsWith("10") || s.endsWith("30")) return `${n}’u`;
+    if (s.endsWith("20") || s.endsWith("50")) return `${n}’si`;
+    if (s.endsWith("40") || s.endsWith("60") || s.endsWith("90")) return `${n}’ı`;
+    if (s.endsWith("70") || s.endsWith("80")) return `${n}’i`;
+    return `${n}’ı`;
+  }
+  const map = {
+    "1": "’i", "2": "’si", "3": "’ü", "4": "’ü", "5": "’i",
+    "6": "’sı", "7": "’si", "8": "’i", "9": "’u"
+  };
+  return `${n}${map[son] || "’i"}`;
+}
+
+function listeyiBirlestir(arr) {
+  if (!arr.length) return "";
+  if (arr.length === 1) return arr[0];
+  if (arr.length === 2) return `${arr[0]} ve ${arr[1]}`;
+  return `${arr.slice(0, -1).join(", ")} ve ${arr[arr.length - 1]}`;
+}
+
+/* ===== HASTANE NAKİL SATIRLARI (İHBAR SEKMESİ) ===== */
+function addNakilRow(hastane = "", sayi = 0, durumNotu = "") {
+  const list = document.getElementById("ih-nakil-list");
+  const row = document.createElement("div");
+  row.className = "dyn-row";
+  row.innerHTML = `
+    <input type="text" class="nk-hastane" placeholder="Nakil Yapılan Hastane (Örn: Çanakkale Mehmet Akif Ersoy Devlet Hastanesi)" value="${hastane.replace(/"/g, "&quot;")}">
+    <input type="number" class="nk-sayi" min="0" value="${sayi}" placeholder="Sayı">
+    <input type="text" class="nk-durum" placeholder="Durum notu (Örn: durumu ciddi / durumu iyi)" value="${durumNotu.replace(/"/g, "&quot;")}">
+    <button type="button" class="danger" style="padding:4px 9px" onclick="removeNakilRow(this)">Sil</button>
+  `;
+  row.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", renderOutputTexts);
+    inp.addEventListener("change", renderOutputTexts);
+  });
+  list.appendChild(row);
+  renderOutputTexts();
+}
+
+function removeNakilRow(btn) {
+  const list = document.getElementById("ih-nakil-list");
+  if (list.children.length <= 1) {
+    list.querySelectorAll("input").forEach(i => i.value = i.type === "number" ? "0" : "");
+  } else {
+    btn.closest(".dyn-row").remove();
+  }
+  renderOutputTexts();
+}
+
+function getNakilRows() {
+  const rows = [];
+  document.querySelectorAll("#ih-nakil-list .dyn-row").forEach(r => {
+    const hastane = r.querySelector(".nk-hastane").value.trim();
+    const sayi = parseInt(r.querySelector(".nk-sayi").value, 10) || 0;
+    const durum = r.querySelector(".nk-durum").value.trim();
+    if (hastane || sayi > 0) {
+      rows.push({ hastane: hastane || "[Hastane Adı]", sayi, durum });
+    }
+  });
+  return rows;
+}
+
+/* ===== ANA RENDER ===== */
 function renderOutputTexts() {
   if (activeMode === "acile") {
     renderAcileTexts();
@@ -309,13 +574,25 @@ function renderOutputTexts() {
   }
 }
 
+function imzaBloklari() {
+  const il = getStr("global-il") || "Çanakkale";
+  return {
+    bakan: `Bilgilerinize arz ederim.\n\n${il} İl Sağlık Müdürü`,
+    vali: `Bilgilerinize arz ederim.\n\n${il} İl Sağlık Müdürü`,
+    mudur: `Bilgilerinize arz ederim.\n\n${il} İl SAKOM`
+  };
+}
+
+/* ===== 1. DİREK ACİLE BAŞVURU METİNLERİ (3 AYRI ÜSLUP) ===== */
 function renderAcileTexts() {
+  const il = getStr("global-il") || "Çanakkale";
   const ilce = getStr("ac-ilce") || "[İlçe]";
-  const adres = getStr("ac-adres") || "[Olay Adresi / Konum]";
-  const tarih = getStr("ac-tarih");
+  const adres = getStr("ac-adres");
+  const tarih = getStr("ac-tarih") || "……..";
   const saat = getStr("ac-saat");
+  const grup = getStr("ac-grup");
   const hastane = getStr("ac-hastane") || "[Başvurulan Hastane]";
-  const sikayet = getStr("ac-sikayet") || "[şikâyetler]";
+  const sikayet = getStr("ac-sikayet") || "[şikâyet / ön tanı]";
 
   const iyi = getNum("ac-durum-iyi");
   const orta = getNum("ac-durum-orta");
@@ -324,13 +601,15 @@ function renderAcileTexts() {
 
   document.getElementById("ac-basvuru-toplam").value = toplamBasvuru;
   document.getElementById("ac-basvuru-ozet").textContent =
-    `Toplam Başvuru: ${toplamBasvuru} (İyi: ${iyi}, Orta: ${orta}, Kötü: ${kotu})`;
+    `Toplam Başvuru: ${toplamBasvuru} (İyi: ${iyi}, Orta: ${orta}, Ciddi/Kötü: ${kotu})`;
 
   const taburcu = getNum("ac-taburcu");
   const tedavi = getNum("ac-tedavi");
+  const yatisSayi = getNum("ac-yatis-sayi");
+  const yatisServis = getStr("ac-yatis-servis");
   const sevkSayi = getNum("ac-sevk-sayi");
   const sevkHastane = getStr("ac-sevk-hastane");
-  const sonucToplam = taburcu + tedavi + sevkSayi;
+  const sonucToplam = taburcu + tedavi + yatisSayi + sevkSayi;
 
   const dengeEl = document.getElementById("ac-denge-durum");
   if (toplamBasvuru === sonucToplam) {
@@ -344,95 +623,327 @@ function renderAcileTexts() {
       : `Fazla dağılım: Sonuç toplamı başvurudan ${Math.abs(fark)} fazla (${sonucToplam} / ${toplamBasvuru})`;
   }
 
-  const zamanMetni = [tarih, saat ? `saat ${saat} sıralarında` : ""].filter(Boolean).join(" ");
-
+  // Durum cümleleri
   const durumParcalari = [];
-  if (iyi > 0) durumParcalari.push(`${iyi}’inin genel durumunun iyi`);
-  if (orta > 0) durumParcalari.push(`${orta}’inin genel durumunun orta`);
-  if (kotu > 0) durumParcalari.push(`${kotu}’inin genel durumunun kötü`);
-  const genelDurumCumlesi = durumParcalari.length
-    ? `Başvuran hastaların ${durumParcalari.join(", ")} olduğu değerlendirilmiştir.`
-    : "";
+  if (iyi > 0) durumParcalari.push(iyi === toplamBasvuru && toplamBasvuru > 0 ? `etkilenen ${toplamBasvuru} kişinin tamamının genel durumunun iyi` : `${iyelikEki(iyi)} genel durumunun iyi`);
+  if (orta > 0) durumParcalari.push(orta === toplamBasvuru && toplamBasvuru > 0 ? `etkilenen ${toplamBasvuru} kişinin tamamının genel durumunun orta` : `${iyelikEki(orta)} genel durumunun orta`);
+  if (kotu > 0) durumParcalari.push(kotu === toplamBasvuru && toplamBasvuru > 0 ? `etkilenen ${toplamBasvuru} kişinin tamamının genel durumunun ciddi` : `${iyelikEki(kotu)} genel durumunun ciddi`);
 
+  // Sonuç cümleleri
   const sonucParcalari = [];
-  if (taburcu > 0) sonucParcalari.push(`${taburcu}’i taburcu edilmiş`);
-  if (tedavi > 0) sonucParcalari.push(`${tedavi}’inin acil serviste tedavisi devam etmekte`);
-  if (sevkSayi > 0) {
-    sonucParcalari.push(
-      sevkHastane
-        ? `${sevkSayi}’i ileri tetkik ve tedavi amacıyla ${sevkHastane}’ne sevk edilmiş`
-        : `${sevkSayi}’i ileri tetkik ve tedavi amacıyla sevk edilmiş`
-    );
+  if (taburcu > 0) {
+    sonucParcalari.push(taburcu === toplamBasvuru && toplamBasvuru > 0
+      ? `etkilenen kişilerin tamamının taburcu edildiği`
+      : `${iyelikEki(taburcu)} taburcu edildiği`);
   }
-  const sonucCumlesi = sonucParcalari.length
-    ? `Yapılan ilk değerlendirmeler sonucunda başvuran ${toplamBasvuru} kişiden ${sonucParcalari.join(", olup ")}.`
+  if (tedavi > 0) {
+    sonucParcalari.push(tedavi === toplamBasvuru && toplamBasvuru > 0
+      ? `tamamının takip ve tedavilerinin ${hastane}’nde devam ettiği`
+      : `${iyelikEki(tedavi)} acil serviste takip ve tedavisinin devam ettiği`);
+  }
+  if (yatisSayi > 0) {
+    sonucParcalari.push(yatisServis
+      ? `${iyelikEki(yatisSayi)} ${yatisServis}’ne yatışının yapıldığı`
+      : `${iyelikEki(yatisSayi)} klinik yatışının yapıldığı`);
+  }
+  if (sevkSayi > 0) {
+    sonucParcalari.push(sevkHastane
+      ? `${iyelikEki(sevkSayi)} ileri tetkik ve tedavi amacıyla ${sevkHastane}’ne sevk edildiği`
+      : `${iyelikEki(sevkSayi)} ileri tetkik ve tedavi amacıyla sevk edildiği`);
+  }
+
+  // Son durum paragrafı (opsiyonel)
+  let sonDurumParagrafi = "";
+  if (document.getElementById("ac-son-aktif").checked) {
+    const sonSaat = getStr("ac-son-saat") || "……";
+    const ekSayi = getNum("ac-son-ek");
+    const genelToplam = toplamBasvuru + ekSayi;
+    const ozelSonMetin = getStr("ac-son-metin");
+
+    const ekCumlesi = ekSayi > 0
+      ? `olaydan etkilenen ${ekSayi} kişinin daha ayaktan başvuruda bulunduğu ve toplam etkilenen kişi sayısının ${genelToplam} olduğu bildirilmiştir. `
+      : "";
+    const kapanisSon = ozelSonMetin
+      ? `${ozelSonMetin.replace(/\.$/, "")} bildirilmiştir.`
+      : (sonucParcalari.length
+          ? `${listeyiBirlestir(sonucParcalari)} bildirilmiştir.`
+          : `güncel takip ve tedavi süreçlerinin devam ettiği bildirilmiştir.`);
+    sonDurumParagrafi = `Saat ${sonSaat} itibarıyla son durum; ${ekCumlesi}${kapanisSon}`;
+  }
+
+  const imza = imzaBloklari();
+
+  // 1) SAYIN BAKANIM ÜSLUBU ("ilimize ... bildirilmiştir" edilgen/kurumsal bakanlık raporlama dili)
+  const bakanGiris = [
+    `${tarih} tarihinde`,
+    saat ? `saat ${saat} sıralarında` : "",
+    `ilimiz ${ilce} ilçesinde`,
+    adres ? `(${adres})` : "",
+    grup ? `${grup} olmak üzere` : "",
+    `toplam ${toplamBasvuru} kişinin, ${sikayet} ile ${hastane}’ne ayaktan başvurduğu bildirilmiştir.`
+  ].filter(Boolean).join(" ");
+
+  const bakanDetay = [
+    durumParcalari.length ? `${listeyiBirlestir(durumParcalari).replace(/^./, c => c.toUpperCase())} bildirilmiş olup` + (sonucParcalari.length ? `, ${listeyiBirlestir(sonucParcalari)} bildirilmiştir.` : `, takip ve tedavileri ${hastane}’nde devam etmektedir.`) : "",
+    !durumParcalari.length && sonucParcalari.length ? `${listeyiBirlestir(sonucParcalari).replace(/^./, c => c.toUpperCase())} bildirilmiştir.` : ""
+  ].filter(Boolean).join(" ");
+
+  const bakanLines = [
+    "Sayın Bakanım,",
+    "",
+    bakanGiris,
+    bakanDetay ? "\n" + bakanDetay : "",
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "",
+    "\n" + imza.bakan
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
+
+  // 2) SAYIN VALİM ÜSLUBU ("ilçemizde ... meydana gelen olay kapsamında ... değerlendirilmiştir / arz edilecektir")
+  const valiGiris = [
+    `${tarih} tarihinde`,
+    saat ? `saat ${saat}’de` : "",
+    `${ilce} ilçemizde`,
+    adres ? `${adres} adresinde` : "",
+    grup ? `${grup} arasından` : "",
+    `toplam ${toplamBasvuru} kişi; ${sikayet} nedeniyle ${hastane} Acil Servisine ayaktan başvurmuştur.`
+  ].filter(Boolean).join(" ");
+
+  const valiDurum = durumParcalari.length
+    ? `Hastanede yapılan ilk değerlendirmelerde ${listeyiBirlestir(durumParcalari)} tespit edilmiştir.`
     : "";
 
-  const bodyLines = [
-    `${ilce} ilçemiz ${adres} adresinde${zamanMetni ? " " + zamanMetni : ""} meydana gelen olay kapsamında toplam ${toplamBasvuru} kişi; ${sikayet} şikâyetleriyle ${hastane} Acil Servisine ayaktan başvurmuştur.`,
-    sonucCumlesi,
-    genelDurumCumlesi,
-    "Olayla ilgili gelişmeler ve güncel durum tarafınıza arz edilecektir."
-  ].filter(Boolean);
+  const valiSonuc = sonucParcalari.length
+    ? `Uygulanan tıbbi müdahaleler neticesinde ${listeyiBirlestir(sonucParcalari)} bilgisine ulaşılmıştır.`
+    : "";
 
-  document.getElementById("out-valim").value = [
+  const valiLines = [
     "Sayın Valim,",
     "",
-    ...bodyLines.flatMap(l => [l, ""]),
-    "Bilgilerinize arz ederim.",
-    "",
-    "............",
-    "İl Sağlık Müdürü"
+    valiGiris,
+    valiDurum ? "\n" + valiDurum : "",
+    valiSonuc ? "\n" + valiSonuc : "",
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "\nKonu ilimiz sağlık birimlerince yakından takip edilmekte olup gelişmeler ayrıca arz edilecektir.",
+    "\n" + imza.vali
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
+
+  // 3) SAYIN MÜDÜRÜM ÜSLUBU (SAKOM'dan İl Sağlık Müdürüne doğrudan, net, saha/hastane operasyonel rapor dili)
+  const mudurGiris = [
+    `${tarih}`,
+    saat ? `saat ${saat}` : "",
+    `itibarıyla ${ilce} ilçesi`,
+    adres ? `${adres} lokasyonundan` : "",
+    grup ? `(${grup})` : "",
+    `${hastane} Acil Servisine ${sikayet} şikâyetiyle toplam ${toplamBasvuru} ayaktan başvuru gerçekleşmiştir.`
+  ].filter(Boolean).join(" ");
+
+  const mudurTablo = [
+    `• Triyaj / Genel Durum Dağılımı: ${iyi} İyi, ${orta} Orta, ${kotu} Ciddi (Toplam: ${toplamBasvuru})`,
+    `• Güncel Hastane Durumu: ${taburcu} Taburcu, ${tedavi} Acilde Tedavide, ${yatisSayi} Yatış${yatisServis ? " (" + yatisServis + ")" : ""}, ${sevkSayi} Sevk${sevkHastane ? " (" + sevkHastane + ")" : ""}`
   ].join("\n");
 
-  document.getElementById("out-mudurum").value = [
+  const mudurLines = [
     "Sayın Müdürüm,",
     "",
-    ...bodyLines.flatMap(l => [l, ""]),
-    "Bilgilerinize arz ederim.",
-    "",
-    "............",
-    "112 Komuta Kontrol Merkezi"
-  ].join("\n");
+    mudurGiris,
+    "\n" + mudurTablo,
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "\nHastane ve ilçe sağlık birimleriyle koordinasyon sağlanmış olup süreç SAKOM birimimizce anlık takip edilmektedir.",
+    "\n" + imza.mudur
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
+
+  document.getElementById("out-bakanim").value = bakanLines;
+  document.getElementById("out-valim").value = valiLines;
+  document.getElementById("out-mudurum").value = mudurLines;
 }
 
+/* ===== 2. İHBAR İLE BAŞLAYAN OLAYLAR METİNLERİ (3 AYRI ÜSLUP) ===== */
 function renderIhbarTexts() {
+  const il = getStr("global-il") || "Çanakkale";
   const ilce = getStr("ih-ilce") || "[İlçe]";
-  const adres = getStr("ih-adres") || "[Olay Adresi]";
-  const tarih = getStr("ih-tarih");
-  const saat = getStr("ih-saat");
-  const olay = getStr("ih-olay") || "[Olay Türü]";
-  const ekip = getStr("ih-ekip") || "[Görevlendirilen Ekipler]";
-  const nakil = getStr("ih-nakil-hastane") || "[Nakil Yapılan Hastane ve Sayı]";
-  const durum = getStr("ih-durum");
+  const adres = getStr("ih-adres") || "[Mahalle / Mevki]";
+  const tarih = getStr("ih-tarih") || "……..";
+  const saat = getStr("ih-saat") || "……";
+  const varis = getStr("ih-varis");
+  const olay = getStr("ih-olay") || "[olay tanımı]";
 
-  const zamanMetni = [tarih, saat ? `saat ${saat} sıralarında` : ""].filter(Boolean).join(" ");
-  const lines = [
-    `${ilce} ilçemiz ${adres} adresinde${zamanMetni ? " " + zamanMetni : ""} meydana gelen ${olay} ihbarı üzerine olay yerine ${ekip} yönlendirilmiştir.`,
-    `Ekiplerimizce olay yerinde yapılan ilk müdahalelerin ardından ${nakil} nakli gerçekleştirilmiştir.`,
-    durum ? durum : "",
-    "Olayla ilgili gelişmeler takip edilmekte olup güncel bilgi tarafınıza arz edilecektir."
-  ].filter(Boolean);
+  const ambSayi = getNum("ih-amb-sayi");
+  const persSayi = getNum("ih-pers-sayi");
+  const ekEkip = getStr("ih-ek-ekip");
 
-  document.getElementById("out-valim").value = [
+  const iyi = getNum("ih-durum-iyi");
+  const orta = getNum("ih-durum-orta");
+  const ciddi = getNum("ih-durum-ciddi");
+  const ex = getNum("ih-ex");
+  const ayaktan = getNum("ih-ayaktan");
+  const yetiskin = getNum("ih-yetiskin");
+  const cocuk = getNum("ih-cocuk");
+
+  const toplamYarali = iyi + orta + ciddi + ex + ayaktan;
+  document.getElementById("ih-yarali-toplam").value = toplamYarali;
+  document.getElementById("ih-yarali-ozet").textContent =
+    `Toplam Etkilenen: ${toplamYarali} (İyi: ${iyi}, Orta: ${orta}, Ciddi: ${ciddi}, Ex: ${ex}${ayaktan ? ", Ayaktan: " + ayaktan : ""})`;
+
+  const nakiller = getNakilRows();
+  const toplamNakil = nakiller.reduce((acc, r) => acc + r.sayi, 0);
+  const red = getNum("ih-red");
+  const taburcu = getNum("ih-taburcu");
+  const yatisBilgi = getStr("ih-yatis-bilgi");
+  const sahaDurumVal = document.getElementById("ih-saha-durum").value;
+  const sahaCumlesi = sahaDurumVal === "kalmadi"
+    ? "Olay yerinde etkilenen kalmamıştır."
+    : sahaDurumVal === "devam"
+      ? "Ekiplerimizin olay yerindeki müdahale ve tarama çalışmaları devam etmektedir."
+      : "Olay yerinde tıbbi müdahale gerektiren hasta/yaralı bulunmamaktadır.";
+
+  const dagilimToplam = toplamNakil + red + ex;
+  const dengeEl = document.getElementById("ih-denge-durum");
+  if (toplamYarali === dagilimToplam) {
+    dengeEl.className = "stat-pill stat-ok";
+    dengeEl.textContent = `Dağılım dengeli (${dagilimToplam} / ${toplamYarali})`;
+  } else {
+    const fark = toplamYarali - dagilimToplam;
+    dengeEl.className = "stat-pill stat-warn";
+    dengeEl.textContent = fark > 0
+      ? `Nakil/Red eksiği: ${fark} kişi henüz dağıtılmadı (${dagilimToplam} / ${toplamYarali})`
+      : `Fazla dağılım: Nakil+Red+Ex toplamı etkilenenden ${Math.abs(fark)} fazla (${dagilimToplam} / ${toplamYarali})`;
+  }
+
+  // Ekip cümlesi
+  const ekipParcalari = [];
+  if (ambSayi > 0) ekipParcalari.push(`${ambSayi} adet ambulans`);
+  if (persSayi > 0) ekipParcalari.push(`toplam ${persSayi} sağlık personeli`);
+  if (ekEkip) ekipParcalari.push(ekEkip);
+  const ekipMetni = ekipParcalari.length ? ekipParcalari.join(" ile ") : "112 Acil Sağlık ekiplerimiz";
+
+  // Yetişkin / Çocuk kırılımı
+  const yasParcalari = [];
+  if (yetiskin > 0) yasParcalari.push(`${yetiskin} yetişkin`);
+  if (cocuk > 0) yasParcalari.push(`${cocuk} çocuk`);
+  const yasMetni = yasParcalari.length ? `${yasParcalari.join(" ve ")} olmak üzere ` : "";
+
+  // Genel durum cümlesi
+  const durumList = [];
+  if (iyi > 0) durumList.push(iyi === toplamYarali ? `yaralıların tamamının durumunun iyi` : `${iyelikEki(iyi)} genel durumunun iyi`);
+  if (orta > 0) durumList.push(orta === toplamYarali ? `yaralıların tamamının durumunun orta` : `${iyelikEki(orta)} genel durumunun orta`);
+  if (ciddi > 0) durumList.push(ciddi === toplamYarali ? `yaralıların tamamının durumunun ciddi` : `${iyelikEki(ciddi)} genel durumunun ciddi`);
+  if (ex > 0) durumList.push(`${iyelikEki(ex)} olay yerinde hayatını kaybettiği (ex)`);
+
+  // Hastane nakil cümlesi
+  const nakilCumleleri = nakiller.filter(r => r.sayi > 0).map(r => {
+    const dEk = r.durum ? ` (${r.durum})` : "";
+    return `${belirtmeEki(r.sayi)}${dEk} ${r.hastane}ne`;
+  });
+
+  // Son durum paragrafı (opsiyonel)
+  let sonDurumParagrafi = "";
+  if (document.getElementById("ih-son-aktif").checked) {
+    const sonSaat = getStr("ih-son-saat") || "……";
+    const ekNot = getStr("ih-son-ek-not");
+    const parcalar = [];
+    if (toplamYarali > 0) parcalar.push(`Olayda toplam ${toplamYarali} kişinin etkilendiği bildirilmiştir.`);
+    if (nakilCumleleri.length) parcalar.push(`Yaralılardan ${listeyiBirlestir(nakilCumleleri)} nakledilmiştir.`);
+    if (red > 0) parcalar.push(`${red} kişi nakil reddi vermiştir.`);
+    if (taburcu > 0) parcalar.push(`Hastanelere nakledilen ve ayaktan başvuran toplam ${taburcu} yaralının taburculuk işlemlerinin tamamlandığı${yatisBilgi ? ", " + yatisBilgi + " olduğu" : ""} bildirilmiştir.`);
+    else if (yatisBilgi) parcalar.push(`${yatisBilgi} olduğu bildirilmiştir.`);
+    if (ekNot) parcalar.push(ekNot.replace(/\.$/, "") + ".");
+    parcalar.push(sahaDurumVal === "kalmadi" ? "Olay yerinde etkilenen kalmamıştır." : sahaCumlesi);
+
+    sonDurumParagrafi = `${tarih} tarihinde saat ${sonSaat} itibarıyla son durum; ${parcalar.join(" ")}`;
+  }
+
+  const imza = imzaBloklari();
+
+  // 1) SAYIN BAKANIM ÜSLUBU (Örnekteki "Çanakkale İli ... İlçesi ... istikametinde ... meydana gelmiştir. Olay yerine ilk ambulansımız saat ...'de ulaşmıştır. ... görevlendirmesi yapılmıştır.")
+  const bakanGiris = [
+    `${tarih} tarihinde saat ${saat}’te ${il} İli ${ilce} İlçesi ${adres} mevkiinde ${olay} meydana gelmiştir.`,
+    varis ? `Olay yerine ilk ambulansımız saat ${varis}’de ulaşmıştır.` : "",
+    `${ekipMetni} görevlendirmesi yapılmıştır.`
+  ].filter(Boolean).join(" ");
+
+  const bakanDetayParcalari = [];
+  if (toplamYarali > 0) {
+    bakanDetayParcalari.push(`Olayda ${yasMetni}toplam ${toplamYarali} kişinin etkilendiği${ayaktan > 0 ? ` (${ayaktan} kişinin ayaktan başvurduğu)` : ""} bildirilmiştir.`);
+  }
+  if (durumList.length) {
+    bakanDetayParcalari.push(`Etkilenenlerden ${listeyiBirlestir(durumList)} değerlendirilmiştir.`);
+  }
+  if (nakilCumleleri.length) {
+    bakanDetayParcalari.push(`Yaralılardan ${listeyiBirlestir(nakilCumleleri)} nakledilmiştir.`);
+  }
+  if (red > 0) {
+    bakanDetayParcalari.push(`${red} kişi yerinde müdahale sonrası nakil reddi vermiştir.`);
+  }
+  if (taburcu > 0 || yatisBilgi) {
+    const hastaneSonuc = [
+      taburcu > 0 ? `toplam ${taburcu} yaralının taburculuk işlemlerinin tamamlandığı` : "",
+      yatisBilgi ? `${yatisBilgi} olduğu` : ""
+    ].filter(Boolean).join(", ");
+    bakanDetayParcalari.push(`Hastanelere nakledilen yaralılardan ${hastaneSonuc} bildirilmiştir.`);
+  }
+  bakanDetayParcalari.push(sahaCumlesi);
+
+  const bakanLines = [
+    "Sayın Bakanım,",
+    "",
+    bakanGiris,
+    "\n" + bakanDetayParcalari.join(" "),
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "",
+    "\n" + imza.bakan
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
+
+  // 2) SAYIN VALİM ÜSLUBU (Örnekteki "Merkez ilçesi ... Mahallesi'nde ... meydana gelmiştir. ... tespit edilmiştir. Yaralılardan ... nakledilmiştir.")
+  const valiGiris = [
+    `${tarih} tarihinde saat ${saat}’da ${ilce} ilçesi ${adres} mevkiinde ${olay} meydana gelmiştir.`,
+    `İhbar üzerine olay yerine ${ekipMetni} ivedilikle yönlendirilmiştir.`,
+    varis ? `İlk ekibimiz saat ${varis} itibarıyla olay yerine ulaşarak tıbbi müdahaleye başlamıştır.` : ""
+  ].filter(Boolean).join(" ");
+
+  const valiOrta = [
+    toplamYarali > 0 ? `Ekiplerimizce olay yerinde ${yasMetni}toplam ${toplamYarali} yaralı/etkilenen tespit edilmiştir.` : "",
+    durumList.length ? `${listeyiBirlestir(durumList).replace(/^./, c => c.toUpperCase())} değerlendirilmiştir.` : ""
+  ].filter(Boolean).join(" ");
+
+  const valiNakil = [
+    nakilCumleleri.length ? `Yaralılardan ${listeyiBirlestir(nakilCumleleri)} nakledilmiştir.` : "",
+    red > 0 ? `${red} kişi nakil reddi vermiştir.` : "",
+    yatisBilgi ? `${yatisBilgi} olduğu bilgisi alınmıştır.` : "",
+    sahaCumlesi
+  ].filter(Boolean).join(" ");
+
+  const valiLines = [
     "Sayın Valim,",
     "",
-    ...lines.flatMap(l => [l, ""]),
-    "Bilgilerinize arz ederim.",
-    "",
-    "............",
-    "İl Sağlık Müdürü"
-  ].join("\n");
+    valiGiris,
+    valiOrta ? "\n" + valiOrta : "",
+    valiNakil ? "\n" + valiNakil : "",
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "",
+    "\n" + imza.vali
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
 
-  document.getElementById("out-mudurum").value = [
+  // 3) SAYIN MÜDÜRÜM ÜSLUBU (SAKOM operasyonel saha ve sevk özeti)
+  const mudurGiris = `${tarih} saat ${saat} ihbarıyla ${ilce} ilçesi ${adres} mevkiinde meydana gelen ${olay} vakasına ${ekipMetni} görevlendirilmiştir.${varis ? ` İlk ekip varış saati ${varis}’dir.` : ""}`;
+
+  const mudurNakilOzet = nakilCumleleri.length
+    ? nakiller.filter(r => r.sayi > 0).map(r => `${r.hastane}: ${r.sayi} kişi${r.durum ? " (" + r.durum + ")" : ""}`).join(" | ")
+    : "Hastane nakli bulunmamaktadır.";
+
+  const mudurBlok = [
+    `• Vaka Bilânçosu: ${toplamYarali} Etkilenen (${iyi} İyi, ${orta} Orta, ${ciddi} Ciddi, ${ex} Ex${ayaktan ? ", " + ayaktan + " Ayaktan" : ""}${red ? ", " + red + " Nakil Reddi" : ""})`,
+    `• Hastane Dağılımı: ${mudurNakilOzet}`,
+    yatisBilgi ? `• Klinik / Servis Durumu: ${yatisBilgi}` : "",
+    `• Saha Durumu: ${sahaCumlesi}`
+  ].filter(Boolean).join("\n");
+
+  const mudurLines = [
     "Sayın Müdürüm,",
     "",
-    ...lines.flatMap(l => [l, ""]),
-    "Bilgilerinize arz ederim.",
-    "",
-    "............",
-    "112 Komuta Kontrol Merkezi"
-  ].join("\n");
+    mudurGiris,
+    "\n" + mudurBlok,
+    sonDurumParagrafi ? "\n" + sonDurumParagrafi : "",
+    "\n" + imza.mudur
+  ].join("\n").replace(/\n{3,}/g, "\n\n");
+
+  document.getElementById("out-bakanim").value = bakanLines;
+  document.getElementById("out-valim").value = valiLines;
+  document.getElementById("out-mudurum").value = mudurLines;
 }
 
 function resetActiveForm() {
@@ -440,8 +951,20 @@ function resetActiveForm() {
   if (!container) return;
   container.querySelectorAll("input").forEach(inp => {
     if (inp.readOnly) return;
+    if (inp.type === "checkbox") { inp.checked = false; return; }
     inp.value = inp.type === "number" ? "0" : "";
   });
+  if (activeMode === "ihbar") {
+    document.getElementById("ih-amb-sayi").value = "1";
+    document.getElementById("ih-pers-sayi").value = "3";
+    document.getElementById("ih-saha-durum").selectedIndex = 0;
+    const list = document.getElementById("ih-nakil-list");
+    list.innerHTML = "";
+    addNakilRow();
+    toggleSonDurum("ih");
+  } else {
+    toggleSonDurum("ac");
+  }
   renderOutputTexts();
   showToast("Alanlar temizlendi.");
 }
@@ -459,10 +982,13 @@ async function copyTextBox(id, msg) {
   }
 }
 
-document.querySelectorAll("#panel-acile input, #panel-ihbar input").forEach(inp => {
+document.querySelectorAll("#panel-acile input, #panel-ihbar input, #panel-ihbar select, #global-il").forEach(inp => {
   inp.addEventListener("input", renderOutputTexts);
   inp.addEventListener("change", renderOutputTexts);
 });
+
+// Başlangıçta 1 boş hastane nakil satırı ekle
+addNakilRow();
 renderOutputTexts();
 
 (async () => {
