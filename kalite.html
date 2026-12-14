@@ -454,6 +454,28 @@
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
 <div id="toast" class="hide"></div>
+<div class="modal-bg" id="ekipGonderModal">
+  <div class="modal" style="max-width:520px">
+    <h3 id="egBaslik">🚑 Ekibe Gönder</h3>
+    <p id="egAciklama" class="note" style="margin:6px 0 12px;line-height:1.5"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <label for="egTarih" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Geçerlilik Tarihi</label>
+        <input type="date" id="egTarih" style="width:100%">
+      </div>
+      <div>
+        <label for="egHedef" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Hedef Ekip</label>
+        <select id="egHedef" style="width:100%"></select>
+      </div>
+    </div>
+    <div id="egOzetKutu" class="kvkk-box" style="margin:10px 0"></div>
+    <div id="egDurumMsg" class="note" style="margin:8px 0;font-weight:600"></div>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button type="button" id="egIptal">Vazgeç</button>
+      <button type="button" class="okbtn" id="egOnay">📤 Gönder / Güncelle</button>
+    </div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
@@ -991,7 +1013,8 @@ function renderKalFormGiris() {
       '<input id="kfSearchInp" type="search" value="' + esc(kfSearch) + '" placeholder="Ekip kodu veya form adı ara…" style="min-width:230px">' +
       '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkMissing"' + (kfOnlyMissing ? " checked" : "") + '> Sadece eksiği olan ekipler</label>' +
       '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkKuvoz"' + (kfShowKuvoz ? " checked" : "") + '> Küvöz formlarını göster</label>' +
-      '<button type="button" class="okbtn" id="btnKfCopy" style="margin-left:auto">Kopyala</button>' +
+      '<button type="button" class="pri" id="btnKfEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
+      '<button type="button" class="okbtn" id="btnKfCopy">Kopyala</button>' +
       '<button type="button" id="btnKfXlsx">Excel’e aktar</button>' +
       '<span class="note" id="kfMsg"></span>' +
     '</div>' +
@@ -1006,6 +1029,7 @@ function renderKalFormGiris() {
   });
   body.querySelector("#kfChkMissing").addEventListener("change", ev => { kfOnlyMissing = ev.target.checked; renderKalFormGiris(); });
   body.querySelector("#kfChkKuvoz").addEventListener("change", ev => { kfShowKuvoz = ev.target.checked; renderKalFormGiris(); });
+  body.querySelector("#btnKfEkibeGonder").onclick = () => acEkipGonderModal("kontrol_form");
   body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaRenkliAoa(aoa, $("#kfMsg")); };
   body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
 }
@@ -1267,7 +1291,8 @@ function renderSorPivot() {
       (gunler.length > 1 ? '<select id="sorSelTarih"><option value="">Tüm Tarihler (' + gunler.length + ' gün)</option>' +
         gunler.map(g => '<option value="' + esc(g) + '"' + (g === sorSelTarih ? " selected" : "") + '>' + esc(g) + '</option>').join("") + '</select>' : '') +
       '<input id="sorSearchInp" type="search" value="' + esc(sorSearch) + '" placeholder="Ekip, form, soru veya cevap ara…" style="min-width:230px">' +
-      '<button type="button" class="okbtn" id="btnSorCopy" style="margin-left:auto">Kopyala</button>' +
+      '<button type="button" class="pri" id="btnSorEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
+      '<button type="button" class="okbtn" id="btnSorCopy">Kopyala</button>' +
       '<button type="button" id="btnSorXlsx">Excel’e aktar</button>' +
       '<span class="note" id="sorMsg"></span>' +
     '</div>' +
@@ -1283,6 +1308,7 @@ function renderSorPivot() {
     const inp = $("#sorSearchInp");
     if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
   });
+  body.querySelector("#btnSorEkibeGonder").onclick = () => acEkipGonderModal("sorunlu_form");
   body.querySelector("#btnSorCopy").onclick = () => { if (aoa.length > 1) kopyalaAoa(aoa, $("#sorMsg")); };
   body.querySelector("#btnSorXlsx").onclick = () => {
     if (aoa.length > 1) excelAoa(aoa, "SORUNLU_FORMLAR" + (sorSelEkip ? "_" + sorSelEkip : "_TUMU"), "ANALİZ");
@@ -2448,11 +2474,173 @@ window.addEventListener("pagehide", () => { try { resetKaliteAll(true); } catch 
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;           // yetki (admin / Kalite Birimi) ortak.js içinde denetlenir
+  window._kalDb = db;
+  window._kalUser = p;
   $("#app").classList.remove("hide");
   switchKaliteTab("form_giris");   // sayfa her açıldığında / yenilendiğinde ilk sekmeden başlar
   ekiplerYukle(db);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
+
+/* ==================== EKİBE GÖNDER (KONTROL FORMU & SORUNLU FORMLAR) ==================== */
+let egAktifTur = "kontrol_form";
+const bugunIso = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+const trTarihToIso = s => {
+  const m = String(s ?? "").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
+};
+
+function acEkipGonderModal(tur) {
+  egAktifTur = tur;
+  const modal = $("#ekipGonderModal");
+  const baslik = $("#egBaslik");
+  const aciklama = $("#egAciklama");
+  const tarihInp = $("#egTarih");
+  const hedefSel = $("#egHedef");
+  const ozetKutu = $("#egOzetKutu");
+  const msg = $("#egDurumMsg");
+  msg.textContent = "";
+  msg.style.color = "var(--mut)";
+
+  if (tur === "kontrol_form") {
+    if (!kalRecords.length) { alert("Önce Kontrol Formları Excel dosyasını yükleyin."); return; }
+    baslik.textContent = "🚑 Kontrol Form Giriş — Ekibe Gönder";
+    aciklama.textContent = "Her ekip kendi 12 temel form + küvöz formu durumunu (girilen / eksik formlar) ekip portalında görür. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.";
+    const ilkTarih = kalRecords.map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
+    tarihInp.value = ilkTarih;
+    const mx = buildKalMatrix();
+    hedefSel.innerHTML = '<option value="__ALL__">Tüm Ekipler (' + mx.ekipler.length + ' ekip)</option>' +
+      mx.ekipler.map(ek => '<option value="' + esc(ek) + '">' + esc(ek) + (ekipIst(ek, "") ? " · " + esc(ekipIst(ek, "")) : "") + '</option>').join("");
+    ozetKutu.innerHTML = "<b>Dosya:</b> " + esc(kalFileName) + "<br><b>Kapsam:</b> " + mx.ekipler.length + " ekip için " + mx.forms.length + " form durumu hazırlanacak.";
+  } else {
+    if (!sorRecords.length) { alert("Önce Sorunlu Formlar Excel dosyasını yükleyin."); return; }
+    baslik.textContent = "⚠️ Sorunlu Formlar — Ekibe Gönder";
+    aciklama.textContent = "Sorunlu formu olan ekipler kendi form, soru ve cevap detaylarını ekip portalında görür. Aynı gün içinde tekrar gönderilirse mevcut kayıtlar güncellenir.";
+    const ilkTarih = (sorSelTarih ? trTarihToIso(sorSelTarih) : "") || sorRecords.map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
+    tarihInp.value = ilkTarih;
+    const pivAll = buildSorPivotRows(sorRecords);
+    const ekipler = [...new Set(pivAll.map(p => p.ekip))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+    hedefSel.innerHTML = '<option value="__ALL__">Sorunlu Formu Olan Tüm Ekipler (' + ekipler.length + ' ekip)</option>' +
+      ekipler.map(ek => '<option value="' + esc(ek) + '"' + (sorSelEkip === ek ? " selected" : "") + '>' + esc(ek) + (ekipIst(ek, "") ? " · " + esc(ekipIst(ek, "")) : "") + '</option>').join("");
+    ozetKutu.innerHTML = "<b>Dosya:</b> " + esc(sorFileName) + "<br><b>Kapsam:</b> " + ekipler.length + " ekipte toplam " + pivAll.length + " sorun satırı (pivot) gönderilecek.";
+  }
+  modal.classList.add("open");
+}
+
+$("#egIptal").onclick = () => $("#ekipGonderModal").classList.remove("open");
+$("#ekipGonderModal").addEventListener("click", ev => { if (ev.target === $("#ekipGonderModal")) $("#ekipGonderModal").classList.remove("open"); });
+
+$("#egOnay").onclick = async () => {
+  const db = window._kalDb, u = window._kalUser;
+  if (!db || !u) { alert("Oturum bilgisi bulunamadı."); return; }
+  const tarih = $("#egTarih").value;
+  if (!tarih) { alert("Lütfen tarih seçin."); return; }
+  const hedef = $("#egHedef").value;
+  const btn = $("#egOnay"), msg = $("#egDurumMsg");
+  btn.disabled = true;
+  msg.style.color = "var(--acc)";
+  msg.textContent = "Veriler hazırlanıyor ve gönderiliyor…";
+
+  try {
+    let payload = [];
+    if (egAktifTur === "kontrol_form") {
+      const mx = buildKalMatrix();
+      const temelForms = mx.forms.filter(f => f.tip === "temel");
+      const hedefEkipler = hedef === "__ALL__" ? mx.ekipler : [hedef];
+      payload = hedefEkipler.map(ek => {
+        const girilen12 = temelForms.filter(f => mx.getCount(ek, f.key) > 0).length;
+        const eksik12 = temelForms.length - girilen12;
+        const formlar = mx.forms.map(f => ({
+          form: f.ad,
+          tip: f.tip,
+          adet: mx.getCount(ek, f.key),
+          durum: mx.getCount(ek, f.key) > 0 ? "Evet" : "Hayır"
+        }));
+        return {
+          tur: "kontrol_form",
+          tarih,
+          ekip_kod: ek,
+          istasyon: ekipIst(ek, ek),
+          ozet: {
+            temel_girilen: girilen12,
+            temel_toplam: temelForms.length,
+            eksik_sayisi: eksik12,
+            tamam: eksik12 === 0
+          },
+          detay: formlar,
+          gonderen_id: u.id,
+          gonderen_ad: u.adsoyad || "",
+          dosya_adi: kalFileName,
+          updated_at: new Date().toISOString()
+        };
+      });
+    } else {
+      const pivAll = buildSorPivotRows(sorRecords);
+      const byEkip = new Map();
+      pivAll.forEach(p => {
+        if (hedef !== "__ALL__" && p.ekip !== hedef) return;
+        if (!byEkip.has(p.ekip)) byEkip.set(p.ekip, []);
+        byEkip.get(p.ekip).push({
+          form: p.form,
+          soru: p.soru,
+          cevap: p.cevap,
+          tekrar: p.adet,
+          gunler: [...p.gunler].sort(cmp)
+        });
+      });
+      payload = [...byEkip.entries()].map(([ek, liste]) => ({
+        tur: "sorunlu_form",
+        tarih,
+        ekip_kod: ek,
+        istasyon: ekipIst(ek, ek),
+        ozet: {
+          sorun_satir: liste.length,
+          toplam_tekrar: liste.reduce((a, b) => a + b.tekrar, 0),
+          form_sayisi: new Set(liste.map(x => x.form)).size
+        },
+        detay: liste,
+        gonderen_id: u.id,
+        gonderen_ad: u.adsoyad || "",
+        dosya_adi: sorFileName,
+        updated_at: new Date().toISOString()
+      }));
+    }
+
+    if (!payload.length) throw new Error("Gönderilecek ekip kaydı bulunamadı.");
+
+    // Aynı (tur, tarih, ekip_kod) varsa gün içi güncelleme (upsert) yapar
+    const { data: mevcutlar } = await db
+      .from("ekip_kalite_gonderim")
+      .select("ekip_kod, guncelleme_sayisi")
+      .eq("tur", egAktifTur)
+      .eq("tarih", tarih)
+      .in("ekip_kod", payload.map(x => x.ekip_kod));
+
+    const sayacMap = new Map((mevcutlar || []).map(m => [m.ekip_kod, (m.guncelleme_sayisi || 1) + 1]));
+    payload.forEach(item => { item.guncelleme_sayisi = sayacMap.get(item.ekip_kod) || 1; });
+
+    const { error } = await db
+      .from("ekip_kalite_gonderim")
+      .upsert(payload, { onConflict: "tur,tarih,ekip_kod" });
+
+    if (error) throw error;
+
+    const guncellenen = sayacMap.size;
+    const yeniEklenen = payload.length - guncellenen;
+    msg.style.color = "var(--ok)";
+    msg.textContent = "✓ Başarıyla gönderildi (" + yeniEklenen + " yeni, " + guncellenen + " gün içi güncelleme).";
+    setTimeout(() => { $("#ekipGonderModal").classList.remove("open"); }, 1400);
+  } catch (e) {
+    msg.style.color = "var(--warn)";
+    msg.textContent = "Gönderim hatası: " + (e.message || e);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 /* Çıkışta Kalite verileri bellekten silinir */
 document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try { resetKaliteAll(true); } catch (e) {} } }, true);
 </script>
