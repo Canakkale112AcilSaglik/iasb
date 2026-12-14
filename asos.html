@@ -3233,9 +3233,8 @@ $("#vkOnay").addEventListener("click", async () => {
     msg.textContent = "Gönderim hatası (" + tamam + " ekip tamamlandı): " + hata;
     return;
   }
-  msg.style.color = "#15803d";
-  msg.textContent = "✓ " + tamam + " ekibe gönderildi.";
-  setTimeout(() => $("#vkModal").classList.remove("open"), 1400);
+  $("#vkModal").classList.remove("open");
+  alert("✓ " + tamam + " ekibe gönderildi.");
 });
 
 /* ==================== OLAY DİNLEYİCİLER ==================== */
