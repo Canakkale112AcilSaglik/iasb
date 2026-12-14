@@ -432,6 +432,7 @@
         <input id="rapSearch" type="search" placeholder="Ekip, Protokol No, Tarih veya Açıklama ara…" style="min-width:250px">
         <button type="button" class="okbtn" id="btnRapCopy">Kopyala</button>
         <button type="button" id="btnRapXlsx">Excel’e aktar</button>
+        <button type="button" class="okbtn" id="btnRapEkip">Ekibe Gönder</button>
         <span class="note" id="rapMsg"></span>
       </div>
       <div id="rapTableWrap"></div>
@@ -3110,6 +3111,92 @@ function raporlaAoa() {
   return [["Ekip No", "Protokol No", "Tarih", "Hata Başlığı", "Yapılması Gereken", "HBYS Tarihi"]]
     .concat(rapRows.map(r => [r.ekip_no, r.protokol_no, r.vaka_tarihi, r.kontrol_basligi, r.yapilmasi_gereken, r.hbys_var ? "Var" : "Yok"]));
 }
+
+
+/* ==================== TOPLU LİSTEYİ EKİBE GÖNDER (EKİP KODUNA GÖRE) ==================== */
+function trTarihIso(s) {
+  const t = String(s ?? "").trim();
+  let m = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[0] : "";
+}
+
+/* Bilgi popup'ındaki metnin düz hali (ekip portalında gösterilecek) */
+function infoDuzMetin(ch, r) {
+  if (!ch || !ch.info) return "";
+  const i = ch.info;
+  const uyari = (r && r.hbys_var && i.hbysTodo) ? i.hbysTodo : i.todo;
+  let h = "<p><b>Uyarı:</b> " + esc(uyari) + "</p>" +
+    (i.protokol ? i.protokol() : "<p>Ne girilmeli / ne yapılmalı?</p><ol>" + i.adimlar().map(x => "<li>" + x + "</li>").join("") + "</ol>");
+  if (i.dilHata) h += "<p>Dilekçe örneği</p><p>" + esc(dilekceMetni(ch, r || {})).replace(/\n/g, "<br>") + "</p>";
+  h = h.replace(/<li>/gi, "• ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h4|li|ol|ul)>/gi, "\n");
+  const t = document.createElement("div");
+  t.innerHTML = h;
+  return t.textContent.split("\n").map(x => x.trim()).filter(Boolean).join("\n");
+}
+
+$("#btnRapEkip").addEventListener("click", async () => {
+  const msg = $("#rapMsg");
+  if (!rapRows.length) { msg.textContent = "Gönderilecek kayıt yok."; return; }
+  if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
+
+  // Ekip kodu ekip_profil'de olmalı (FK)
+  const { data: pk, error: pkErr } = await asosDb.from("ekip_profil").select("ekip_kodu");
+  if (pkErr) { msg.textContent = "Ekip listesi alınamadı: " + pkErr.message; return; }
+  const kayitli = new Set((pk || []).map(x => String(x.ekip_kodu).trim()));
+
+  const gruplar = new Map(), seen = new Set(), atlanan = new Set();
+  let eksikKayit = 0;
+  rapRows.forEach(r => {
+    const ekip = String(r.ekip_no ?? "").trim();
+    const vakaNo = String(r.protokol_no ?? "").trim();
+    const hataTuru = String(r.kontrol_basligi ?? "").trim();
+    const tarih = trTarihIso(r.vaka_tarihi);
+    if (!ekip || !vakaNo || !hataTuru || !tarih) { eksikKayit++; return; }
+    if (!kayitli.has(ekip)) { atlanan.add(ekip); return; }
+    const key = [ekip, tarih, vakaNo, hataTuru].join("|");
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!gruplar.has(ekip)) gruplar.set(ekip, []);
+    gruplar.get(ekip).push({
+      vaka_tarihi: tarih,
+      vaka_no: vakaNo,
+      hata_turu: hataTuru,
+      aciklama: r.yapilmasi_gereken || "",
+      bilgi: infoDuzMetin(checks[r.chkIdx], r),
+      hbys_var: !!r.hbys_var
+    });
+  });
+
+  const toplam = [...gruplar.values()].reduce((x, l) => x + l.length, 0);
+  if (!toplam) {
+    msg.textContent = "Gönderilecek geçerli kayıt yok" + (atlanan.size ? " (ekip_profil'de olmayan kodlar: " + [...atlanan].join(", ") + ")" : "") + ".";
+    return;
+  }
+  if (!confirm(toplam + " kayıt, " + gruplar.size + " ekibe gönderilecek. Her ekibin önceki açık (yanıtlanmamış) vaka kayıtları bu listeyle değiştirilir. Devam edilsin mi?")) return;
+
+  let tamam = 0, hata = null;
+  msg.textContent = "Gönderiliyor…";
+  for (const [ekip, liste] of gruplar) {
+    const { error } = await asosDb.rpc("kalite_vaka_gonder", {
+      p_ekip: ekip,
+      p_satirlar: liste,
+      p_gonderen: asosProfile.id,
+      p_gonderen_ad: asosProfile.adsoyad || "",
+      p_dosya: "Vaka Kontrol"
+    });
+    if (error) { hata = error.message; break; }
+    tamam++;
+  }
+  if (hata) {
+    msg.textContent = "Gönderim hatası (" + tamam + " ekip tamamlandı): " + hata;
+    return;
+  }
+  msg.textContent = "✓ " + toplam + " kayıt " + tamam + " ekibe gönderildi." +
+    (atlanan.size ? " Atlanan (ekip_profil'de yok): " + [...atlanan].join(", ") + "." : "") +
+    (eksikKayit ? " Tarih, protokol veya başlık eksik olduğu için atlanan: " + eksikKayit + "." : "");
+});
 
 /* ==================== OLAY DİNLEYİCİLER ==================== */
 const drop = $("#drop"), fi = $("#file");

@@ -164,6 +164,10 @@ input,select{border-radius:8px;background:#fff}
 .eksik-baslik{color:#991b1b}
 .eksik-satir{border-bottom-color:#fde2e2;color:#7f1d1d}
 .kpi.ok,.kpi.bad{background:#fff}
+
+.bilgi-det{margin-top:6px}
+.bilgi-det summary{cursor:pointer;color:#1d4ed8;font-weight:600;font-size:12.5px}
+.bilgi-det pre{white-space:pre-wrap;font:12.5px/1.5 "Segoe UI",system-ui,Arial,sans-serif;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 0;color:#1e293b}
 </style>
 </head>
 <body>
@@ -407,7 +411,7 @@ function gonderimleriDonustur(p) {
   gruplaTarihe(p.vaka || [], "vaka_tarihi").forEach((rows, tarih) => {
     out.push({
       tur: "vaka_hatasi", tarih, ...meta(rows),
-      detay: rows.map(r => ({ vaka_no: r.vaka_no, tur: r.hata_turu, aciklama: r.aciklama, durum: r.durum }))
+      detay: rows.map(r => ({ vaka_no: r.vaka_no, tur: r.hata_turu, aciklama: r.aciklama, durum: r.durum, bilgi: r.bilgi, hbys_var: r.hbys_var }))
     });
   });
 
@@ -588,7 +592,7 @@ function renderVakalar(seciliTarih) {
   }
 
   $("#vakaListe").innerHTML = '<div class="tw"><table><thead><tr><th>#</th><th>Vaka No</th><th>Hata Türü</th><th>Açıklama</th><th>Durum</th></tr></thead><tbody>' +
-    satirlar.map((v, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(v.vaka_no || v.no || "")}</td><td>${esc(v.tur || v.hata || "")}</td><td>${esc(v.aciklama || "")}</td><td><span class="warn-b">${esc(v.durum || "Açık")}</span></td></tr>`).join("") +
+    satirlar.map((v, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(v.vaka_no || v.no || "")}</td><td>${esc(v.tur || v.hata || "")}</td><td>${esc(v.aciklama || "")}${v.bilgi ? '<details class="bilgi-det"><summary>Bilgi</summary><pre>' + esc(v.bilgi) + '</pre></details>' : ""}</td><td><span class="warn-b">${esc(v.durum || "Açık")}</span></td></tr>`).join("") +
     '</tbody></table></div>';
 }
 
