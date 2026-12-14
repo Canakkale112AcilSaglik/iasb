@@ -3261,14 +3261,61 @@ const RH_IHBAR = () => ({ id:"ihbar", ad:"İhbar İşlemleri" });
 const RH_VERI = [
   { id:"liste", ad:"İstasyon Listesi", ik:"📋", renk:"#3B82A0",
     aciklama:"İstasyonların listesi ve bilgileri.",
-    alt:[ { id:"istasyon-listesi", ad:"İstasyon Listesi" } ] },
+    alt:[ { id:"istasyon-listesi", ad:"İstasyon Listesi", tarih:"14.12.2026",
+      menu:"İstasyon Listesi",
+      ozet:"İldeki 112 Acil Sağlık Hizmetleri istasyonlarının konum bilgilerinin görüntülenmesi, güncellenmesi ve harita koordinatlarının yönetilmesi için kullanılır.",
+      gorevler:[
+        "Sol ana menüden <b>İstasyon Listesi</b> bölümünü açın.",
+        "Listeden konumu görüntülenecek veya güncellenecek istasyonun adını seçin.",
+        "Açılan ekranda istasyonun harita üzerindeki mevcut konumunu ve adres bilgilerini kontrol edin.",
+        "Konum değişikliği yapılacaksa harita üzerinden ilgili noktayı işaretleyin veya güncel koordinat bilgilerini girerek <b>Kaydet</b> butonuna basın."
+      ],
+      notlar:["İstasyon konumlarının güncel tutulması, vaka atamalarında ve harita tabanlı mesafe/süre hesaplamalarında doğrudan kullanıldığı için önemlidir."]
+    } ] },
 
   { id:"istasyon", ad:"İstasyon", ik:"🚑", renk:"#2E8B7A",
     aciklama:"Depo, araç, sefer ve nöbet işlemleri.", alt:[
-    { id:"depo", ad:"Depo" },
-    { id:"arac", ad:"Araç" },
-    { id:"sefer", ad:"Sefer" },
-    { id:"nobet", ad:"Nöbet Listesi" },
+    { id:"depo", ad:"Depo", tarih:"14.12.2026",
+      menu:"İstasyon › Depo",
+      ozet:"İstasyon deposundaki malzeme, sarf ve ilaç stoklarının görüntülenmesi, giriş/çıkış hareketlerinin takibi ve talep işlemlerinin yürütülmesi için kullanılır.",
+      gorevler:[
+        "<b>İstasyon › Depo</b> menüsüne girerek ilgili istasyon deposunu seçin.",
+        "Mevcut stok listesi üzerinden malzeme ve ilaç miktarlarını, kritik stok seviyelerini ve son kullanma tarihlerini kontrol edin.",
+        "Ana depodan (İl Ambulans Servisi Deposu) malzeme/ilaç isteği oluşturmak için yeni talep kaydı açıp kalem ve miktarları girin.",
+        "Teslim alınan malzemelerin stok giriş onayını verin; vaka veya miat nedeniyle düşümü yapılacak kalemlerin stok çıkış işlemlerini kaydedin."
+      ],
+      notlar:["Miadı yaklaşan ilaç ve sarf malzemelerinin düzenli aralıklarla kontrol edilerek ana depo ile koordineli şekilde devir/değişim işlemlerinin yapılması gerekir."]
+    },
+    { id:"arac", ad:"Araç", tarih:"14.12.2026",
+      menu:"İstasyon › Araç",
+      ozet:"İstasyona tanımlı ambulansların plaka, ekip kodu, görev durumu (aktif/arıza/bakım) ve kilometre/yakıt bilgilerinin takip edildiği ekrandır.",
+      gorevler:[
+        "<b>İstasyon › Araç</b> ekranından istasyona bağlı ambulansların listesini görüntüleyin.",
+        "Aracın aktif görev durumu, güncel kilometresi ve ekip eşleştirmesini kontrol edin.",
+        "Arıza, kaza veya periyodik bakım nedeniyle hizmet dışı kalacak araçlar için ilgili durum bilgisini güncelleyip yedek araç tanımlamasını kontrol edin."
+      ],
+      notlar:["Araç değişimi veya yedek ambulansa geçiş yapıldığında vaka formlarında plaka ve ekip eşleşmesinin doğru göründüğünden emin olun."]
+    },
+    { id:"sefer", ad:"Sefer", tarih:"14.12.2026",
+      menu:"İstasyon › Sefer",
+      ozet:"Ambulansların vaka dışı görevlendirmeleri (bakım, yakıt ikmali, malzeme temini, eğitim vb.) için sefer emri oluşturulması ve hareket kayıtlarının tutulması amacıyla kullanılır.",
+      gorevler:[
+        "<b>İstasyon › Sefer</b> bölümüne girerek <b>Yeni Sefer</b> kaydı oluşturun.",
+        "Araç plakası, görevli personel, çıkış saati, çıkış kilometresi ve sefer nedenini (yakıt, bakım/onarım, depo ikmali vb.) eksiksiz doldurun.",
+        "Görev tamamlanıp istasyona dönüldüğünde dönüş saati ve dönüş kilometresini girerek sefer kaydını kapatın."
+      ],
+      notlar:["Vaka dışı tüm araç hareketlerinin resmi kayıt altına alınması ve kilometre tutarlılığının sağlanması için sefer kaydı açılması zorunludur."]
+    },
+    { id:"nobet", ad:"Nöbet Listesi", tarih:"14.12.2026",
+      menu:"İstasyon › Nöbet Listesi",
+      ozet:"İstasyon personelinin aylık nöbet çizelgelerinin oluşturulması, görüntülenmesi ve vaka formlarına otomatik ekip bilgisi aktarılması için kullanılır.",
+      gorevler:[
+        "<b>İstasyon › Nöbet Listesi</b> menüsünden ilgili ayı ve istasyonu seçin.",
+        "Gün bazında ekipte görev yapacak personeli (Ekip Sorumlusu, Paramedik/ATT, Sürücü) ilgili görev unvanlarıyla listeye ekleyin.",
+        "Nöbet değişimi, izin veya geçici görevlendirme durumlarında ilgili günün nöbet kaydını güncelleyerek kaydedin."
+      ],
+      notlar:["Vaka formlarındaki <b>Ekip Sorumlusu</b> ve <b>Ekipteki Kişiler</b> alanları doğrudan nöbet listesinden çekildiği için nöbet girişlerinin vardiya başlamadan tamamlanmış olması gerekir."]
+    },
     RH_LOK()
   ]},
 
