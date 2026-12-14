@@ -143,6 +143,15 @@ tr:hover td{background:#fafbfd}
 .bar input{border-radius:8px}
 input,select{border-radius:8px;background:#fff}
 .b{border-radius:8px}
+
+.dash-top{display:grid;grid-template-columns:240px 1fr;gap:12px;margin-bottom:12px;align-items:stretch}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#dashKpi{display:block;margin:0 0 16px}
+.eksik-kutu{background:#fff;border:1px solid var(--line);border-left:4px solid #dc2626;border-radius:10px;padding:12px 16px;max-height:230px;overflow:auto}
+.eksik-baslik{font-size:11.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.eksik-satir{padding:7px 0;border-bottom:1px solid #f1f4f8;font-size:13.5px;color:#1e293b;font-weight:600}
+.eksik-satir:last-child{border-bottom:0}
+@media(max-width:700px){.dash-top{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -435,6 +444,13 @@ function renderAktif() {
   renderVakalar(seciliTarih);
 }
 
+/* Eksik form sayısı: küvöz olmayanlar + küvöz (küvöz yoksa yalnızca sayı) */
+function eksikMetni(list) {
+  const kuvoz = list.filter(f => f.tip === "kuvoz").length;
+  const diger = list.length - kuvoz;
+  return kuvoz ? diger + " + " + kuvoz + " küvöz" : String(diger);
+}
+
 function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
   const oz = kfKayit?.ozet || {};
   const sorSayi = sorKayit?.ozet?.sorun_satir ?? (Array.isArray(sorKayit?.detay) ? sorKayit.detay.length : 0);
@@ -447,11 +463,21 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
   const nobetSayi = (nobetKayitlari.find(x => !seciliTarih || x.tarih === seciliTarih) || nobetKayitlari[0])?.detay?.length || 0;
   const vakaSayi = (vakaHatalari.find(x => !seciliTarih || x.tarih === seciliTarih) || vakaHatalari[0])?.detay?.length || 0;
 
+  const listeHtml = girilmeyenler.length
+    ? girilmeyenler.map(f => '<div class="eksik-satir">' + esc(f.form) + (f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : "") + '</div>').join("")
+    : '<div class="empty ok">Tüm kontrol formları girilmiş</div>';
+
   $("#dashKpi").innerHTML =
-    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetin}</b></div>` +
-    `<div class="kpi ${sorSayi === 0 ? "ok" : "bad"}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
-    `<div class="kpi ${nobetSayi === 0 ? "ok" : ""}"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
-    `<div class="kpi ${vakaSayi === 0 ? "ok" : "bad"}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>`;
+    '<div class="dash-top">' +
+      `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Kontrol Formu</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
+      '<div class="eksik-kutu"><div class="eksik-baslik">Girilmeyen formlar</div>' + listeHtml + '</div>' +
+    '</div>' +
+    '<div class="kpi-row">' +
+      `<div class="kpi ${sorSayi === 0 ? "ok" : "bad"}"><span>Sorunlu Form Kaydı</span><b>${sorSayi}</b></div>` +
+      `<div class="kpi ${nobetSayi === 0 ? "ok" : ""}"><span>Nöbet Listesi</span><b>${nobetSayi}</b></div>` +
+      `<div class="kpi ${vakaSayi === 0 ? "ok" : "bad"}"><span>Vaka Formu</span><b>${vakaSayi}</b></div>` +
+    '</div>';
+  $("#dashOzet").innerHTML = "";
 
   $("#dashOzet").innerHTML = girilmeyenler.length
     ? `<div class="missing-strip">${girilmeyenler.map(f => `<span class="missing-chip">${esc(f.form)}</span>`).join("")}</div>`
@@ -470,7 +496,7 @@ function renderKontrol(kayit, girilmeyenler) {
   meta.textContent = "Tarih: " + fmtTarih(kayit.tarih) + " · Son güncelleme: " + fmtZaman(kayit.updated_at);
 
   kpi.innerHTML =
-    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Form</span><b>${girilmeyenler.length}</b></div>` +
+    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Form</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
     `<div class="kpi"><span>12 Temel Form</span><b>${oz.temel_girilen ?? 0} / ${oz.temel_toplam ?? 12}</b></div>` +
     `<div class="kpi"><span>Gönderen Birim</span><b style="font-size:15px">${esc(kayit.gonderen_ad || "Kalite Birimi")}</b></div>`;
 
@@ -483,8 +509,8 @@ function renderKontrol(kayit, girilmeyenler) {
   }
 
   liste.innerHTML =
-    '<div class="tw"><table><thead><tr><th>#</th><th>Form</th><th style="text-align:center">Adet</th></tr></thead><tbody>' +
-    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td><span class="hayir">${esc(f.form)}</span></td><td style="text-align:center;font-weight:700">${f.adet ?? 0}</td></tr>`).join("") +
+    '<div class="tw"><table><thead><tr><th>#</th><th>Form</th><th style="text-align:center">Durum</th></tr></thead><tbody>' +
+    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td>${esc(f.form)}${f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : ""}</td><td style="text-align:center"><span class="hayir">Girilmedi</span></td></tr>`).join("") +
     '</tbody></table></div>';
 }
 
