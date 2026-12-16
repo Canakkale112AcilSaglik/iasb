@@ -325,6 +325,8 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
+    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabVeri" data-mtab="veri">Veri</button>
+    <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
     <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
@@ -343,11 +345,11 @@
   <!-- ==================== VAKA KONTROL ==================== -->
   <div id="wrapVaka" style="display:none">
   <!-- Ana Sekme Çubuğu -->
-  <div class="main-tabs" id="mainTabs">
+  <div class="main-tabs" id="mainTabs" style="display:none">
     <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol" style="display:none">Kontrol</button>
-    <button type="button" class="mtab" id="mTabVeri" data-mtab="veri" style="margin-left:auto">Veri</button>
     
-    <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    
+    
   </div>
 
   <!-- ==================== 1. KONTROL SEKMESİ (SADECE YÖNETİCİ) ==================== -->
@@ -3868,6 +3870,8 @@ function switchTopMode(mod) {
   });
   try { localStorage.setItem("asos_ust_mod", mod); } catch (e) {}
   $("#btnBltTemizle").classList.toggle("hide", mod !== "bulten");
+  $("#mTabVeri").classList.toggle("hide", mod !== "vaka");
+  $("#btnTumTemizle").classList.toggle("hide", mod !== "vaka");
   if (mod === "rehber") renderRehber();
   if (mod === "bulten") renderBulten();
   if (mod === "aylik") renderAylik();
@@ -3875,6 +3879,7 @@ function switchTopMode(mod) {
 
 $("#topModes").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
+  if (b.dataset.mtab === "veri") { switchMainTab(activeMainTab === "veri" ? "kontrol" : "veri"); return; }
   switchTopMode(b.dataset.mod);
 });
 
