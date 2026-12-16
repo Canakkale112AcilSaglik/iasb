@@ -344,7 +344,7 @@
   <div id="wrapVaka" style="display:none">
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
-    <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
+    <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol" style="display:none">Kontrol</button>
     <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
     <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
@@ -3884,6 +3884,7 @@ async function handleFileAylik(file) {
   $("#statusAylik").className = $("#status").className;
   $("#warnAylik").innerHTML = $("#warn").innerHTML;
   $("#warnAylik").style.display = $("#warn").style.display;
+  $("#warnAylik").className = $("#warn").className;
   switchMainTab(activeMainTab);
   renderAylik();
 }
@@ -3894,6 +3895,13 @@ fiAy.addEventListener("change", () => { if (fiAy.files[0]) handleFileAylik(fiAy.
 dropAy.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFileAylik(f); });
 
 /* ===== VAKA / AYLIK VERİ AYRIMI ===== */
+$("#mainTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab");
+  if (b && b.dataset.mtab === "veri" && activeMainTab === "veri") {
+    ev.stopImmediatePropagation();
+    switchMainTab("kontrol");
+  }
+}, true);
 function snapDataMode(m) {
   MODE_SNAP[m] = {
     records, statRecords, statBasliklar, dinBasliklar,
