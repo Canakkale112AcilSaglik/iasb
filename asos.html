@@ -1437,7 +1437,7 @@ function nakilAoaHazirla(pv) {
 const ilDisiNakilMi = r => eq(r[X.AT], "Nakil - hastaneler arası") || (eq(r[X.AT], "Nakil - Diğer") && X.AU && eq(r[X.AU], "Helikopter Ambulansla Nakil"));
 function exportTumIstatistikXlsx() {
   if (!statRecords.length) {
-    alert("Önce Kontrol sekmesinden Excel dosyasını yükleyin.");
+    alert("Önce Aylık Çalışmalar sekmesinden Excel dosyasını yükleyin.");
     return;
   }
   const wb = XLSX.utils.book_new();
@@ -1549,7 +1549,7 @@ function exportTumIstatistikXlsx() {
   setStatus("Tüm İstatistik Excel’i indirildi (" + wb.SheetNames.length + " sayfa" + (atlanan.length ? " · eksik sütun nedeniyle atlanan: " + atlanan.join(", ") : "") + ").");
 }
 
-const veriYokNot = '<div class="note" style="padding:14px 4px">Önce <b>Kontrol</b> sekmesinden Excel dosyasını yükleyin; bu sekme yüklenen veriyi kullanır.</div>';
+const veriYokNot = '<div class="note" style="padding:14px 4px">Önce yukarıdaki Excel yükleme alanından dosyayı yükleyin; bu sekme yüklenen veriyi kullanır.</div>';
 
 /* ==================== İSTATİSTİK (yalnızca yönetici) ==================== */
 /* Yeni istatistik eklemek için STAT_DEFS'e satır ekleyin: satır alanı (row) x sütun alanı (col) çapraz tablo */
