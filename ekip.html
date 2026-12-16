@@ -226,6 +226,8 @@ textarea.dil-ornek{width:100%;font:13px/1.55 Consolas,monospace;border:1px solid
 .hosp-list{margin-top:4px;padding:6px 10px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;font-size:12px;line-height:1.6}
 .panel-box,.box,.grp,.pgrp,.cg,.card,#detail,#secKriterler{border-radius:18px}
 .wrap-cell{white-space:normal;min-width:240px}
+#hataListe .hk-acik{min-width:170px;width:26%;font-size:12.5px}
+#hataListe .hk-pers{min-width:360px;width:48%}
 
 /* ===== Dashboard: alt alta tek kutular ===== */
 .dash-bolum{background:#fff;border:1px solid var(--line);border-left:4px solid #cbd5e1;border-radius:10px;padding:14px 18px;margin-bottom:12px}
@@ -563,8 +565,8 @@ async function nobetHatalariGetir() {
 function renderHata() {
   const l = nobetHatalari;
   $("#cntHata").textContent = l.length;
-  const hz = l.map(h => h.updated_at || h.gonderim_tarihi).filter(Boolean).map(String).sort().pop();
-  $("#hataMeta").textContent = hz ? "Son gönderim: " + (hz.length > 10 ? fmtZaman(hz) : fmtTarih(hz)) : "";
+  const hz = l.map(h => h.updated_at || h.guncelleme_zamani || h.gonderim_zamani || h.created_at || h.gonderim_tarihi).filter(Boolean).map(String).sort().pop();
+  $("#hataMeta").textContent = hz ? "Son güncelleme: " + (hz.length > 10 ? fmtZaman(hz) : fmtTarih(hz)) : "";
   if (!l.length) {
     $("#hataListe").innerHTML = nobetHataMesaji
       ? '<div class="empty">' + esc(nobetHataMesaji) + '</div>'
@@ -572,11 +574,11 @@ function renderHata() {
     return;
   }
   $("#hataListe").innerHTML =
-    '<div class="tw"><table><thead><tr><th>Nöbet Günü / Başlangıç</th><th>Hata Türü</th><th>Açıklama</th><th>Personel</th></tr></thead><tbody>' +
+    '<div class="tw"><table><thead><tr><th>Nöbet Günü / Başlangıç</th><th>Hata Türü</th><th class="hk-acik">Açıklama</th><th class="hk-pers">Personel</th></tr></thead><tbody>' +
     l.map(h => '<tr><td style="font-weight:700;white-space:nowrap">' + fmtTarih(h.nobet_tarihi) + '</td>' +
       '<td>' + esc(h.tur || "") + '</td>' +
-      '<td class="wrap-cell">' + esc(h.uyari || "") + '</td>' +
-      '<td class="wrap-cell">' + String(h.personel || "").split("; ").map(esc).join("<br>") + '</td></tr>').join("") +
+      '<td class="wrap-cell hk-acik">' + esc(h.uyari || "") + '</td>' +
+      '<td class="wrap-cell hk-pers">' + String(h.personel || "").split("; ").map(esc).join("<br>") + '</td></tr>').join("") +
     '</tbody></table></div>';
 }
 
@@ -753,7 +755,7 @@ function renderVakalar(seciliTarih) {
   $("#cntVakalar").textContent = satirlar.length;
   expVaka = satirlar;
   const sonVaka = vakaHatalari.map(k => k.updated_at).filter(Boolean).sort().pop();
-  $("#vakaMeta").textContent = sonVaka ? "Son gönderim: " + fmtZaman(sonVaka) : "";
+  $("#vakaMeta").textContent = sonVaka ? "Son güncelleme: " + fmtZaman(sonVaka) : "";
   vakaSatirlari = satirlar;
 
   if (!satirlar.length) {
