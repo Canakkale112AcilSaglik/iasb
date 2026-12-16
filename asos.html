@@ -345,13 +345,7 @@
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
     <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
-    <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik" style="display:none">Aylık Çalışmalar</button>
-    <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
-    <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
-    <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
-    <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
     <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
-    <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button>
     <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
@@ -468,15 +462,6 @@
     </div>
   </div>
 
-<!-- ==================== 4. İSTATİSTİK (SADECE YÖNETİCİ) ==================== -->
-<div id="viewIstatistik" style="display:none">
-  <section class="panel-box">
-    <div class="d-head"><h3 class="sec" id="statTitle" style="font-size:15px;margin:0">İstatistik</h3><span class="note" id="statStats"></span></div>
-    <div class="subtabs" id="statTabs"></div>
-    <div id="statBody"></div>
-  </section>
-</div>
-
 <!-- ==================== 5. VERİ (SADECE YÖNETİCİ): ekip / hastane / bölge illeri referans listeleri ==================== -->
 <div id="viewVeri" style="display:none">
   <section class="panel-box">
@@ -499,6 +484,15 @@
     <div id="warnAylik"></div>
     </div>
     <div id="statusAylik"></div>
+    <div class="main-tabs" id="ayMainTabs">
+    <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
+    <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
+    <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
+    <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
+    <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
+    <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button>
+    <button type="button" class="danger" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
+  </div>
     <!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
 <div id="viewAylik">
   <section class="panel-box">
@@ -508,6 +502,14 @@
   </section>
 </div>
 
+<!-- ==================== 4. İSTATİSTİK (SADECE YÖNETİCİ) ==================== -->
+<div id="viewIstatistik" style="display:none">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" id="statTitle" style="font-size:15px;margin:0">İstatistik</h3><span class="note" id="statStats"></span></div>
+    <div class="subtabs" id="statTabs"></div>
+    <div id="statBody"></div>
+  </section>
+</div>
 
   </div>
   <!-- ==================== BÜLTEN HESAPLAMA ==================== -->
@@ -1057,6 +1059,9 @@ function buildChecks() {
   ];
 }
 
+const DATA_MODES = { vaka: ["kontrol", "veri"], aylik: ["aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik"] };
+const MODE_SNAP = {};
+let dataMode = null;
 let records = [], statRecords = [], statBasliklar = [], checks = buildChecks(), results = [], sel = 0, activeTab = "hatali";
 let activeMainTab = "kontrol";
 
@@ -1283,7 +1288,6 @@ const isStatTab = t => Object.prototype.hasOwnProperty.call(STAT_TAB_GRUP, t);
 
 function switchMainTab(tabName) {
   if (tabName === "istatistik") tabName = "stat_ekip";
-  if (tabName === "aylik") tabName = "kontrol";
   if (!["kontrol", "aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"].includes(tabName)) tabName = "kontrol";
   activeMainTab = tabName;
   try { localStorage.setItem("gva_main_tab", tabName); } catch (e) {}
@@ -3368,7 +3372,7 @@ $("#btnTumTemizle").addEventListener("click", () => {
     setStatus("Temizlenecek yüklü veri yok.");
     return;
   }
-  if (!confirm("Yüklenen Excel verisi ve tüm sekmelerdeki (Kontrol, Aylık Çalışmalar, İstatistik) sonuçlar temizlensin mi?")) return;
+  if (!confirm("Vaka Kontrol verisi ve sonuçları temizlensin mi?")) return;
   resetLocalData();
 });
 
@@ -3850,6 +3854,11 @@ const TOP_MODES = {
 };
 function switchTopMode(mod) {
   if (!TOP_MODES[mod]) mod = "rehber";
+  if (DATA_MODES[mod] && dataMode !== mod) {
+    if (dataMode) snapDataMode(dataMode);
+    restoreDataMode(mod);
+    dataMode = mod;
+  }
   Object.entries(TOP_MODES).forEach(([k, [btn, wrap]]) => {
     $(btn).classList.toggle("active", k === mod);
     $(wrap).style.display = k === mod ? "block" : "none";
@@ -3875,6 +3884,7 @@ async function handleFileAylik(file) {
   $("#statusAylik").className = $("#status").className;
   $("#warnAylik").innerHTML = $("#warn").innerHTML;
   $("#warnAylik").style.display = $("#warn").style.display;
+  switchMainTab(activeMainTab);
   renderAylik();
 }
 dropAy.addEventListener("click", () => fiAy.click());
@@ -3882,6 +3892,51 @@ fiAy.addEventListener("change", () => { if (fiAy.files[0]) handleFileAylik(fiAy.
 ["dragenter", "dragover"].forEach(e => dropAy.addEventListener(e, ev => { ev.preventDefault(); dropAy.classList.add("over"); }));
 ["dragleave", "drop"].forEach(e => dropAy.addEventListener(e, ev => { ev.preventDefault(); dropAy.classList.remove("over"); }));
 dropAy.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFileAylik(f); });
+
+/* ===== VAKA / AYLIK VERİ AYRIMI ===== */
+function snapDataMode(m) {
+  MODE_SNAP[m] = {
+    records, statRecords, statBasliklar, dinBasliklar,
+    lastMap: typeof lastMap !== "undefined" ? lastMap : null,
+    X: { ...X }, MAXC, sel, activeTab, activeMainTab,
+    aylikSel: typeof aylikSel !== "undefined" ? aylikSel : 0,
+    status: $("#status").textContent, statusCls: $("#status").className
+  };
+}
+function restoreDataMode(m) {
+  const o = MODE_SNAP[m];
+  if (!o) {
+    resetLocalData();
+  } else {
+    records = o.records; statRecords = o.statRecords; statBasliklar = o.statBasliklar; dinBasliklar = o.dinBasliklar;
+    if (typeof lastMap !== "undefined") lastMap = o.lastMap;
+    Object.keys(FIELDS).forEach(k => X[k] = o.X[k] || 0);
+    MAXC = o.MAXC; sel = o.sel; activeTab = o.activeTab;
+    if (typeof aylikSel !== "undefined") aylikSel = o.aylikSel;
+    $("#status").textContent = o.status; $("#status").className = o.statusCls;
+  }
+  if (typeof rapSelected !== "undefined") { rapSelected = null; rapRows = []; }
+  if (records.length) runChecks();
+  let tab = o ? o.activeMainTab : (m === "aylik" ? "aylik" : "kontrol");
+  if (!DATA_MODES[m].includes(tab)) tab = DATA_MODES[m][0];
+  $("#drop").classList.toggle("compact", records.length > 0);
+  applyTabVisibility();
+  switchMainTab(tab);
+}
+
+$("#ayMainTabs").addEventListener("click", ev => {
+  const b = ev.target.closest(".mtab"); if (!b) return;
+  switchMainTab(b.dataset.mtab);
+});
+
+$("#btnAyTemizle").addEventListener("click", () => {
+  if (!records.length && !statRecords.length) { $("#statusAylik").textContent = "Temizlenecek yüklü veri yok."; return; }
+  if (!confirm("Aylık Çalışmalar verisi ve sonuçları temizlensin mi?")) return;
+  resetLocalData();
+  $("#statusAylik").textContent = "";
+  switchMainTab(activeMainTab);
+  renderAylik();
+});
 </script>
 </body>
 </html>
