@@ -444,10 +444,11 @@
           <span class="note" id="nlStat"></span>
         </div>
 
-        <div class="chips" id="nlChips" style="margin-bottom:8px"></div>
-
         <div class="subtabs" id="nlSubTabs">
-          <button type="button" class="stab active" data-nlst="uyari">⚠️ Ekip-Gün Uyarıları</button>
+          <button type="button" class="stab active" data-nlst="fazla">➕ Fazla Personel</button>
+          <button type="button" class="stab" data-nlst="eksik">➖ Eksik Personel</button>
+          <button type="button" class="stab" data-nlst="gorev">🔀 Görevi Hatalı Girilen</button>
+          <button type="button" class="stab" data-nlst="diger" style="display:none">⚠️ Diğer Uyarılar</button>
           <button type="button" class="stab" data-nlst="bos">📭 Boş Günler</button>
           <button type="button" class="stab" data-nlst="bosluk">📅 Boşluk Uyarıları (&gt;6 Gün)</button>
           <button type="button" class="stab" data-nlst="mesaiKoord">🕒 Mesai &amp; Koordinasyon Listesi</button>
@@ -470,6 +471,9 @@
             <input type="checkbox" id="nlMesai0Chk"> Sadece mesaisi olanlar
           </label>
           <input id="nlQ" type="search" placeholder="Ekip, personel, görev, tarih veya uyarı ara…" style="min-width:220px" autocomplete="off">
+          <label id="nl1707Wrap" style="display:none;align-items:center;gap:5px;font-size:12px;cursor:pointer;white-space:nowrap">
+            <input type="checkbox" id="nl1707Chk"> 1707 hariç
+          </label>
           <label id="nlEdgeWrap" style="display:none;align-items:center;gap:5px;font-size:12px;cursor:pointer;white-space:nowrap" title="Dönem başı (ilk nöbetten önce ≥7 gün) ve dönem sonu (son nöbetten sonra ≥7 gün) boşluklarını da kontrol eder">
             <input type="checkbox" id="nlEdgeChk" checked> Dönem başı/sonu dahil
           </label>
@@ -1043,7 +1047,7 @@ let nlGunler = [];         // [{ ms, str }]
 let nlMinDayMs = null;
 let nlMaxDayMs = null;
 let nlFileName = "";
-let nlView = "uyari";      // uyari | bosluk | mesaiKoord
+let nlView = "fazla";      // fazla | eksik | gorev | diger | bos | bosluk | mesaiKoord | eksikMesai
 let nlLastAoa = [];
 
 const setNlStatus = (t, err) => {
@@ -1233,6 +1237,41 @@ function nlRolDurumu(list) {
   return { ok: false, durum: "sure_uyumsuz", n, parcali: false, detay: "24 saate tamamlanmıyor (" + n + " kişi · " + aralikTxt + ")" };
 }
 
+/* Uyarılı ekip-günü ayır: 3×24 saatten fazla → "fazla", az → "eksik", tam 3 olup görev dağılımı yanlış → "gorev".
+   Aynı kişinin çakışan kayıtları tek sayılır. */
+function nlUyariTuru(list, gorevSorunu) {
+  const kisi = new Map();
+  for (const p of list) {
+    if (!kisi.has(p.persKey)) kisi.set(p.persKey, []);
+    kisi.get(p.persKey).push(p);
+  }
+  let dk = 0;
+  for (const kayitlar of kisi.values()) {
+    let son = null;
+    for (const p of kayitlar.slice().sort((a, b) => (a.sMs ?? 0) - (b.sMs ?? 0))) {
+      if (p.sMs === null || p.eMs === null || p.eMs <= p.sMs) { dk += (p.sureNum || 0) * 60; continue; }
+      const bas = son === null ? p.sMs : Math.max(p.sMs, son);
+      if (p.eMs > bas) dk += (p.eMs - bas) / 60000;
+      son = son === null ? p.eMs : Math.max(son, p.eMs);
+    }
+  }
+  if (dk > 3 * 1440 + 15) return "fazla";
+  if (dk < 3 * 1440 - 15) return "eksik";
+  return gorevSorunu ? "gorev" : "diger";
+}
+
+/* Görevi hatalı günlerde hangi görevin hangisi olması gerektiği */
+function nlGorevOneri(roller) {
+  const fazla = roller.filter(x => x[1].n > 1 && !x[1].ok).map(x => x[0]);
+  const yok = roller.filter(x => x[1].n === 0).map(x => x[0]);
+  if (!fazla.length || !yok.length) return "";
+  return "Öneri: " + fazla.join(" / ") + " kayıtlarından biri " + yok.join(" / ") + " olmalı";
+}
+
+const nlIs1707 = kod => /(^|\D)17\D?07(\D|$)/.test(String(kod ?? ""));
+const nl1707Haric = () => !!($("#nl1707Chk") && $("#nl1707Chk").checked);
+const nlBosSuz = list => nl1707Haric() ? list.filter(b => !nlIs1707(b.ekipKodu)) : list;
+
 function nlKoordUyariMetni(p) {
   const sureBilgi = p.hesapSaat !== null
     ? nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + " · " + p.hesapSaat.toLocaleString("tr-TR") + " saat"
@@ -1329,6 +1368,7 @@ function nlAnalizEt() {
           dayMs: gun.ms,
           tarihStr: gun.str,
           sadeceKoord: true,
+          tur: "diger",
           esR: naRol, yspR: naRol, surR: naRol,
           farkliKisi: new Set(koordBadList.map(x => x.persKey)).size,
           kayitSayi: koordBadList.length,
@@ -1406,6 +1446,12 @@ function nlAnalizEt() {
       }
 
       const uygun = uyarilar.length === 0;
+      const gorevSorunu = !esR.ok || !yspR.ok || !surR.ok || digerMap.size > 0;
+      const tur = uygun ? "" : nlUyariTuru(list, gorevSorunu);
+      if (tur === "gorev") {
+        const oneri = nlGorevOneri([["Ekip Sorumlusu", esR], ["Yardımcı Sağlık Personeli", yspR], ["Sürücü", surR]]);
+        if (oneri) uyarilar.push(oneri);
+      }
       const parcaliNot = [esR.parcali ? "ES" : "", yspR.parcali ? "YSP" : "", surR.parcali ? "Sürücü" : ""].filter(Boolean);
       const aktifKayitlar = list.concat(koordBadList);
       nlDayChecks.push({
@@ -1415,6 +1461,7 @@ function nlAnalizEt() {
         dayMs: gun.ms,
         tarihStr: gun.str,
         sadeceKoord: false,
+        tur,
         esR, yspR, surR,
         farkliKisi: byPers.size,
         kayitSayi: aktifKayitlar.length,
@@ -1686,7 +1733,7 @@ async function handleNlFile(file) {
     setNlStatus(nlEkipler.length + " ekip / " + nlGunler.length + " gün / " + nlRecords.length.toLocaleString("tr-TR") + " nöbet satırı okundu (" + file.name + ").");
 
     nlIzinOzetYaz();
-    nlView = "uyari";
+    nlView = "fazla";
     renderNl();
   } catch (e) {
     setNlStatus("Dosya okunamadı: " + e.message, true);
@@ -1695,7 +1742,8 @@ async function handleNlFile(file) {
 
 function getActiveNlGaps() {
   const incEdge = $("#nlEdgeChk") ? $("#nlEdgeChk").checked : true;
-  return incEdge ? nlGapAll : nlGapAll.filter(g => g.tur === "aralik");
+  const list = incEdge ? nlGapAll : nlGapAll.filter(g => g.tur === "aralik");
+  return nl1707Haric() ? list.filter(g => !nlIs1707(g.ekipKodGoster)) : list;
 }
 
 function nlBosNot(b) {
@@ -1967,47 +2015,41 @@ function renderNl() {
     (fTarih === null || r.dayMs === fTarih)
   );
 
-  const scopedBos = nlBosGunler.filter(b =>
+  const scopedBos = nlBosSuz(nlBosGunler).filter(b =>
     (!fEkip || b.ekipKodu === fEkip) &&
     (fTarih === null || b.dayMs === fTarih)
   );
   const nBos = scopedBos.length;
-  const nUyari = scopedUyari.length;
-  const nBoslukKisi = new Set(activeGaps.map(g => g.persKey)).size;
-  const nMesai = scopedMk.filter(r => r.isMesai).length;
-  const nKoordOk = scopedMk.filter(r => r.koord8Ok).length;
-  const nKoordBad = scopedMk.filter(r => r.isKoord && !r.koord8Ok).length;
-
-  $("#nlChips").innerHTML =
-    '<span class="chip">Ekip: ' + (fEkip ? 1 : nlEkipler.length) + '</span>' +
-    '<span class="chip">Gün: ' + (fTarih !== null ? 1 : nlGunler.length) + '</span>' +
-    '<span class="chip ' + (nUyari ? "dt-ar" : "") + '" style="' + (nUyari ? "" : "color:var(--ok)") + '">Ekip-Gün Uyarı: ' + nUyari.toLocaleString("tr-TR") + '</span>' +
-    '<span class="chip ' + (nBos ? "dt-ar" : "") + '" style="' + (nBos ? "" : "color:var(--ok)") + '">Boş Gün: ' + nBos.toLocaleString("tr-TR") + '</span>' +
-    '<span class="chip ' + (activeGaps.length ? "dt-ar" : "") + '" style="' + (activeGaps.length ? "" : "color:var(--ok)") + '">&gt;6 Gün Boşluk: ' + activeGaps.length.toLocaleString("tr-TR") + (nBoslukKisi ? " (" + nBoslukKisi + " kişi)" : "") + '</span>' +
-    '<span class="chip">Mesai (Devre dışı): ' + nMesai.toLocaleString("tr-TR") + '</span>' +
-    '<span class="chip">Koord. 8s (Devre dışı): ' + nKoordOk.toLocaleString("tr-TR") + '</span>' +
-    (nKoordBad ? '<span class="chip dt-ar">Koord. ≠ 8s (Uyarı): ' + nKoordBad.toLocaleString("tr-TR") + '</span>' : '');
 
   const lbl = {
-    uyari: "⚠️ Ekip-Gün Uyarıları",
+    fazla: "➕ Fazla Personel",
+    eksik: "➖ Eksik Personel",
+    gorev: "🔀 Görevi Hatalı Girilen",
+    diger: "⚠️ Diğer Uyarılar",
     bos: "📭 Boş Günler",
     bosluk: "📅 Boşluk Uyarıları (>6 Gün)",
     mesaiKoord: "🕒 Mesai & Koordinasyon Listesi",
     eksikMesai: "⏱️ Eksik Mesai"
   };
   const cnts = {
-    uyari: nUyari,
+    fazla: scopedUyari.filter(s => s.tur === "fazla").length,
+    eksik: scopedUyari.filter(s => s.tur === "eksik").length,
+    gorev: scopedUyari.filter(s => s.tur === "gorev").length,
+    diger: scopedUyari.filter(s => s.tur === "diger").length,
     bos: nBos,
     bosluk: activeGaps.length,
     mesaiKoord: scopedMk.length,
     eksikMesai: nlMesaiEsik() ? nlEksikListe(fEkip).length : 0
   };
+  if (nlView === "diger" && !cnts.diger) nlView = "fazla";
   document.querySelectorAll("#nlSubTabs .stab").forEach(b => {
     const k = b.dataset.nlst;
     b.classList.toggle("active", k === nlView);
+    if (k === "diger") b.style.display = cnts.diger ? "" : "none";
     b.innerHTML = lbl[k] + '<span class="c">(' + (cnts[k] || 0).toLocaleString("tr-TR") + ')</span>';
   });
 
+  $("#nl1707Wrap").style.display = (nlView === "bos" || nlView === "bosluk") ? "inline-flex" : "none";
   $("#nlEdgeWrap").style.display = nlView === "bosluk" ? "inline-flex" : "none";
   $("#nlSelTarih").style.display = (nlView === "bosluk" || nlView === "eksikMesai") ? "none" : "";
   if ($("#nlSelMkTur")) $("#nlSelMkTur").style.display = nlView === "mesaiKoord" ? "" : "none";
@@ -2143,18 +2185,17 @@ function renderNl() {
 
   /* Ekip-Gün Uyarıları (Sadece uygun olmayanlar) */
   const list = scopedUyari.filter(s => {
+    if (s.tur !== nlView) return false;
     if (!q) return true;
     const persTxt = s.kayitlar.map(p => p.adSoyad + " " + p.gorev + " " + p.baslangic + " " + p.bitis + " " + p.sureHam).join(" ");
     return sade([s.ekipKodu, s.ekipAdi, s.tarihStr, s.durum, s.uyariMetin, persTxt].join(" ")).includes(q);
   });
 
-  $("#nlStat").textContent = list.length.toLocaleString("tr-TR") + " uygun olmayan ekip-gün" + (nBos ? " (boş günler hariç — “Boş Günler” sekmesinde)" : "");
+  $("#nlStat").textContent = list.length.toLocaleString("tr-TR") + " ekip-gün · " + lbl[nlView].replace(/^\S+ /, "") + (nBos ? " (boş günler hariç — “Boş Günler” sekmesinde)" : "");
   nlLastAoa = buildNlDayAoa(list);
 
   if (!list.length) {
-    $("#nlTablo").innerHTML = nBos
-      ? '<div class="empty">Uyarı veren ekip-gün yok ✓ Nöbetçisi hiç olmayan ' + nBos.toLocaleString("tr-TR") + ' boş ekip-gün için “Boş Günler” sekmesine bakın.</div>'
-      : '<div class="empty">Uyarı veren ekip-gün yok ✓ Tüm ekiplerde her gün 1 ES · 1 YSP · 1 Sürücü (24 saat tam kapsamlı) mevcut.</div>';
+    $("#nlTablo").innerHTML = '<div class="empty">Bu başlıkta uyarı veren ekip-gün yok ✓</div>';
     return;
   }
 
@@ -2170,6 +2211,7 @@ function renderNl() {
       '<td class="wrap-cell"><b style="color:#b42318">' + esc(s.uyariMetin) + '</b></td>' +
       '<td class="nb-pers-list">' + (s.kayitlar.length
         ? s.kayitlar.map(p => '<span class="nb-pers-item">• <b>' + esc(p.adSoyad) + '</b> — ' + esc(p.gorev || "(boş)") +
+            (nlView === "gorev" && (p.brans || p.unvan) ? ' <span class="note">[' + esc(p.brans || p.unvan) + ']</span>' : '') +
             '<span class="nb-mesai-tag">' + esc(nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs)) + (p.sureHam ? " · " + esc(p.sureHam) : "") + '</span></span>').join("")
         : '<span class="note">Bu güne kayıt girilmemiş</span>') + '</td>' +
     '</tr>').join("") +
@@ -2192,8 +2234,11 @@ function exportNlAllExcel() {
   const uyariDays = nlDayChecks.filter(s => !s.uygun && (!fEkip || s.ekipKodu === fEkip));
   const gaps = getActiveNlGaps().filter(g => !fEkip || g.ekipKodlar.has(fEkip));
   const mkList = nlMesaiKoordList.filter(r => !fEkip || r.ekipKodu === fEkip);
-  ekle(buildNlDayAoa(uyariDays), "Ekip-Gün Uyarıları");
-  ekle(buildNlBosAoa(nlBosGunler.filter(b => !fEkip || b.ekipKodu === fEkip)), "Boş Günler");
+  [["fazla", "Fazla Personel"], ["eksik", "Eksik Personel"], ["gorev", "Görevi Hatalı Girilen"], ["diger", "Diğer Uyarılar"]].forEach(([t, ad]) => {
+    const l = uyariDays.filter(s => s.tur === t);
+    if (l.length || t !== "diger") ekle(buildNlDayAoa(l), ad);
+  });
+  ekle(buildNlBosAoa(nlBosSuz(nlBosGunler).filter(b => !fEkip || b.ekipKodu === fEkip)), "Boş Günler");
   { const _e = nlMesaiEsik(); if (_e) ekle(buildNlEksikMesaiAoa(nlEksikListe(fEkip), _e), "Eksik Mesai"); }
   ekle(buildNlGapAoa(gaps), "Boşluk Uyarıları (6+ Gün)");
   ekle(buildNlMesaiKoordAoa(mkList), "Mesai ve Koordinasyon");
@@ -2253,11 +2298,13 @@ $("#nlMesaiSaat").addEventListener("input", renderNl);
 $("#nlMesai0Chk").addEventListener("change", renderNl);
 $("#nlQ").addEventListener("input", renderNl);
 $("#nlEdgeChk").addEventListener("change", renderNl);
+$("#nl1707Chk").addEventListener("change", renderNl);
 $("#btnNlCopy").onclick = () => { if (nlLastAoa.length > 1) kopyalaAoa(nlLastAoa, $("#nlMsg")); };
 $("#btnNlXlsx").onclick = () => {
   if (nlLastAoa.length <= 1) { alert("Aktarılacak veri yok."); return; }
-  const ek = nlView === "uyari" ? "UYARILAR" : nlView === "bos" ? "BOS_GUNLER" : nlView === "eksikMesai" ? "EKSIK_MESAI" : nlView === "bosluk" ? "BOSLUK_6GUN" : "MESAI_KOORDINASYON";
-  const sayfa = nlView === "bos" ? "Boş Günler" : nlView === "eksikMesai" ? "Eksik Mesai" : nlView === "bosluk" ? "Boşluk Uyarıları" : nlView === "mesaiKoord" ? "Mesai ve Koordinasyon" : "Ekip-Gün Uyarıları";
+  const uy = { fazla: ["FAZLA_PERSONEL", "Fazla Personel"], eksik: ["EKSIK_PERSONEL", "Eksik Personel"], gorev: ["GOREV_HATALI", "Görevi Hatalı Girilen"], diger: ["DIGER_UYARILAR", "Diğer Uyarılar"] }[nlView];
+  const ek = uy ? uy[0] : nlView === "bos" ? "BOS_GUNLER" : nlView === "eksikMesai" ? "EKSIK_MESAI" : nlView === "bosluk" ? "BOSLUK_6GUN" : "MESAI_KOORDINASYON";
+  const sayfa = uy ? uy[1] : nlView === "bos" ? "Boş Günler" : nlView === "eksikMesai" ? "Eksik Mesai" : nlView === "bosluk" ? "Boşluk Uyarıları" : nlView === "mesaiKoord" ? "Mesai ve Koordinasyon" : "Ekip-Gün";
   excelAoa(nlLastAoa, "NOBET_LISTESI_KONTROL_" + ek, sayfa);
 };
 $("#btnNlXlsxAll").onclick = () => {
