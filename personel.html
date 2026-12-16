@@ -484,6 +484,9 @@
         </div>
 
         <div class="tw" id="nlTablo" style="max-height:68vh"></div>
+        <div class="bar" id="nlGonderBar" style="display:none;justify-content:flex-end;margin-top:10px">
+          <button type="button" class="pri" id="btnNlEkibeGonder">🚑 Ekibe Gönder</button>
+        </div>
       </section>
     </div>
   </div>
@@ -491,6 +494,28 @@
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
 <div id="toast" class="hide"></div>
+<div class="modal-bg" id="ekipGonderModal">
+  <div class="modal" style="max-width:520px">
+    <h3>🚑 Nöbet Listesi Hataları — Ekibe Gönder</h3>
+    <p class="note" style="margin:6px 0 12px;line-height:1.5">Fazla personel, eksik personel, görevi hatalı girilen ve diğer uyarılar her ekibe tek liste halinde gönderilir. Listede nöbetçi personel adları da yer alır. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <label for="egTarih" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Geçerlilik Tarihi</label>
+        <input type="date" id="egTarih" style="width:100%">
+      </div>
+      <div>
+        <label for="egHedef" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Hedef Ekip</label>
+        <select id="egHedef" style="width:100%"></select>
+      </div>
+    </div>
+    <div id="egOzetKutu" class="kvkk-box" style="margin:10px 0"></div>
+    <div id="egDurumMsg" class="note" style="margin:8px 0;font-weight:600"></div>
+    <div class="bar" style="justify-content:flex-end;margin-top:14px">
+      <button type="button" id="egIptal">Vazgeç</button>
+      <button type="button" class="okbtn" id="egOnay">📤 Gönder / Güncelle</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
@@ -2049,6 +2074,7 @@ function renderNl() {
     b.innerHTML = lbl[k] + '<span class="c">(' + (cnts[k] || 0).toLocaleString("tr-TR") + ')</span>';
   });
 
+  $("#nlGonderBar").style.display = ["fazla", "eksik", "gorev", "diger"].includes(nlView) ? "flex" : "none";
   $("#nl1707Wrap").style.display = (nlView === "bos" || nlView === "bosluk") ? "inline-flex" : "none";
   $("#nlEdgeWrap").style.display = nlView === "bosluk" ? "inline-flex" : "none";
   $("#nlSelTarih").style.display = (nlView === "bosluk" || nlView === "eksikMesai") ? "none" : "";
@@ -2312,7 +2338,83 @@ $("#btnNlXlsxAll").onclick = () => {
   exportNlAllExcel();
 };
 
+/* ===== Ekibe Gönder: ekibin tüm ekip-gün hataları tek listede ===== */
+const NL_TUR_AD = { fazla: "Fazla Personel", eksik: "Eksik Personel", gorev: "Görevi Hatalı Girilen", diger: "Diğer Uyarı" };
+
+function nlEkipHataListeleri() {
+  const byEkip = new Map();
+  nlDayChecks.filter(s => !s.uygun).sort((a, b) => a.dayMs - b.dayMs).forEach(s => {
+    if (!byEkip.has(s.ekipKodu)) byEkip.set(s.ekipKodu, []);
+    byEkip.get(s.ekipKodu).push({
+      tarih: s.tarihStr,
+      tur: NL_TUR_AD[s.tur],
+      uyari: s.uyariMetin,
+      personel: s.kayitlar.map(p => p.adSoyad + " — " + (p.gorev || "(boş)") + " (" + nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + ")").join("; ")
+    });
+  });
+  return new Map([...byEkip].sort((a, b) => a[0].localeCompare(b[0], "tr", { numeric: true })));
+}
+
+const egKapat = () => $("#ekipGonderModal").classList.remove("open");
+
+$("#btnNlEkibeGonder").onclick = () => {
+  const liste = nlEkipHataListeleri();
+  if (!liste.size) { alert("Gönderilecek hata yok."); return; }
+  const d = new Date(), pd = n => String(n).padStart(2, "0");
+  $("#egTarih").value = d.getFullYear() + "-" + pd(d.getMonth() + 1) + "-" + pd(d.getDate());
+  const secili = $("#nlSelEkip").value;
+  $("#egHedef").innerHTML = '<option value="__ALL__">Hatası Olan Tüm Ekipler (' + liste.size + ' ekip)</option>' +
+    [...liste.keys()].map(k => '<option value="' + esc(k) + '"' + (k === secili ? " selected" : "") + '>' + esc(k) + '</option>').join("");
+  const toplam = [...liste.values()].reduce((t, l) => t + l.length, 0);
+  $("#egOzetKutu").innerHTML = "<b>Dosya:</b> " + esc(nlFileName) + "<br><b>Kapsam:</b> " + liste.size + " ekipte toplam " + toplam + " hatalı ekip-gün";
+  $("#egDurumMsg").textContent = "";
+  $("#ekipGonderModal").classList.add("open");
+};
+
+$("#egIptal").onclick = egKapat;
+$("#ekipGonderModal").addEventListener("click", ev => { if (ev.target === $("#ekipGonderModal")) egKapat(); });
+
+$("#egOnay").onclick = async () => {
+  const db = window._persDb, u = window._persUser;
+  if (!db || !u) { alert("Oturum bilgisi bulunamadı."); return; }
+  const tarih = $("#egTarih").value;
+  if (!tarih) { alert("Lütfen tarih seçin."); return; }
+  const hedef = $("#egHedef").value;
+  const btn = $("#egOnay"), msg = $("#egDurumMsg");
+  btn.disabled = true;
+  msg.style.color = "var(--acc)";
+  msg.textContent = "Gönderiliyor…";
+  let giden = 0, guncellenen = 0;
+  try {
+    const atlanan = [];
+    for (const [ekip, satirlar] of nlEkipHataListeleri()) {
+      if (hedef !== "__ALL__" && ekip !== hedef) continue;
+      const kod = String(ekip).trim();
+      const { data: gonNo, error } = await db.rpc("personel_nobet_gonder", {
+        p_ekip: kod,
+        p_tarih: tarih,
+        p_satirlar: satirlar,
+        p_gonderen_ad: u.adsoyad || "",
+        p_dosya: nlFileName
+      });
+      if (error) throw error;
+      if (!Number(gonNo)) { atlanan.push(kod); continue; } // ekip_profil'de yok
+      giden++;
+      if (Number(gonNo) > 1) guncellenen++;
+    }
+    if (!giden) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip_profil'de olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
+    msg.style.color = "var(--ok)";
+    msg.textContent = "✓ Başarıyla gönderildi (" + (giden - guncellenen) + " yeni, " + guncellenen + " gün içi güncelleme)." + (atlanan.length ? " Atlanan (ekip_profil'de yok): " + atlanan.join(", ") : "");
+  } catch (e) {
+    msg.style.color = "var(--warn)";
+    msg.textContent = "Gönderim hatası" + (giden ? " (" + giden + " ekip gönderildikten sonra)" : "") + ": " + (e.message || e);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 function resetAllPersData(silent) {
+  egKapat();
   resetNbData(silent);
   resetNlData(silent);
 }
@@ -2337,6 +2439,8 @@ window.addEventListener("pagehide", () => { try { resetAllPersData(true); } catc
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;
+  window._persDb = db;
+  window._persUser = p;
   $("#app").classList.remove("hide");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

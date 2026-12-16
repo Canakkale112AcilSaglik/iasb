@@ -279,6 +279,9 @@ button.okbtn:hover{filter:brightness(1.12)}
 .tab[data-tab="kontrol"]:not(.active){color:#0f766e}
 .tab[data-tab="nobet"]:not(.active){color:#4338ca}
 .tab[data-tab="vakalar"]:not(.active){color:#be123c}
+.tab[data-tab="hata"].active{background:linear-gradient(135deg,#b45309,#f59e0b)}
+.tab[data-tab="hata"]:not(.active){color:#b45309}
+#viewHata{border-top:4px solid #f59e0b}
 .tab:not(.active):hover{background:#f1f5fb}
 #viewDashboard{border-top:4px solid #3b82f6}
 #viewKontrol{border-top:4px solid #14b8a6}
@@ -345,6 +348,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <button type="button" class="tab active" data-tab="dashboard">Genel Durum</button>
       <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
       <button type="button" class="tab" data-tab="nobet">Nöbet Listesi <span class="pill" id="cntNobet">0</span></button>
+      <button type="button" class="tab" data-tab="hata">Nöbet Hataları <span class="pill" id="cntHata">0</span></button>
       <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
       <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
         <label for="tarihSec" style="margin:0">Tarih:</label>
@@ -394,6 +398,15 @@ button.okbtn:hover{filter:brightness(1.12)}
         <span class="note">Vardiya: <strong>N</strong> Nöbet · <strong>S</strong> Sabah · <strong>A</strong> Akşam</span><button type="button" class="b g xls-btn" data-xls="nobet">Excel'e aktar</button>
       </div>
       <div id="nobetListe"></div>
+    </section>
+
+    <!-- NÖBET HATALARI PANELİ -->
+    <section id="viewHata" class="panel hide">
+      <div class="d-head">
+        <h2>Nöbet Listesi Hataları</h2>
+        <span class="note" id="hataMeta"></span><button type="button" class="b g xls-btn" data-xls="hata">Excel'e aktar</button>
+      </div>
+      <div id="hataListe"></div>
     </section>
 
     <!-- VAKA HATALARI PANELİ -->
@@ -450,6 +463,7 @@ let vakaHatalari = [];
 let vakaSatirlari = [];
 let expKontrol = [], expSorunlu = [], expNobet = { tarih: "", satirlar: [] }, expVaka = [];
 let aktifTab = "dashboard";
+let nobetHatalari = [], nobetHataMesaji = "";
 
 async function ekipListesiYukle() {
   const sel = $("#ekipSel");
@@ -549,8 +563,36 @@ function gonderimleriDonustur(p) {
   return out.sort((x, y) => y.tarih.localeCompare(x.tarih));
 }
 
+/* Personel biriminin gönderdiği son nöbet hatası listesi (tarih seçiminden bağımsız) */
+async function nobetHatalariGetir() {
+  const { data, error } = await db.rpc("ekip_nobet_hata_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  nobetHatalari = !error && Array.isArray(data) ? data : [];
+  nobetHataMesaji = error ? "Nöbet hataları alınamadı: " + error.message : "";
+}
+
+function renderHata() {
+  const l = nobetHatalari;
+  $("#cntHata").textContent = l.length;
+  $("#hataMeta").textContent = l.length ? l.length + " hatalı gün · Gönderim: " + fmtTarih(l[0].gonderim_tarihi) : "";
+  if (!l.length) {
+    $("#hataListe").innerHTML = nobetHataMesaji
+      ? '<div class="empty">' + esc(nobetHataMesaji) + '</div>'
+      : '<div class="empty ok">Ekibinize gönderilmiş nöbet listesi hatası bulunmuyor</div>';
+    return;
+  }
+  $("#hataListe").innerHTML =
+    '<div class="tw"><table><thead><tr><th>Nöbet Günü</th><th>Hata Türü</th><th>Açıklama</th><th>Nöbetçi Personel</th></tr></thead><tbody>' +
+    l.map(h => '<tr><td style="font-weight:700;white-space:nowrap">' + fmtTarih(h.nobet_tarihi) + '</td>' +
+      '<td>' + esc(h.tur || "") + '</td>' +
+      '<td class="wrap-cell">' + esc(h.uyari || "") + '</td>' +
+      '<td class="wrap-cell">' + String(h.personel || "").split("; ").map(esc).join("<br>") + '</td></tr>').join("") +
+    '</tbody></table></div>';
+}
+
 async function verileriGetir() {
   if (!ekip) return;
+  await nobetHatalariGetir();
+  renderHata();
   const { data, error } = await db.rpc("ekip_panel_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
   if (error || !data) {
     $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error?.message || "Bilinmeyen hata") + '</div>';
@@ -589,6 +631,7 @@ function renderAktif() {
   renderSorunlu(sorKayit);
   renderNobet(seciliTarih);
   renderVakalar(seciliTarih);
+  renderHata();
 }
 
 /* Eksik form sayısı: küvöz olmayanlar + küvöz (küvöz yoksa yalnızca sayı) */
@@ -649,7 +692,11 @@ function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
     kutu(girilmeyenler.length ? "t-red" : "t-green", "Girilmeyen Kontrol Formları", eksikMetni(girilmeyenler), kontrolIcerik) +
     kutu(sorSayi ? "t-amber" : "t-green", "Sorunlu Form Satırları", sorSayi, sorunluIcerik) +
     kutu(vakaArr.length ? "t-purple" : "t-green", "Vaka Hataları", vakaArr.length, vakaIcerik) +
-    kutu(nobetArr.length ? "t-blue" : "t-green", "Nöbet Listesi", nobetArr.length, nobetIcerik);
+    kutu(nobetArr.length ? "t-blue" : "t-green", "Nöbet Listesi", nobetArr.length, nobetIcerik) +
+    kutu(nobetHatalari.length ? "t-red" : "t-green", "Nöbet Hataları", nobetHatalari.length,
+      nobetHatalari.length
+        ? nobetHatalari.map(h => satir(fmtTarih(h.nobet_tarihi) + '<small>' + esc(h.uyari || "") + '</small>', "")).join("")
+        : bos("Nöbet hatası yok"));
   $("#dashOzet").innerHTML = "";
 }
 
@@ -836,6 +883,11 @@ const xlsAktar = {
     excelYaz([["Tarih", "Personel", "Görev", "Vardiya"]].concat(expNobet.satirlar.map(s => [fmtTarih(expNobet.tarih), s.ad || "", s.gorev || "", s.vardiya || ""])),
       "NOBET_LISTESI", "Nöbet Listesi");
   },
+  hata() {
+    if (!nobetHatalari.length) { alert("Aktarılacak kayıt yok."); return; }
+    excelYaz([["Nöbet Günü", "Hata Türü", "Açıklama", "Nöbetçi Personel"]].concat(nobetHatalari.map(h => [fmtTarih(h.nobet_tarihi), h.tur || "", h.uyari || "", h.personel || ""])),
+      "NOBET_HATALARI", "Nöbet Hataları");
+  },
   vaka() {
     if (!expVaka.length) { alert("Aktarılacak kayıt yok."); return; }
     excelYaz([["Protokol No", "Tarih", "Hata Başlığı", "Yapılması Gereken", "HBYS Tarihi"]].concat(expVaka.map(v => [v.vaka_no || "", fmtTarih(v.tarih), v.tur || "", v.aciklama || "", v.hbys_var ? "Var" : "Yok"])),
@@ -856,6 +908,7 @@ $("#mainTabs").addEventListener("click", ev => {
   $("#viewKontrol").classList.toggle("hide", aktifTab !== "kontrol");
   $("#viewNobet").classList.toggle("hide", aktifTab !== "nobet");
   $("#viewVakalar").classList.toggle("hide", aktifTab !== "vakalar");
+  $("#viewHata").classList.toggle("hide", aktifTab !== "hata");
 });
 
 $("#tarihSec").onchange = renderAktif;
@@ -865,6 +918,7 @@ $("#btnYenile").onclick = verileriGetir;
 
 $("#btnCikis").onclick = () => {
   ekip = null;
+  nobetHatalari = [];
   try { sessionStorage.removeItem("iasb_ekip"); } catch (e) {}
   $("#app").classList.add("hide");
   $("#login").classList.remove("hide");
