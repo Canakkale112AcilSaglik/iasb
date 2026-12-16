@@ -1069,6 +1069,7 @@ let nlEkipler = [];        // [{ kod, ad, etiket, hasNormal, hasKoordBad }]
 let nlGunler = [];         // [{ ms, str }]
 let nlMinDayMs = null;
 let nlMaxDayMs = null;
+let nlAyBilgi = null;      // rapor ayı bilgisi; ay dışı günler yalnızca boşluk hesabında kullanılır
 let nlFileName = "";
 let nlView = "fazla";      // fazla | eksik | gorev | diger | bos | bosluk | mesaiKoord | eksikMesai
 let nlLastAoa = [];
@@ -1311,9 +1312,31 @@ function nlAnalizEt() {
   nlGunler = [];
   nlMinDayMs = null;
   nlMaxDayMs = null;
+  nlAyBilgi = null;
   if (!nlRecords.length) return;
 
   nlAssignShiftDays(nlRecords);
+
+  /* Rapor ayı: en çok nöbet gününü kapsayan takvim ayı (eşitlikte sonraki ay).
+     Ay dışındaki günler (ör. önceki aydan alınan 3 gün) SADECE boşluk hesabında kullanılır; diğer tüm sekmeler yalnızca rapor ayını kapsar. */
+  const gapGunTum = nlRecords.filter(r => r.dayMs !== null).map(r => r.dayMs);
+  let gapMin = null, gapMax = null;
+  if (gapGunTum.length) {
+    gapMin = Math.min(...gapGunTum);
+    gapMax = Math.max(...gapGunTum);
+    const ayGun = new Map();
+    for (const d of new Set(gapGunTum)) {
+      const dt = new Date(d), k = dt.getUTCFullYear() * 12 + dt.getUTCMonth();
+      ayGun.set(k, (ayGun.get(k) || 0) + 1);
+    }
+    const kAy = [...ayGun.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+    const y = Math.floor(kAy / 12), mo = kAy % 12;
+    const ayBas = Date.UTC(y, mo, 1), ayBit = Date.UTC(y, mo + 1, 0);
+    let oncesi = 0, sonrasi = 0;
+    for (const d of new Set(gapGunTum)) { if (d < ayBas) oncesi++; else if (d > ayBit) sonrasi++; }
+    nlAyBilgi = { ayBas, ayBit, ad: new Date(ayBas).toLocaleDateString("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }), oncesiGun: oncesi, sonrasiGun: sonrasi };
+    for (const r of nlRecords) r.disAy = r.dayMs !== null && (r.dayMs < ayBas || r.dayMs > ayBit);
+  }
 
   const ekipMap = new Map();
   const daySetAktif = new Set();
@@ -1322,6 +1345,7 @@ function nlAnalizEt() {
 
   for (const r of nlRecords) {
     if (r.isHaric) continue;
+    if (r.disAy) continue; // rapor ayı dışı günler yalnızca boşluk hesabında
 
     if (r.isMesai || r.isKoord) {
       nlMesaiKoordList.push(r);
@@ -1523,7 +1547,9 @@ function nlAnalizEt() {
     dInfo.ekipAdSet.add(r.ekipAdi || r.istasyon || r.ekipKodu);
   }
 
-  const periodSpan = (nlMinDayMs !== null && nlMaxDayMs !== null) ? Math.round((nlMaxDayMs - nlMinDayMs) / 86400000) : 0;
+  /* Boşluk hesabı dönem sınırları: yüklenen tüm günler (ay dışı dahil) */
+  const gMin = gapMin !== null ? gapMin : nlMinDayMs, gMax = gapMax !== null ? gapMax : nlMaxDayMs;
+  const periodSpan = (gMin !== null && gMax !== null) ? Math.round((gMax - gMin) / 86400000) : 0;
   for (const p of persMap.values()) {
     if (!p.hasNormalUnit) continue; // Sadece hariç birimlerde çalışanları atla
     const days = [...p.dayMap.values()].sort((a, b) => a.dayMs - b.dayMs).map(d => ({
@@ -1569,8 +1595,8 @@ function nlAnalizEt() {
     // Dönem başı ve dönem sonu boşlukları (isteğe bağlı kutucukla kapatılabilir)
     if (periodSpan >= NL_MAX_BOSLUK_GUN + 1) {
       const first = days[0];
-      const startHam = Math.round((first.dayMs - nlMinDayMs) / 86400000);
-      const startIzin = nlIzinGunSay(izEnt, nlMinDayMs, first.dayMs - 86400000);
+      const startHam = Math.round((first.dayMs - gMin) / 86400000);
+      const startIzin = nlIzinGunSay(izEnt, gMin, first.dayMs - 86400000);
       const startGap = startHam - startIzin;
       if (startGap > NL_MAX_BOSLUK_GUN) {
         nlGapAll.push({
@@ -1583,18 +1609,18 @@ function nlAnalizEt() {
           tumEkipTxt,
           tur: "bas",
           turAd: "Dönem Başı",
-          oncekiMs: nlMinDayMs,
+          oncekiMs: gMin,
           sonrakiMs: first.dayMs,
-          oncekiTarih: "Dönem Başı (" + nlFmtGun(nlMinDayMs) + ")",
+          oncekiTarih: "Dönem Başı (" + nlFmtGun(gMin) + ")",
           sonrakiTarih: nlFmtGun(first.dayMs) + " (" + first.ekipKod + ")",
-          boslukAralik: nlFmtGun(nlMinDayMs) + " – " + nlFmtGun(first.dayMs - 86400000),
+          boslukAralik: nlFmtGun(gMin) + " – " + nlFmtGun(first.dayMs - 86400000),
           boslukGun: startGap,
           aciklama: "Dönem başından ilk nöbete (" + nlFmtGun(first.dayMs) + " · " + first.ekipKod + ") kadar " + startGap + " gün boşluk" + (startIzin ? " · " + startIzin + " gün izin düşüldü" : "")
         });
       }
       const last = days[days.length - 1];
-      const endHam = Math.round((nlMaxDayMs - last.dayMs) / 86400000);
-      const endIzin = nlIzinGunSay(izEnt, last.dayMs + 86400000, nlMaxDayMs);
+      const endHam = Math.round((gMax - last.dayMs) / 86400000);
+      const endIzin = nlIzinGunSay(izEnt, last.dayMs + 86400000, gMax);
       const endGap = endHam - endIzin;
       if (endGap > NL_MAX_BOSLUK_GUN) {
         nlGapAll.push({
@@ -1608,15 +1634,20 @@ function nlAnalizEt() {
           tur: "son",
           turAd: "Dönem Sonu",
           oncekiMs: last.dayMs,
-          sonrakiMs: nlMaxDayMs,
+          sonrakiMs: gMax,
           oncekiTarih: nlFmtGun(last.dayMs) + " (" + last.ekipKod + ")",
-          sonrakiTarih: "Dönem Sonu (" + nlFmtGun(nlMaxDayMs) + ")",
-          boslukAralik: nlFmtGun(last.dayMs + 86400000) + " – " + nlFmtGun(nlMaxDayMs),
+          sonrakiTarih: "Dönem Sonu (" + nlFmtGun(gMax) + ")",
+          boslukAralik: nlFmtGun(last.dayMs + 86400000) + " – " + nlFmtGun(gMax),
           boslukGun: endGap,
           aciklama: "Son nöbetten (" + nlFmtGun(last.dayMs) + " · " + last.ekipKod + ") dönem sonuna kadar " + endGap + " gün boşluk" + (endIzin ? " · " + endIzin + " gün izin düşüldü" : "")
         });
       }
     }
+  }
+
+  /* Yalnızca rapor ayına değen boşluklar listelenir */
+  if (nlAyBilgi) {
+    nlGapAll = nlGapAll.filter(g => g.sonrakiMs >= nlAyBilgi.ayBas && g.oncekiMs <= nlAyBilgi.ayBit);
   }
 
   // Sıralama: önce tarih, sonra ekip kodu
@@ -1751,8 +1782,11 @@ async function handleNlFile(file) {
     const koordOkCnt = nlMesaiKoordList.filter(r => r.koord8Ok).length;
     const koordBadCnt = nlMesaiKoordList.filter(r => r.isKoord && !r.koord8Ok).length;
 
+    const ayNot = nlAyBilgi && (nlAyBilgi.oncesiGun || nlAyBilgi.sonrasiGun)
+      ? " · <b>Rapor ayı:</b> " + esc(nlAyBilgi.ad) + " (ay dışı " + (nlAyBilgi.oncesiGun + nlAyBilgi.sonrasiGun) + " gün yalnızca boşluk hesabında kullanıldı)"
+      : "";
     wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>" + nlEkipler.length + "</b> ekip, <b>" + nlGunler.length + "</b> nöbet günü, <b>" + nlRecords.length.toLocaleString("tr-TR") + "</b> kayıt okundu." +
-      (tarihAralik ? " · <b>Tarih:</b> " + esc(tarihAralik) : "") +
+      (tarihAralik ? " · <b>Tarih:</b> " + esc(tarihAralik) : "") + ayNot +
       (mesaiCnt ? " · <b>Mesai (devre dışı):</b> " + mesaiCnt : "") +
       (koordOkCnt ? " · <b>Koordinasyon 8s (devre dışı):</b> " + koordOkCnt : "") +
       (koordBadCnt ? " · <b>Koordinasyon ≠ 8s (uyarı):</b> " + koordBadCnt : "") +
@@ -1954,6 +1988,7 @@ function nlEksikListe(fEkip) {
   const m = new Map();
   for (const r of nlRecords) {
     if (r.isHaric) continue;
+    if (r.disAy) continue; // rapor ayı dışı günler mesai/nöbet saatine katılmaz
     if (fEkip && r.ekipKodu !== fEkip) continue;
     const key = r.persKey || r.adSoyad;
     if (!key) continue;
@@ -2278,7 +2313,7 @@ function exportNlAllExcel() {
 
 function resetNlData(silent) {
   nlRecords = []; nlDayChecks = []; nlBosGunler = []; nlGapAll = []; nlMesaiKoordList = []; nlHaricList = []; nlEkipler = []; nlGunler = [];
-  nlMinDayMs = null; nlMaxDayMs = null; nlFileName = ""; nlLastAoa = [];
+  nlMinDayMs = null; nlMaxDayMs = null; nlAyBilgi = null; nlFileName = ""; nlLastAoa = [];
   $("#nlDrop").classList.remove("compact");
   $("#nlFile").value = "";
   nlIzin = null;
