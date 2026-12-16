@@ -345,17 +345,8 @@
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
     <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol" style="display:none">Kontrol</button>
-    <button type="button" class="mtab" id="mTabVeri" data-mtab="veri">Veri</button>
-    <div class="tabs" id="tabs" style="display:none">
-      <button type="button" class="okbtn" id="btnTopluGoster" style="border-radius:12px;padding:5px 13px;font-size:12.5px">Kayıtları Toplu Göster</button>
-      <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
-      <button type="button" class="tab active" data-tab="hatali">Hastaneler</button>
-      <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
-      <button type="button" class="tab" data-tab="havadeniz">Hava/Deniz</button>
-      <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
-      <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
-      <button type="button" class="tab" data-tab="all">Tümü</button>
-    </div>
+    <button type="button" class="mtab" id="mTabVeri" data-mtab="veri" style="margin-left:auto">Veri</button>
+    
     <button type="button" class="danger" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
@@ -371,6 +362,16 @@
     <div id="warn"></div>
     </div>
     <div id="status"></div>
+    <div class="tabs" id="tabs" style="display:none;margin:10px 0;flex-wrap:wrap;gap:6px">
+      <button type="button" class="okbtn" id="btnTopluGoster" style="border-radius:12px;padding:5px 13px;font-size:12.5px">Kayıtları Toplu Göster</button>
+      <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
+      <button type="button" class="tab active" data-tab="hatali">Hastaneler</button>
+      <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
+      <button type="button" class="tab" data-tab="havadeniz">Hava/Deniz</button>
+      <button type="button" class="tab" data-tab="adalar">Gökçeada & Bozcaada</button>
+      <button type="button" class="tab" data-tab="kontrol">Ek Kontroller</button>
+      <button type="button" class="tab" data-tab="all">Tümü</button>
+    </div>
 
     <div id="kontrolWork" style="display:none">
     <div class="bar" id="bar" style="display:none">
