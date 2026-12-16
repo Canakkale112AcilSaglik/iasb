@@ -327,6 +327,7 @@
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
     <button type="button" class="mtab hide" style="margin-left:auto" id="mTabVeri" data-mtab="veri">Veri</button>
     <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
     <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
@@ -466,15 +467,6 @@
     </div>
   </div>
 
-<!-- ==================== 5. VERİ (SADECE YÖNETİCİ): ekip / hastane / bölge illeri referans listeleri ==================== -->
-<div id="viewVeri" style="display:none">
-  <section class="panel-box">
-    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Veri (Referans Listeler)</h3><span class="note" id="veriStats"></span></div>
-    <p class="note" style="margin:4px 0 8px">Ekip listesi otomatik olarak <b>gb_istasyonlar</b> tablosundan alınır. Hastane ve bölge illeri listeleri bu tarayıcıda yerel olarak saklanır.</p>
-    <div class="bar"><input id="veriSearch" type="search" placeholder="Hastane veya il ara…" style="min-width:260px"></div>
-    <div id="veriBody"></div>
-  </section>
-</div>
   </div>
   <!-- ==================== AYLIK ÇALIŞMALAR (ÜST SEKME) ==================== -->
   <div id="wrapAylikUst" style="display:none">
@@ -495,7 +487,6 @@
     <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
     <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
     <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button>
-    <button type="button" class="danger" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
   </div>
     <!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
 <div id="viewAylik">
@@ -516,6 +507,15 @@
 </div>
 
   </div>
+  <!-- ==================== 5. VERİ (SADECE YÖNETİCİ): ekip / hastane / bölge illeri referans listeleri ==================== -->
+<div id="viewVeri" style="display:none">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Veri (Referans Listeler)</h3><span class="note" id="veriStats"></span></div>
+    <p class="note" style="margin:4px 0 8px">Ekip listesi otomatik olarak <b>gb_istasyonlar</b> tablosundan alınır. Hastane ve bölge illeri listeleri bu tarayıcıda yerel olarak saklanır.</p>
+    <div class="bar"><input id="veriSearch" type="search" placeholder="Hastane veya il ara…" style="min-width:260px"></div>
+    <div id="veriBody"></div>
+  </section>
+</div>
   <!-- ==================== BÜLTEN HESAPLAMA ==================== -->
   <div id="wrapBulten" style="display:none">
     <div class="upl-row">
@@ -1063,7 +1063,7 @@ function buildChecks() {
   ];
 }
 
-const DATA_MODES = { vaka: ["kontrol", "veri"], aylik: ["aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik"] };
+const DATA_MODES = { vaka: ["kontrol", "veri"], aylik: ["aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"] };
 const MODE_SNAP = {};
 let dataMode = null;
 let records = [], statRecords = [], statBasliklar = [], checks = buildChecks(), results = [], sel = 0, activeTab = "hatali";
@@ -3870,7 +3870,9 @@ function switchTopMode(mod) {
   });
   try { localStorage.setItem("asos_ust_mod", mod); } catch (e) {}
   $("#btnBltTemizle").classList.toggle("hide", mod !== "bulten");
-  $("#mTabVeri").classList.toggle("hide", mod !== "vaka");
+  $("#mTabVeri").classList.toggle("hide", mod !== "vaka" && mod !== "aylik");
+  $("#btnAyTemizle").classList.toggle("hide", mod !== "aylik");
+  $("#viewVeri").style.display = (mod === "vaka" || mod === "aylik") && activeMainTab === "veri" ? "block" : "none";
   $("#btnTumTemizle").classList.toggle("hide", mod !== "vaka");
   if (mod === "rehber") renderRehber();
   if (mod === "bulten") renderBulten();
@@ -3879,7 +3881,7 @@ function switchTopMode(mod) {
 
 $("#topModes").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
-  if (b.dataset.mtab === "veri") { switchMainTab(activeMainTab === "veri" ? "kontrol" : "veri"); return; }
+  if (b.dataset.mtab === "veri") { switchMainTab(activeMainTab === "veri" ? (dataMode === "aylik" ? "aylik" : "kontrol") : "veri"); return; }
   switchTopMode(b.dataset.mod);
 });
 
