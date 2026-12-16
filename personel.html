@@ -1619,10 +1619,14 @@ function nlAnalizEt() {
     }
   }
 
+  // Sıralama: önce tarih, sonra ekip kodu
+  const tarihEkip = (a, b) => (a.dayMs - b.dayMs) || a.ekipKodu.localeCompare(b.ekipKodu, "tr", { numeric: true });
+  nlDayChecks.sort(tarihEkip);
+  nlBosGunler.sort(tarihEkip);
   nlGapAll.sort((a, b) =>
-    (b.boslukGun - a.boslukGun) ||
-    a.adSoyad.localeCompare(b.adSoyad, "tr") ||
-    a.ekipKodu.localeCompare(b.ekipKodu, "tr", { numeric: true })
+    (a.oncekiMs - b.oncekiMs) ||
+    a.ekipKodGoster.localeCompare(b.ekipKodGoster, "tr", { numeric: true }) ||
+    a.adSoyad.localeCompare(b.adSoyad, "tr")
   );
 }
 
