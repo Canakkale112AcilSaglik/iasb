@@ -2341,6 +2341,12 @@ $("#btnNlXlsxAll").onclick = () => {
 /* ===== Ekibe Gönder: ekibin tüm ekip-gün hataları tek listede ===== */
 const NL_TUR_AD = { fazla: "Fazla Personel", eksik: "Eksik Personel", gorev: "Görevi Hatalı Girilen", diger: "Diğer Uyarı" };
 
+/* Nöbet süresi: giriş-çıkıştan hesaplanan saat, yoksa rapordaki süre */
+function nlSureEk(p) {
+  const saat = p.hesapSaat ?? p.sureNum;
+  return saat === null || saat === undefined ? "" : " · " + saat.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " saat";
+}
+
 function nlEkipHataListeleri() {
   const byEkip = new Map();
   nlDayChecks.filter(s => !s.uygun).sort((a, b) => a.dayMs - b.dayMs).forEach(s => {
@@ -2349,7 +2355,7 @@ function nlEkipHataListeleri() {
       tarih: s.tarihStr,
       tur: NL_TUR_AD[s.tur],
       uyari: s.uyariMetin,
-      personel: s.kayitlar.map(p => p.adSoyad + " — " + (p.gorev || "(boş)") + " (" + nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + ")").join("; ")
+      personel: s.kayitlar.map(p => p.adSoyad + " — " + (p.gorev || "(boş)") + " (" + nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + nlSureEk(p) + ")").join("; ")
     });
   });
   return new Map([...byEkip].sort((a, b) => a[0].localeCompare(b[0], "tr", { numeric: true })));
