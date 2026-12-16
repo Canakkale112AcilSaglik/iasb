@@ -2476,6 +2476,8 @@ $("#egOnay").onclick = async () => {
     if (!giden) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip_profil'de olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
     msg.style.color = "var(--ok)";
     msg.textContent = "✓ Başarıyla gönderildi (" + (giden - guncellenen) + " yeni, " + guncellenen + " gün içi güncelleme)." + (atlanan.length ? " Atlanan (ekip_profil'de yok): " + atlanan.join(", ") : "");
+    alert("✓ Başarıyla gönderildi (" + (giden - guncellenen) + " yeni, " + guncellenen + " gün içi güncelleme)." + (atlanan.length ? "\nAtlanan (ekip_profil'de yok): " + atlanan.join(", ") : ""));
+    egKapat();
   } catch (e) {
     msg.style.color = "var(--warn)";
     msg.textContent = "Gönderim hatası" + (giden ? " (" + giden + " ekip gönderildikten sonra)" : "") + ": " + (e.message || e);
