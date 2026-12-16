@@ -349,7 +349,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
       <button type="button" class="tab" data-tab="hata">Nöbet Listesi Hataları <span class="pill" id="cntHata">0</span></button>
       <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
-      <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <div id="tarihWrap" style="margin-left:auto;display:flex;align-items:center;gap:8px">
         <label for="tarihSec" style="margin:0">Tarih:</label>
         <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
       </div>
@@ -563,7 +563,8 @@ async function nobetHatalariGetir() {
 function renderHata() {
   const l = nobetHatalari;
   $("#cntHata").textContent = l.length;
-  $("#hataMeta").textContent = l.length ? l.length + " kayıt · Gönderim: " + fmtTarih(l[0].gonderim_tarihi) : "";
+  const hz = l.map(h => h.updated_at || h.gonderim_tarihi).filter(Boolean).map(String).sort().pop();
+  $("#hataMeta").textContent = hz ? "Son gönderim: " + (hz.length > 10 ? fmtZaman(hz) : fmtTarih(hz)) : "";
   if (!l.length) {
     $("#hataListe").innerHTML = nobetHataMesaji
       ? '<div class="empty">' + esc(nobetHataMesaji) + '</div>'
@@ -751,7 +752,8 @@ function renderVakalar(seciliTarih) {
   const satirlar = tumVakaSatirlari();
   $("#cntVakalar").textContent = satirlar.length;
   expVaka = satirlar;
-  $("#vakaMeta").textContent = satirlar.length ? (satirlar.length + " kayıt · tüm tarihler") : "";
+  const sonVaka = vakaHatalari.map(k => k.updated_at).filter(Boolean).sort().pop();
+  $("#vakaMeta").textContent = sonVaka ? "Son gönderim: " + fmtZaman(sonVaka) : "";
   vakaSatirlari = satirlar;
 
   if (!satirlar.length) {
@@ -857,7 +859,11 @@ $("#mainTabs").addEventListener("click", ev => {
   $("#viewKontrol").classList.toggle("hide", aktifTab !== "kontrol");
   $("#viewVakalar").classList.toggle("hide", aktifTab !== "vakalar");
   $("#viewHata").classList.toggle("hide", aktifTab !== "hata");
+  tarihSecGorunurluk();
 });
+function tarihSecGorunurluk() {
+  $("#tarihWrap").classList.toggle("hide", aktifTab === "hata" || aktifTab === "vakalar");
+}
 
 $("#tarihSec").onchange = renderAktif;
 $("#kfAra").oninput = renderAktif;
