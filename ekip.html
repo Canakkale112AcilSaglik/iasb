@@ -563,7 +563,7 @@ async function nobetHatalariGetir() {
 function renderHata() {
   const l = nobetHatalari;
   $("#cntHata").textContent = l.length;
-  $("#hataMeta").textContent = l.length ? l.length + " hatalı gün · Gönderim: " + fmtTarih(l[0].gonderim_tarihi) : "";
+  $("#hataMeta").textContent = l.length ? l.length + " kayıt · Gönderim: " + fmtTarih(l[0].gonderim_tarihi) : "";
   if (!l.length) {
     $("#hataListe").innerHTML = nobetHataMesaji
       ? '<div class="empty">' + esc(nobetHataMesaji) + '</div>'
@@ -571,7 +571,7 @@ function renderHata() {
     return;
   }
   $("#hataListe").innerHTML =
-    '<div class="tw"><table><thead><tr><th>Nöbet Günü</th><th>Hata Türü</th><th>Açıklama</th><th>Nöbetçi Personel</th></tr></thead><tbody>' +
+    '<div class="tw"><table><thead><tr><th>Nöbet Günü / Başlangıç</th><th>Hata Türü</th><th>Açıklama</th><th>Personel</th></tr></thead><tbody>' +
     l.map(h => '<tr><td style="font-weight:700;white-space:nowrap">' + fmtTarih(h.nobet_tarihi) + '</td>' +
       '<td>' + esc(h.tur || "") + '</td>' +
       '<td class="wrap-cell">' + esc(h.uyari || "") + '</td>' +

@@ -497,7 +497,7 @@
 <div class="modal-bg" id="ekipGonderModal">
   <div class="modal" style="max-width:520px">
     <h3>🚑 Nöbet Listesi Hataları — Ekibe Gönder</h3>
-    <p class="note" style="margin:6px 0 12px;line-height:1.5">Fazla personel, eksik personel, görevi hatalı girilen ve diğer uyarılar her ekibe tek liste halinde gönderilir. Listede nöbetçi personel adları da yer alır. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.</p>
+    <p class="note" style="margin:6px 0 12px;line-height:1.5">Fazla personel, eksik personel, görevi hatalı girilen, diğer uyarılar, boş günler ve 6 günden fazla boşluklar her ekibe tek liste halinde gönderilir. Listede nöbetçi personel adları da yer alır. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
       <div>
         <label for="egTarih" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Geçerlilik Tarihi</label>
@@ -2074,7 +2074,7 @@ function renderNl() {
     b.innerHTML = lbl[k] + '<span class="c">(' + (cnts[k] || 0).toLocaleString("tr-TR") + ')</span>';
   });
 
-  $("#nlGonderBar").style.display = ["fazla", "eksik", "gorev", "diger"].includes(nlView) ? "flex" : "none";
+  $("#nlGonderBar").style.display = ["fazla", "eksik", "gorev", "diger", "bos", "bosluk"].includes(nlView) ? "flex" : "none";
   $("#nl1707Wrap").style.display = (nlView === "bos" || nlView === "bosluk") ? "inline-flex" : "none";
   $("#nlEdgeWrap").style.display = nlView === "bosluk" ? "inline-flex" : "none";
   $("#nlSelTarih").style.display = (nlView === "bosluk" || nlView === "eksikMesai") ? "none" : "";
@@ -2349,15 +2349,41 @@ function nlSureEk(p) {
 
 function nlEkipHataListeleri() {
   const byEkip = new Map();
-  nlDayChecks.filter(s => !s.uygun).sort((a, b) => a.dayMs - b.dayMs).forEach(s => {
-    if (!byEkip.has(s.ekipKodu)) byEkip.set(s.ekipKodu, []);
-    byEkip.get(s.ekipKodu).push({
-      tarih: s.tarihStr,
-      tur: NL_TUR_AD[s.tur],
-      uyari: s.uyariMetin,
-      personel: s.kayitlar.map(p => p.adSoyad + " — " + (p.gorev || "(boş)") + " (" + nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + nlSureEk(p) + ")").join("; ")
-    });
+  const ekle = (kod, satir) => {
+    if (!byEkip.has(kod)) byEkip.set(kod, []);
+    byEkip.get(kod).push(satir);
+  };
+  nlDayChecks.filter(s => !s.uygun).forEach(s => ekle(s.ekipKodu, {
+    ms: s.dayMs,
+    tarih: s.tarihStr,
+    tur: NL_TUR_AD[s.tur],
+    uyari: s.uyariMetin,
+    personel: s.kayitlar.map(p => p.adSoyad + " — " + (p.gorev || "(boş)") + " (" + nlFmtSaat(p.sMs) + "–" + nlFmtSaat(p.eMs) + nlSureEk(p) + ")").join("; ")
+  }));
+
+  nlBosSuz(nlBosGunler).forEach(b => ekle(b.ekipKodu, {
+    ms: b.dayMs,
+    tarih: b.tarihStr,
+    tur: "Boş Gün",
+    uyari: "Bu gün için ekipte nöbetçi personel girilmemiş. " + nlBosNot(b) + ".",
+    personel: ""
+  }));
+
+  // Boşluk, boşluğun iki ucundaki ekiplere gider
+  const ekipler = new Set(nlEkipler.map(e => e.kod));
+  getActiveNlGaps().forEach(g => {
+    const kodlar = new Set(g.ekipKodGoster.split(/ → | \/ /).filter(k => ekipler.has(k)));
+    const bas = g.boslukAralik.split(" – ")[0];
+    kodlar.forEach(kod => ekle(kod, {
+      ms: g.tur === "bas" ? g.oncekiMs : g.oncekiMs + 86400000,
+      tarih: bas,
+      tur: "6 Günden Fazla Boşluk",
+      uyari: g.adSoyad + ": " + g.boslukAralik + " tarihleri arasında " + g.boslukGun + " gün nöbet yok (en fazla " + NL_MAX_BOSLUK_GUN + " gün olabilir). " + g.aciklama + ".",
+      personel: g.adSoyad
+    }));
   });
+
+  byEkip.forEach(l => l.sort((a, b) => a.ms - b.ms));
   return new Map([...byEkip].sort((a, b) => a[0].localeCompare(b[0], "tr", { numeric: true })));
 }
 
@@ -2372,7 +2398,7 @@ $("#btnNlEkibeGonder").onclick = () => {
   $("#egHedef").innerHTML = '<option value="__ALL__">Hatası Olan Tüm Ekipler (' + liste.size + ' ekip)</option>' +
     [...liste.keys()].map(k => '<option value="' + esc(k) + '"' + (k === secili ? " selected" : "") + '>' + esc(k) + '</option>').join("");
   const toplam = [...liste.values()].reduce((t, l) => t + l.length, 0);
-  $("#egOzetKutu").innerHTML = "<b>Dosya:</b> " + esc(nlFileName) + "<br><b>Kapsam:</b> " + liste.size + " ekipte toplam " + toplam + " hatalı ekip-gün";
+  $("#egOzetKutu").innerHTML = "<b>Dosya:</b> " + esc(nlFileName) + "<br><b>Kapsam:</b> " + liste.size + " ekipte toplam " + toplam + " kayıt (hatalar, boş günler, 6 günden fazla boşluklar)" + (nl1707Haric() ? " · 1707 hariç" : "");
   $("#egDurumMsg").textContent = "";
   $("#ekipGonderModal").classList.add("open");
 };
