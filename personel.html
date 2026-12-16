@@ -477,16 +477,14 @@
           <label id="nlEdgeWrap" style="display:none;align-items:center;gap:5px;font-size:12px;cursor:pointer;white-space:nowrap" title="Dönem başı (ilk nöbetten önce ≥7 gün) ve dönem sonu (son nöbetten sonra ≥7 gün) boşluklarını da kontrol eder">
             <input type="checkbox" id="nlEdgeChk" checked> Dönem başı/sonu dahil
           </label>
-          <button type="button" class="okbtn" id="btnNlCopy" style="margin-left:auto">Kopyala</button>
+          <button type="button" class="pri" id="btnNlEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>
+          <button type="button" class="okbtn" id="btnNlCopy">Kopyala</button>
           <button type="button" id="btnNlXlsx">📗 Excel (Bu Sekme)</button>
           <button type="button" class="pri" id="btnNlXlsxAll">📗 Excel (Tümü)</button>
           <span class="note" id="nlMsg"></span>
         </div>
 
         <div class="tw" id="nlTablo" style="max-height:68vh"></div>
-        <div class="bar" id="nlGonderBar" style="display:none;justify-content:flex-end;margin-top:10px">
-          <button type="button" class="pri" id="btnNlEkibeGonder">🚑 Ekibe Gönder</button>
-        </div>
       </section>
     </div>
   </div>
@@ -2074,7 +2072,9 @@ function renderNl() {
     b.innerHTML = lbl[k] + '<span class="c">(' + (cnts[k] || 0).toLocaleString("tr-TR") + ')</span>';
   });
 
-  $("#nlGonderBar").style.display = ["fazla", "eksik", "gorev", "diger", "bos", "bosluk"].includes(nlView) ? "flex" : "none";
+  const gonderGoster = ["fazla", "eksik", "gorev", "diger", "bos", "bosluk"].includes(nlView);
+  $("#btnNlEkibeGonder").style.display = gonderGoster ? "" : "none";
+  $("#btnNlCopy").style.marginLeft = gonderGoster ? "0" : "auto";
   $("#nl1707Wrap").style.display = (nlView === "bos" || nlView === "bosluk") ? "inline-flex" : "none";
   $("#nlEdgeWrap").style.display = nlView === "bosluk" ? "inline-flex" : "none";
   $("#nlSelTarih").style.display = (nlView === "bosluk" || nlView === "eksikMesai") ? "none" : "";
