@@ -480,7 +480,7 @@
     <div id="warnAylik"></div>
     </div>
     <div id="statusAylik"></div>
-    <div class="main-tabs" id="ayMainTabs">
+    <div class="main-tabs" id="ayMainTabs" style="display:none">
     <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
     <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
@@ -1170,6 +1170,10 @@ function applyTabVisibility() {
   const hasData = records.length > 0;
   $("#kontrolWork").style.display = hasData ? "block" : "none";
   $("#tabs").style.display = (hasData && activeMainTab === "kontrol") ? "" : "none";
+  if (dataMode === "aylik") {
+    $("#ayMainTabs").style.display = hasData ? "" : "none";
+    if (!hasData) { $("#viewAylik").style.display = "none"; $("#viewIstatistik").style.display = "none"; }
+  }
   $("#secKriterler").style.display = isKrit ? "block" : "none";
   $("#secRaporla").style.display = isRap ? "block" : "none";
   $("#listsArea").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
@@ -3954,8 +3958,7 @@ $("#btnAyTemizle").addEventListener("click", () => {
   if (!confirm("Aylık Çalışmalar verisi ve sonuçları temizlensin mi?")) return;
   resetLocalData();
   $("#statusAylik").textContent = "";
-  switchMainTab(activeMainTab);
-  renderAylik();
+  applyTabVisibility();
 });
 </script>
 </body>
