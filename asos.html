@@ -31,20 +31,35 @@
 
   .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
   .upl-row #drop,.upl-row #bltDrop{flex:1 1 380px;min-width:0}
+  .upl-row #dropAylik,.upl-row #bltDrop{flex:1 1 380px;min-width:0}
   .upl-row #warn,.upl-row #bltWarn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
+  .upl-row #warnAylik,.upl-row #bltWarn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
   #drop,#bltDrop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s}
+  #dropAylik,#bltDrop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s}
   #drop.compact,#bltDrop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  #dropAylik.compact,#bltDrop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
   #drop.compact strong,#bltDrop.compact strong{font-size:13.5px}
+  #dropAylik.compact strong,#bltDrop.compact strong{font-size:13.5px}
   #drop.compact span,#bltDrop.compact span{margin-top:0;font-size:12px}
+  #dropAylik.compact span,#bltDrop.compact span{margin-top:0;font-size:12px}
   #drop.over,#bltDrop.over{border-color:var(--acc);background:#eef4ff}
+  #dropAylik.over,#bltDrop.over{border-color:var(--acc);background:#eef4ff}
   #drop strong,#bltDrop strong{font-size:15px}
+  #dropAylik strong,#bltDrop strong{font-size:15px}
   #drop span,#bltDrop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
+  #dropAylik span,#bltDrop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
 
   #status,#bltStatus{margin:8px 2px;color:var(--mut);font-size:12.5px}
+
+  #statusAylik,#bltStatus{margin:8px 2px;color:var(--mut);font-size:12.5px}
   #status.err,#bltStatus.err{color:var(--warn)}
+  #statusAylik.err,#bltStatus.err{color:var(--warn)}
   #warn,#bltWarn{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;margin:6px 0;display:none;font-size:12px}
+  #warnAylik,#bltWarn{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;margin:6px 0;display:none;font-size:12px}
   #warn.ok,#bltWarn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+  #warnAylik.ok,#bltWarn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
   #warn details,#bltWarn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
+  #warnAylik details,#bltWarn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
 
   .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
   button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
@@ -307,7 +322,8 @@
   <!-- Üst Bölüm Seçici -->
   <div class="main-tabs top-modes" id="topModes">
     <button type="button" class="mtab active" id="modRehber" data-mod="rehber">📖 Rehber</button>
-    <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka</button>
+    <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
+    <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
     <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
@@ -329,7 +345,7 @@
   <!-- Ana Sekme Çubuğu -->
   <div class="main-tabs" id="mainTabs">
     <button type="button" class="mtab mtab-kontrol active" id="mTabKontrol" data-mtab="kontrol">Kontrol</button>
-    <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik">Aylık Çalışmalar</button>
+    <button type="button" class="mtab" id="mTabAylik" data-mtab="aylik" style="display:none">Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="mTabStatEkip" data-mtab="stat_ekip">İstatistik (Ekip)</button>
     <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
     <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
@@ -452,15 +468,6 @@
     </div>
   </div>
 
-<!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
-<div id="viewAylik" style="display:none">
-  <section class="panel-box">
-    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Aylık Çalışmalar</h3><span class="note" id="aylikStats"></span></div>
-    <div class="subtabs" id="aylikTabs"></div>
-    <div id="aylikBody"></div>
-  </section>
-</div>
-
 <!-- ==================== 4. İSTATİSTİK (SADECE YÖNETİCİ) ==================== -->
 <div id="viewIstatistik" style="display:none">
   <section class="panel-box">
@@ -479,6 +486,29 @@
     <div id="veriBody"></div>
   </section>
 </div>
+  </div>
+  <!-- ==================== AYLIK ÇALIŞMALAR (ÜST SEKME) ==================== -->
+  <div id="wrapAylikUst" style="display:none">
+    <div class="upl-row">
+    <div id="dropAylik">
+      <strong>Excel dosyasını buraya bırak ya da tıkla</strong>
+      <span>.xlsx dosyası – “vaka” sayfası okunur. Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
+      <span><b>Sadece ASOS/Raporlar/Vaka/Genel Vaka Araştırma Raporu ile çalışır.</b></span>
+      <input id="fileAylik" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+    </div>
+    <div id="warnAylik"></div>
+    </div>
+    <div id="statusAylik"></div>
+    <!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
+<div id="viewAylik">
+  <section class="panel-box">
+    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Aylık Çalışmalar</h3><span class="note" id="aylikStats"></span></div>
+    <div class="subtabs" id="aylikTabs"></div>
+    <div id="aylikBody"></div>
+  </section>
+</div>
+
+
   </div>
   <!-- ==================== BÜLTEN HESAPLAMA ==================== -->
   <div id="wrapBulten" style="display:none">
@@ -1253,6 +1283,7 @@ const isStatTab = t => Object.prototype.hasOwnProperty.call(STAT_TAB_GRUP, t);
 
 function switchMainTab(tabName) {
   if (tabName === "istatistik") tabName = "stat_ekip";
+  if (tabName === "aylik") tabName = "kontrol";
   if (!["kontrol", "aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"].includes(tabName)) tabName = "kontrol";
   activeMainTab = tabName;
   try { localStorage.setItem("gva_main_tab", tabName); } catch (e) {}
@@ -3814,6 +3845,7 @@ $("#btnBltTemizle").addEventListener("click", () => {
 const TOP_MODES = {
   rehber: ["#modRehber", "#wrapRehber"],
   vaka: ["#modVaka", "#wrapVaka"],
+  aylik: ["#modAylik", "#wrapAylikUst"],
   bulten: ["#modBulten", "#wrapBulten"]
 };
 function switchTopMode(mod) {
@@ -3826,6 +3858,7 @@ function switchTopMode(mod) {
   $("#btnBltTemizle").classList.toggle("hide", mod !== "bulten");
   if (mod === "rehber") renderRehber();
   if (mod === "bulten") renderBulten();
+  if (mod === "aylik") renderAylik();
 }
 
 $("#topModes").addEventListener("click", ev => {
@@ -3833,6 +3866,22 @@ $("#topModes").addEventListener("click", ev => {
   switchTopMode(b.dataset.mod);
 });
 
+
+/* ===== AYLIK ÇALIŞMALAR (ÜST SEKME) YÜKLEME ===== */
+const dropAy = $("#dropAylik"), fiAy = $("#fileAylik");
+async function handleFileAylik(file) {
+  await handleFile(file);
+  $("#statusAylik").textContent = $("#status").textContent;
+  $("#statusAylik").className = $("#status").className;
+  $("#warnAylik").innerHTML = $("#warn").innerHTML;
+  $("#warnAylik").style.display = $("#warn").style.display;
+  renderAylik();
+}
+dropAy.addEventListener("click", () => fiAy.click());
+fiAy.addEventListener("change", () => { if (fiAy.files[0]) handleFileAylik(fiAy.files[0]); fiAy.value = ""; });
+["dragenter", "dragover"].forEach(e => dropAy.addEventListener(e, ev => { ev.preventDefault(); dropAy.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => dropAy.addEventListener(e, ev => { ev.preventDefault(); dropAy.classList.remove("over"); }));
+dropAy.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleFileAylik(f); });
 </script>
 </body>
 </html>
