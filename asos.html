@@ -3865,8 +3865,8 @@ function switchTopMode(mod) {
   if (!TOP_MODES[mod]) mod = "rehber";
   if (DATA_MODES[mod] && dataMode !== mod) {
     if (dataMode) snapDataMode(dataMode);
-    restoreDataMode(mod);
     dataMode = mod;
+    restoreDataMode(mod);
   }
   Object.entries(TOP_MODES).forEach(([k, [btn, wrap]]) => {
     $(btn).classList.toggle("active", k === mod);
@@ -3880,7 +3880,7 @@ function switchTopMode(mod) {
   $("#btnTumTemizle").classList.toggle("hide", mod !== "vaka");
   if (mod === "rehber") renderRehber();
   if (mod === "bulten") renderBulten();
-  if (mod === "aylik") renderAylik();
+  if (mod === "aylik") { renderAylik(); applyTabVisibility(); }
 }
 
 $("#topModes").addEventListener("click", ev => {
