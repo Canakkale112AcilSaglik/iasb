@@ -900,15 +900,105 @@ $("#vakaListe").addEventListener("click", ev => {
 
 
 /* ===== Excel'e aktar (dashboard hariç tüm listeler) ===== */
-function excelYaz(aoa, dosyaAd, sayfaAd) {
+function xlsxStilUygula(ws, aoa, merges) {
+  if (!ws || !aoa || !aoa.length) return;
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const bd = { style: "thin", color: { rgb: "CBD5E1" } };
+  const border = { top: bd, bottom: bd, left: bd, right: bd };
+  const bdTopMed = { top: { style: "medium", color: { rgb: "1E2F4F" } }, bottom: bd, left: bd, right: bd };
+  const sHdr = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
+  const sBanner = { font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DCE6F1" } }, alignment: { vertical: "center", horizontal: "left" }, border };
+  const sSum = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DDE8FA" } }, alignment: { vertical: "center" }, border: bdTopMed };
+  const sOrt = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F4EC" } }, alignment: { vertical: "center" }, border };
+  const sGun = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center" }, border };
+  const sOk = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F6EC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const sBad = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B42318" } }, fill: { fgColor: { rgb: "FDECEC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const sWarn = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center", horizontal: "center" }, border };
+  const ikiSatirHdr = Array.isArray(merges) && merges.some(m => m.s && m.e && m.s.r === 0 && m.e.r === 1);
+  const rowsMeta = [];
+  let sonrakiHdr = false;
+  for (let R = 0; R < aoa.length; R++) {
+    const row = aoa[R] || [];
+    const dolu = row.filter(v => String(v ?? "").trim() !== "").length;
+    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
+    if (dolu === 0) { rowsMeta.push({ hpt: 12 }); sonrakiHdr = false; continue; }
+    const isBanner = maxC > 2 && dolu === 1 && String(row[0] ?? "").trim() !== "" && R < aoa.length - 1 && (aoa[R + 1] || []).filter(v => String(v ?? "").trim() !== "").length > 1;
+    const isHdr = (!isBanner && (R === 0 || (ikiSatirHdr && R === 1) || sonrakiHdr));
+    sonrakiHdr = isBanner;
+    const isOrt = !isHdr && ilk.startsWith("VAKA BAŞI");
+    const isGun = !isHdr && (ilk.startsWith("GÜNLÜK ORTALAMA") || ilk.startsWith("İSTASYON BAŞI"));
+    const isSum = !isHdr && !isOrt && !isGun && (ilk === "TOPLAM" || ilk.includes("TOPLAM") || ilk.startsWith("12 TEMEL FORM"));
+    rowsMeta.push({ hpt: isHdr ? 26 : isBanner ? 22 : (isSum || isOrt || isGun) ? 20 : 18 });
+    for (let C = 0; C < maxC; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+      const cell = ws[addr], raw = cell.v, txt = String(raw ?? "").trim(), up = txt.toLocaleUpperCase("tr-TR");
+      const isNum = typeof raw === "number" || (C > 0 && /^%?\d[\d.,]*$/.test(txt));
+      if (isBanner) { cell.s = sBanner; continue; }
+      if (isHdr) { cell.s = sHdr; continue; }
+      if (isOrt) { cell.s = { ...sOrt, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (isGun) { cell.s = { ...sGun, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (isSum) { cell.s = { ...sSum, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
+      if (up === "EVET" || up === "FAAL") { cell.s = sOk; continue; }
+      if (up === "HAYIR" || up === "GAYRİ FAAL" || up === "ARIZALI" || up === "BOZUK" || up === "HASARLI") { cell.s = sBad; continue; }
+      if (up.includes("EKSİK") || up.includes("YETERSİZ") || up.includes("KIRIK")) { cell.s = sWarn; continue; }
+      cell.s = {
+        font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
+        fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        border
+      };
+    }
+  }
+  ws["!rows"] = rowsMeta;
+}
+
+function hex6(c) {
+  const t = String(c || "").trim();
+  let m = t.match(/^#?([0-9a-f]{6})$/i);
+  if (m) return m[1].toUpperCase();
+  m = t.match(/^#?([0-9a-f]{3})$/i);
+  return m ? m[1].split("").map(x => x + x).join("").toUpperCase() : null;
+}
+
+function excelYaz(aoa, dosyaAd, sayfaAd, ekStil) {
   if (typeof XLSX === "undefined") { alert("Excel kütüphanesi yüklenemedi."); return; }
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = aoa[0].map((_, i) => ({ wch: Math.min(60, Math.max(12, ...aoa.map(r => String(r[i] ?? "").length))) }));
+  const maxC = Math.max(1, ...aoa.map(r => r.length));
+  const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
+  const ws = XLSX.utils.aoa_to_sheet(duz);
+  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(60, Math.max(12, ...duz.map(r => String(r[i] ?? "").length)) + 3) }));
+  xlsxStilUygula(ws, duz, null);
+  if (typeof ekStil === "function") ekStil(ws, duz);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   const d = new Date();
   const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
   XLSX.writeFile(wb, dosyaAd + "_" + ekip.kod + "_" + stamp + ".xlsx");
+}
+
+/* Vaka Sayıları: ekrandaki renkleri Excel'e taşı */
+function sunuStilEk(ws, aoa) {
+  const bd = { style: "thin", color: { rgb: "CBD5E1" } };
+  const border = { top: bd, bottom: bd, left: bd, right: bd };
+  const toplam = { "ASHİ TOPLAM": "EEF4FF", "ÖZELLER TOPLAM": "FCE4D6", "TOPLAM": "FFF200" };
+  const benim = String(ekip.kod);
+  const maxC = aoa[0].length;
+  for (let R = 0; R < aoa.length; R++) {
+    for (let C = 0; C < maxC; C++) {
+      const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+      if (!cell) continue;
+      if (R === 0) {
+        const h = C > 0 ? hex6(sunu.sutunlar[C - 1].renk) : null;
+        if (h) cell.s = { ...cell.s, fill: { fgColor: { rgb: h } }, font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "12233F" } } };
+        continue;
+      }
+      const ad = String(aoa[R][0]);
+      const tf = toplam[ad], bn = ad === benim;
+      const base = { font: { name: "Calibri", sz: 10, bold: C === 0 || !!tf || bn, color: { rgb: "12233F" } }, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "center" }, border };
+      cell.s = { ...base, fill: { fgColor: { rgb: tf || (bn ? "FFE4E8" : (R % 2 === 0 ? "F4F7FC" : "FFFFFF")) } } };
+      if (C > 0 && typeof cell.v === "number") cell.z = "#,##0";
+    }
+  }
 }
 const xlsAktar = {
   kontrol() {
@@ -923,8 +1013,8 @@ const xlsAktar = {
   },
   sunu() {
     if (!sunu) { alert("Aktarılacak kayıt yok."); return; }
-    excelYaz([["EKİP"].concat(sunu.sutunlar.map(k => k.ad))].concat(sunuSatirlari().map(([ad, sayilar]) => [ad].concat(sayilar))),
-      "AYLIK_VAKA_SAYILARI" + (sunu.ay ? "_" + sunu.ay.replace(/[^\p{L}\p{N}]+/gu, "_") : ""), "Aylık Vaka Sayıları");
+    excelYaz([["EKİP"].concat(sunu.sutunlar.map(k => k.ad))].concat(sunuSatirlari().map(([ad, sayilar]) => [ad].concat(sayilar.map(v => isNaN(Number(v)) ? v : Number(v))))),
+      "AYLIK_VAKA_SAYILARI" + (sunu.ay ? "_" + sunu.ay.replace(/[^\p{L}\p{N}]+/gu, "_") : ""), "Aylık Vaka Sayıları", sunuStilEk);
   },
   hata() {
     if (!nobetHatalari.length) { alert("Aktarılacak kayıt yok."); return; }
