@@ -1661,6 +1661,28 @@ function nlAnalizEt() {
   );
 }
 
+/* Nöbet Listesi Kontrol: yalnızca istasyon tablosunda (gb_istasyonlar) tipi A olanlar hesaplanır.
+   Önce ekip koduyla, kod bulunamazsa istasyon adıyla eşleştirilir. */
+const nlKodNorm = x => normTr(x).replace(/\s+/g, "");
+const nlAdNorm = x => normTr(x).replace(/\s+/g, " ").trim();
+
+async function nlIstasyonTipleri() {
+  if (!window._persDb) throw new Error("Oturum bilgisi bulunamadı, sayfayı yenileyin.");
+  const { data, error } = await window._persDb.from("gb_istasyonlar").select("kod,istasyon,tip");
+  if (error) throw new Error("İstasyon tablosu alınamadı: " + error.message);
+  if (!data || !data.length) throw new Error("İstasyon tablosu boş geldi (yetkinizi kontrol edin).");
+  const kod = new Map(), ad = new Map();
+  data.forEach(i => {
+    const tip = String(i.tip || "").trim().toUpperCase();
+    if (i.kod) kod.set(nlKodNorm(i.kod), tip);
+    if (i.istasyon) ad.set(nlAdNorm(i.istasyon), tip);
+  });
+  // Dönüş: istasyonun tipi; tabloda yoksa undefined
+  return (ekipKodu, ekipAdi, istasyon) =>
+    (ekipKodu ? kod.get(nlKodNorm(ekipKodu)) : undefined) ??
+    [istasyon, ekipAdi].filter(Boolean).map(x => ad.get(nlAdNorm(x))).find(t => t !== undefined);
+}
+
 async function handleNlFile(file) {
   try {
     if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
@@ -1688,8 +1710,9 @@ async function handleNlFile(file) {
       throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
     }
 
+    const istTipi = await nlIstasyonTipleri();
     nlRecords = [];
-    const haricSet = new Set();
+    const haricSet = new Set(), tabloDisiSet = new Set();
     for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
       const getT = f => map.idx[f] >= 0 ? cellText(row[map.idx[f]]).replace(/\s+/g, " ").trim() : "";
@@ -1706,8 +1729,9 @@ async function handleNlFile(file) {
       const bit = nlParseDateCell(bitCell);
       if (!ekipKodu && !ekipAdi && !gorev && !ad && !soyad && !tekAdSoyad && !bas.text) continue;
 
-      const haricEtiket = [ekipKodu, ekipAdi, istasyon].find(x => x && isHaricIstasyon(x));
-      if (haricEtiket) haricSet.add(ekipAdi || istasyon || ekipKodu);
+      const tip = istTipi(ekipKodu, ekipAdi, istasyon);
+      const haric = !String(tip || "").startsWith("A");
+      if (haric) (tip === undefined ? tabloDisiSet : haricSet).add(ekipAdi || istasyon || ekipKodu || "(Ekip Kodu Yok)");
 
       const kodKey = ekipKodu || ekipAdi || istasyon || "(Ekip Kodu Yok)";
       const adSoyad = ([ad, soyad].filter(Boolean).join(" ") || tekAdSoyad || "(İsimsiz)").replace(/\s+/g, " ").trim();
@@ -1743,7 +1767,7 @@ async function handleNlFile(file) {
         persKey,
         unvan: getT("unvan"),
         brans: getT("brans"),
-        isHaric: !!haricEtiket
+        isHaric: haric
       };
       rec.isMesai = isNlMesai(rec);
       rec.isKoord = !rec.isMesai && isNlKoordinasyon(rec);
@@ -1790,7 +1814,8 @@ async function handleNlFile(file) {
       (mesaiCnt ? " · <b>Mesai (devre dışı):</b> " + mesaiCnt : "") +
       (koordOkCnt ? " · <b>Koordinasyon 8s (devre dışı):</b> " + koordOkCnt : "") +
       (koordBadCnt ? " · <b>Koordinasyon ≠ 8s (uyarı):</b> " + koordBadCnt : "") +
-      (nlHaricList.length ? " · <b>Ekip-gün dışı tutulan (" + nlHaricList.length + "):</b> " + nlHaricList.map(esc).join(", ") : "");
+      (nlHaricList.length ? " · <b>A tipi olmadığı için hesap dışı (" + nlHaricList.length + "):</b> " + nlHaricList.map(esc).join(", ") : "") +
+      (tabloDisiSet.size ? " · <b>⚠️ İstasyon tablosunda bulunamadı, hesap dışı (" + tabloDisiSet.size + "):</b> " + [...tabloDisiSet].sort((a, b) => a.localeCompare(b, "tr")).map(esc).join(", ") : "");
     setNlStatus(nlEkipler.length + " ekip / " + nlGunler.length + " gün / " + nlRecords.length.toLocaleString("tr-TR") + " nöbet satırı okundu (" + file.name + ").");
 
     nlIzinOzetYaz();
