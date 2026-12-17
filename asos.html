@@ -2013,6 +2013,22 @@ function renderEkipSunuRapor(def, body, hazir, ts) {
 }
 
 /* Ekip Sunu'yu ekip portalına gönderir. Geçmiş tutulmaz: her gönderim öncekinin yerine geçer. */
+/* Verinin ait olduğu ay (İhbar/Çağrı Tarihi). Komşu aydan sarkan birkaç kayıt dikkate alınmaz. */
+function sunuAyMetni() {
+  const say = new Map();
+  for (const r of statRecords) {
+    const g = X.J ? sureGun(r[X.J]) : null;
+    if (g === null) continue;
+    const d = new Date(g * 86400000), k = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    say.set(k, (say.get(k) || 0) + 1);
+  }
+  if (!say.size) return "";
+  const esik = Math.max(...say.values()) * 0.1;
+  const aylar = [...say.keys()].filter(k => say.get(k) >= esik).sort((a, b) => a - b);
+  const ad = k => new Date(Date.UTC(Math.floor(k / 12), k % 12, 1)).toLocaleDateString("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" });
+  return aylar.length > 1 ? ad(aylar[0]) + " – " + ad(aylar[aylar.length - 1]) : ad(aylar[0]);
+}
+
 async function sunuEkibeGonder(pv) {
   if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
   if (!pv.genelTop[0]) { alert("Gönderilecek vaka verisi yok."); return; }
@@ -2024,6 +2040,7 @@ async function sunuEkibeGonder(pv) {
     id: 1,
     veri: {
       yil: pv.yil,
+      ay: sunuAyMetni(),
       sutunlar: SUNU_COLS,
       ashiTop: pv.ashiTop,
       ekipler: pv.ashi.map(g => ({ ekip: g.ekip, c: g.c })),
