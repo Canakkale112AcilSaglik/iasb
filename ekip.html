@@ -344,7 +344,6 @@ button.okbtn:hover{filter:brightness(1.12)}
     </div>
     <div class="hd-r">
       <span class="badge" id="hdKod"></span>
-      <button type="button" class="tab" data-tab="sunu" id="btnSunu" style="padding:6px 11px;font-size:12px">📊 Aylık Vaka Sayıları</button>
       <button type="button" class="b g" id="btnYenile" style="padding:6px 11px;font-size:12px">🔄 Yenile</button>
       <button type="button" class="b g" id="btnSifre" style="padding:6px 11px;font-size:12px">🔑 Şifre Değiştir</button>
       <button type="button" class="b" id="btnCikis" style="padding:6px 11px;font-size:12px;background:#e11d48">Çıkış</button>
@@ -353,20 +352,17 @@ button.okbtn:hover{filter:brightness(1.12)}
 
   <main>
     <div class="tabs" id="mainTabs">
-      <button type="button" class="tab active" data-tab="dashboard">Genel Durum</button>
+      <button type="button" class="tab active" data-tab="dashboard">Dashboard</button>
       <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
       <button type="button" class="tab" data-tab="hata">Nöbet Listesi Hataları <span class="pill" id="cntHata">0</span></button>
       <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
-      <div id="tarihWrap" style="margin-left:auto;display:flex;align-items:center;gap:8px">
-        <label for="tarihSec" style="margin:0">Tarih:</label>
-        <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
-      </div>
+      <button type="button" class="tab" data-tab="sunu" style="margin-left:auto">📊 Aylık Vaka Sayıları</button>
     </div>
 
     <!-- DASHBOARD PANELİ (İLK AÇILAN EKRAN) -->
     <section id="viewDashboard" class="panel">
       <div class="d-head">
-        <h2>Genel Durum</h2>
+        <h2>Dashboard</h2>
         <span class="note" id="dashMeta"></span>
       </div>
       <div id="dashKpi" class="kpi-grid"></div>
@@ -377,7 +373,14 @@ button.okbtn:hover{filter:brightness(1.12)}
     <section id="viewKontrol" class="panel hide">
       <div class="d-head">
         <h2>Eksik Kontrol Formları</h2>
-        <span class="note" id="kfMeta"></span><button type="button" class="b g xls-btn" data-xls="kontrol">Excel'e aktar</button>
+        <span class="note" id="kfMeta"></span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div id="tarihWrap" style="display:flex;align-items:center;gap:8px">
+            <label for="tarihSec" style="margin:0">Tarih:</label>
+            <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
+          </div>
+          <button type="button" class="b g xls-btn" data-xls="kontrol">Excel'e aktar</button>
+        </div>
       </div>
       <div id="kfKpi" class="kpi-grid"></div>
       <div class="bar">
@@ -918,7 +921,6 @@ function sekmeTikla(ev) {
   tarihSecGorunurluk();
 }
 $("#mainTabs").addEventListener("click", sekmeTikla);
-$("#btnSunu").addEventListener("click", sekmeTikla);
 function tarihSecGorunurluk() {
   $("#tarihWrap").classList.toggle("hide", aktifTab === "hata" || aktifTab === "vakalar" || aktifTab === "sunu");
 }
