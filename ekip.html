@@ -283,6 +283,11 @@ button.okbtn:hover{filter:brightness(1.12)}
 .tab[data-tab="vakalar"]:not(.active){color:#be123c}
 .tab[data-tab="hata"].active{background:linear-gradient(135deg,#b45309,#f59e0b)}
 .tab[data-tab="hata"]:not(.active){color:#b45309}
+.tab[data-tab="sunu"].active{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}
+.tab[data-tab="sunu"]:not(.active){color:#6d28d9}
+#viewSunu{border-top:4px solid #8b5cf6}
+#sunuListe td,#sunuListe th{text-align:center}
+#sunuListe tr.benim td{font-weight:800;box-shadow:inset 0 2px 0 #be123c,inset 0 -2px 0 #be123c}
 #viewHata{border-top:4px solid #f59e0b}
 .tab:not(.active):hover{background:#f1f5fb}
 #viewDashboard{border-top:4px solid #3b82f6}
@@ -350,6 +355,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <button type="button" class="tab active" data-tab="dashboard">Genel Durum</button>
       <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
       <button type="button" class="tab" data-tab="hata">Nöbet Listesi Hataları <span class="pill" id="cntHata">0</span></button>
+      <button type="button" class="tab" data-tab="sunu">Ekip Sunu</button>
       <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
       <div id="tarihWrap" style="margin-left:auto;display:flex;align-items:center;gap:8px">
         <label for="tarihSec" style="margin:0">Tarih:</label>
@@ -402,6 +408,14 @@ button.okbtn:hover{filter:brightness(1.12)}
     </section>
 
     <!-- VAKA HATALARI PANELİ -->
+    <section id="viewSunu" class="panel hide">
+      <div class="d-head">
+        <h2>Ekip Vaka İstatistik</h2>
+        <span class="note" id="sunuMeta"></span><button type="button" class="b g xls-btn" data-xls="sunu">Excel'e aktar</button>
+      </div>
+      <div id="sunuListe"></div>
+    </section>
+
     <section id="viewVakalar" class="panel hide">
       <div class="d-head">
         <h2>Vaka Formu</h2>
@@ -556,6 +570,36 @@ function gonderimleriDonustur(p) {
 }
 
 /* Personel biriminin gönderdiği son nöbet hatası listesi (tarih seçiminden bağımsız) */
+/* ASOS'tan gönderilen son Ekip Sunu tablosu */
+let sunu = null, sunuMesaji = "";
+async function sunuGetir() {
+  const { data, error } = await db.rpc("ekip_sunu_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  sunu = !error && data ? data : null;
+  sunuMesaji = error ? "Ekip sunusu alınamadı: " + error.message : "";
+}
+
+function sunuSatirlari() {
+  return [["ASHİ TOPLAM", sunu.ashiTop, "#eef4ff"]]
+    .concat(sunu.ekipler.map(e => [e.ekip, e.c, ""]))
+    .concat([["ÖZELLER TOPLAM", sunu.oas, "#fce4d6"], ["TOPLAM", sunu.toplam, "#fff200"]]);
+}
+
+function renderSunu() {
+  if (!sunu) {
+    $("#sunuMeta").textContent = "";
+    $("#sunuListe").innerHTML = '<div class="empty">' + esc(sunuMesaji || "Henüz gönderilmiş ekip sunusu yok") + '</div>';
+    return;
+  }
+  $("#sunuMeta").textContent = sunu.yil + " · Gönderim: " + new Date(sunu.gonderim_zamani).toLocaleDateString("tr-TR");
+  $("#sunuListe").innerHTML = '<div class="tw"><table><thead><tr><th>EKİP</th>' +
+    sunu.sutunlar.map(k => '<th style="white-space:normal;background:' + esc(k.renk) + ';color:#12233f">' + esc(k.ad) + '</th>').join("") +
+    '</tr></thead><tbody>' +
+    sunuSatirlari().map(([ad, sayilar, renk]) =>
+      '<tr' + (String(ad) === String(ekip.kod) ? ' class="benim"' : '') + (renk ? ' style="font-weight:700;background:' + renk + '"' : '') + '><td>' + esc(ad) + '</td>' +
+      sayilar.map(v => '<td>' + Number(v).toLocaleString("tr-TR") + '</td>').join("") + '</tr>').join("") +
+    '</tbody></table></div>';
+}
+
 async function nobetHatalariGetir() {
   const { data, error } = await db.rpc("ekip_nobet_hata_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
   nobetHatalari = !error && Array.isArray(data) ? data : [];
@@ -586,6 +630,8 @@ async function verileriGetir() {
   if (!ekip) return;
   await nobetHatalariGetir();
   renderHata();
+  await sunuGetir();
+  renderSunu();
   const { data, error } = await db.rpc("ekip_panel_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
   if (error || !data) {
     $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error?.message || "Bilinmeyen hata") + '</div>';
@@ -836,6 +882,11 @@ const xlsAktar = {
     excelYaz([["Form Adı", "Soru", "Cevap", "Tekrar", "Günler"]].concat(expSorunlu.map(r => [r.form, r.soru, r.cevap, r.tekrar, (r.gunler || []).join(", ")])),
       "SORUNLU_FORMLAR", "Sorunlu Formlar");
   },
+  sunu() {
+    if (!sunu) { alert("Aktarılacak kayıt yok."); return; }
+    excelYaz([["EKİP"].concat(sunu.sutunlar.map(k => k.ad))].concat(sunuSatirlari().map(([ad, sayilar]) => [ad].concat(sayilar))),
+      "EKIP_VAKA_ISTATISTIK_SUNU", "Ekip Sunu");
+  },
   hata() {
     if (!nobetHatalari.length) { alert("Aktarılacak kayıt yok."); return; }
     excelYaz([["Nöbet Günü", "Hata Türü", "Açıklama", "Nöbetçi Personel"]].concat(nobetHatalari.map(h => [fmtTarih(h.nobet_tarihi), h.tur || "", h.uyari || "", h.personel || ""])),
@@ -861,6 +912,7 @@ $("#mainTabs").addEventListener("click", ev => {
   $("#viewKontrol").classList.toggle("hide", aktifTab !== "kontrol");
   $("#viewVakalar").classList.toggle("hide", aktifTab !== "vakalar");
   $("#viewHata").classList.toggle("hide", aktifTab !== "hata");
+  $("#viewSunu").classList.toggle("hide", aktifTab !== "sunu");
   tarihSecGorunurluk();
 });
 function tarihSecGorunurluk() {
@@ -875,6 +927,7 @@ $("#btnYenile").onclick = verileriGetir;
 $("#btnCikis").onclick = () => {
   ekip = null;
   nobetHatalari = [];
+  sunu = null;
   try { sessionStorage.removeItem("iasb_ekip"); } catch (e) {}
   $("#app").classList.add("hide");
   $("#login").classList.remove("hide");

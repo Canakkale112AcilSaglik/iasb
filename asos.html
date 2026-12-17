@@ -2005,10 +2005,36 @@ function renderEkipSunuRapor(def, body, hazir, ts) {
   const topRow = '<tr style="background:#fff200;font-weight:800;border-top:2px solid #1e2f4f"><td style="text-align:center">TOPLAM</td>' +
     pv.genelTop.map(v => '<td style="text-align:center">' + v.toLocaleString("tr-TR") + "</td>").join("") + "</tr>";
   body.innerHTML = snapNot(ts) +
-    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="pri" id="btnSunuEkibe">📤 Ekibe Gönder</button><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + ths + '</tr></thead><tbody>' + ashiTopRow + bodyRows + oasRow + topRow + '</tbody></table></div>';
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "EKIP_VAKA_ISTATISTIK_SUNU", "Ekip Sunu");
+  $("#btnSunuEkibe").onclick = () => sunuEkibeGonder(pv);
+}
+
+/* Ekip Sunu'yu ekip portalına gönderir. Geçmiş tutulmaz: her gönderim öncekinin yerine geçer. */
+async function sunuEkibeGonder(pv) {
+  if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
+  if (!pv.genelTop[0]) { alert("Gönderilecek vaka verisi yok."); return; }
+  if (!confirm("Ekip Sunu tablosu tüm ekiplere gönderilsin mi?\nDaha önce gönderilen tablo silinip yerine bu gelecek.")) return;
+  const btn = $("#btnSunuEkibe"), msg = $("#statMsg");
+  btn.disabled = true;
+  msg.textContent = "Gönderiliyor…";
+  const { error } = await asosDb.from("ekip_sunu").upsert({
+    id: 1,
+    veri: {
+      yil: pv.yil,
+      sutunlar: SUNU_COLS,
+      ashiTop: pv.ashiTop,
+      ekipler: pv.ashi.map(g => ({ ekip: g.ekip, c: g.c })),
+      oas: pv.oas,
+      toplam: pv.genelTop
+    },
+    gonderen_ad: asosProfile.adsoyad || "",
+    gonderim_zamani: new Date().toISOString()
+  });
+  btn.disabled = false;
+  msg.textContent = error ? "Gönderim hatası: " + error.message : "✓ Ekiplere gönderildi.";
 }
 
 
