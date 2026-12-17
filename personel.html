@@ -582,20 +582,7 @@ function isKoord8SaatObj(hesapSaat, sureNum) {
 }
 
 const isMesai = m => hasMesaiText(m);
-const isHaricIstasyon = ist => {
-  const u = normTr(ist).replace(/\s+/g, " ").trim();
-  if (!u) return false;
-  return /(^|[^A-Z0-9])GOKCEADA[\s.-]*0?2(?![0-9])/.test(u) ||
-    /(^|[^A-Z0-9])MERKEZ[\s.-]*0?6(?![0-9])/.test(u) ||
-    /(^|[^A-Z0-9])MERKEZ[\s.-]*10(?![0-9])/.test(u) ||
-    /(^|[^A-Z0-9])GOKCEADA[\s.-]*0?1(?![0-9])/.test(u) ||
-    /(^|[^A-Z0-9])BOZCAADA[\s.-]*0?1(?![0-9])/.test(u) ||
-    u.includes("HELIKOPTER") ||
-    u.includes("KOMUTA KONTROL") || u === "SKKM" || u === "SAKOM" ||
-    u.includes("OAS") || u.includes("OZEL") ||
-    u.startsWith("AMB-") || u.startsWith("BEL-") || u.startsWith("HAST-") || u.startsWith("ISL-");
-};
-let nbHaricList = [];
+let nbTipBul = () => undefined;   // gb_istasyonlar: istasyon → tip
 
 function parseDtMs(s) {
   const raw = String(s ?? "").trim();
@@ -665,9 +652,8 @@ function analizEt() {
     bySt.get(r.istasyon).push(r);
   }
   const out = [];
-  nbHaricList = [];
   for (const [istasyon, list] of bySt.entries()) {
-    if (isHaricIstasyon(istasyon)) { nbHaricList.push(istasyon); continue; }
+    if (!String(nbTipBul("", "", istasyon) || "").startsWith("A")) continue; // yalnızca A tipi
     const mesailer = list.filter(x => x.isMesai);
     const koordOkler = list.filter(x => x.koord8Ok);
     const koordBadler = list.filter(x => x.isKoord && !x.koord8Ok);
@@ -729,6 +715,7 @@ function analizEt() {
 
 async function handleNbFile(file) {
   try {
+    nbTipBul = await nlIstasyonTipleri();
     if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
     $("#nbWarn").style.display = "none";
     setNbStatus("Dosya okunuyor…");
@@ -841,7 +828,11 @@ async function handleNbFile(file) {
     wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>" + nbStations.length + "</b> birim/istasyon, <b>" + nbRecords.length + "</b> personel satırı okundu." +
       (nMesaiTot ? " · <b>Mesai (hesaplama dışı):</b> " + nMesaiTot : "") +
       (nKoordOkTot ? " · <b>Koord. 8s (hesaplama dışı):</b> " + nKoordOkTot : "") +
-      (nbHaricList.length ? " · <b>Hariç tutulan (" + nbHaricList.length + "):</b> " + nbHaricList.map(esc).join(", ") : "") +
+      " · A tipi harici istasyonlar hesaplama dışı" +
+      (() => {
+        const yok = [...new Set(nbRecords.map(r => r.istasyon))].filter(x => nbTipBul("", "", x) === undefined);
+        return yok.length ? " · <b>⚠️ İstasyon tablosunda bulunamadı (" + yok.length + "):</b> " + yok.map(esc).join(", ") : "";
+      })() +
       (nbRaporTarihi ? " · <b>Tarih:</b> " + esc(nbRaporTarihi) : "");
     setNbStatus(nbStations.length + " istasyon / " + nbRecords.length + " personel satırı okundu (" + file.name + ").");
     nbView = "uyari";
@@ -944,7 +935,7 @@ function renderNb() {
 }
 
 function resetNbData(silent) {
-  nbRecords = []; nbStations = []; nbHaricList = []; nbRaporTarihi = ""; nbFileName = ""; nbLastAoa = [];
+  nbRecords = []; nbStations = []; nbRaporTarihi = ""; nbFileName = ""; nbLastAoa = [];
   $("#nbDrop").classList.remove("compact");
   $("#nbFile").value = "";
   $("#nbWarn").style.display = "none"; $("#nbWarn").innerHTML = "";
@@ -1064,7 +1055,6 @@ let nlBosGunler = [];      // Ekip × Gün: o gün hiç nöbetçisi olmayan (bo�
 let nlIzin = null;         // İzin / Muafiyet Raporu (isteğe bağlı): { byTc, byAd, ozet }
 let nlGapAll = [];         // >6 gün (7+ gün) boşluk uyarıları (kişi adı bazlı, tüm ekipler genelinde)
 let nlMesaiKoordList = []; // Ayrı listelenecek Mesai ve Koordinasyon kayıtları
-let nlHaricList = [];      // Ekip-gün kontrolünden hariç tutulan ekipler
 let nlEkipler = [];        // [{ kod, ad, etiket, hasNormal, hasKoordBad }]
 let nlGunler = [];         // [{ ms, str }]
 let nlMinDayMs = null;
@@ -1712,7 +1702,7 @@ async function handleNlFile(file) {
 
     const istTipi = await nlIstasyonTipleri();
     nlRecords = [];
-    const haricSet = new Set(), tabloDisiSet = new Set();
+    const tabloDisiSet = new Set();
     for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
       const getT = f => map.idx[f] >= 0 ? cellText(row[map.idx[f]]).replace(/\s+/g, " ").trim() : "";
@@ -1731,7 +1721,7 @@ async function handleNlFile(file) {
 
       const tip = istTipi(ekipKodu, ekipAdi, istasyon);
       const haric = !String(tip || "").startsWith("A");
-      if (haric) (tip === undefined ? tabloDisiSet : haricSet).add(ekipAdi || istasyon || ekipKodu || "(Ekip Kodu Yok)");
+      if (tip === undefined) tabloDisiSet.add(ekipAdi || istasyon || ekipKodu || "(Ekip Kodu Yok)");
 
       const kodKey = ekipKodu || ekipAdi || istasyon || "(Ekip Kodu Yok)";
       const adSoyad = ([ad, soyad].filter(Boolean).join(" ") || tekAdSoyad || "(İsimsiz)").replace(/\s+/g, " ").trim();
@@ -1779,7 +1769,6 @@ async function handleNlFile(file) {
       nlRecords.push(rec);
     }
 
-    nlHaricList = [...haricSet].sort((a, b) => a.localeCompare(b, "tr"));
     nlFileName = file.name;
     $("#nlDrop").classList.add("compact");
 
@@ -1814,7 +1803,7 @@ async function handleNlFile(file) {
       (mesaiCnt ? " · <b>Mesai (devre dışı):</b> " + mesaiCnt : "") +
       (koordOkCnt ? " · <b>Koordinasyon 8s (devre dışı):</b> " + koordOkCnt : "") +
       (koordBadCnt ? " · <b>Koordinasyon ≠ 8s (uyarı):</b> " + koordBadCnt : "") +
-      (nlHaricList.length ? " · <b>A tipi olmadığı için hesap dışı (" + nlHaricList.length + "):</b> " + nlHaricList.map(esc).join(", ") : "") +
+      " · A tipi harici istasyonlar hesaplama dışı" +
       (tabloDisiSet.size ? " · <b>⚠️ İstasyon tablosunda bulunamadı, hesap dışı (" + tabloDisiSet.size + "):</b> " + [...tabloDisiSet].sort((a, b) => a.localeCompare(b, "tr")).map(esc).join(", ") : "");
     setNlStatus(nlEkipler.length + " ekip / " + nlGunler.length + " gün / " + nlRecords.length.toLocaleString("tr-TR") + " nöbet satırı okundu (" + file.name + ").");
 
@@ -2337,7 +2326,7 @@ function exportNlAllExcel() {
 }
 
 function resetNlData(silent) {
-  nlRecords = []; nlDayChecks = []; nlBosGunler = []; nlGapAll = []; nlMesaiKoordList = []; nlHaricList = []; nlEkipler = []; nlGunler = [];
+  nlRecords = []; nlDayChecks = []; nlBosGunler = []; nlGapAll = []; nlMesaiKoordList = []; nlEkipler = []; nlGunler = [];
   nlMinDayMs = null; nlMaxDayMs = null; nlAyBilgi = null; nlFileName = ""; nlLastAoa = [];
   $("#nlDrop").classList.remove("compact");
   $("#nlFile").value = "";
