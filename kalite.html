@@ -1550,7 +1550,7 @@ function klnTablo() {
   const H1 = ["ICD10 KODU", "TEŞHİS GRUPLARI", "Cinsiyet", "", "Kentsel\nKırsal", "", "Vaka Sonucu", ...Array(7).fill(""), "Triyaj", "", "", "", "Yaş Dağılımı", ...Array(6).fill(""), "TOPLAM"];
   const H2 = ["", "", "ERKEK", "KADIN", "Kentsel", "Kırsal", ...KLN_SONUC, ...KLN_TRIYAJ, ...KLN_YAS, ""];
   const aoa = [H1, H2, ["", "", ...colTot, grand], Array(26).fill("")];
-  gruplar.forEach((g, i) => aoa.push([g.kod, g.ad, ...M[i], rowTot[i]]));
+  gruplar.forEach((g, i) => { if (rowTot[i] > 0) aoa.push([g.kod, g.ad, ...M[i], rowTot[i]]); }); // toplamı 0 olan grup satırı gösterilmez
   const sumRowIdx = aoa.length;
   aoa.push(["TOPLAM", "", sum(colTot, 0, 1), "", sum(colTot, 2, 3), "", sum(colTot, 4, 11), ...Array(7).fill(""), sum(colTot, 12, 15), "", "", "", sum(colTot, 16, 22), ...Array(6).fill(""), grand]);
 
