@@ -1463,7 +1463,7 @@ function klnIsle(aoa, map) {
   const idx = map.idx, rows = [];
   const info = {
     dosyaToplam: 0, kdvDisi: 0, toplam: 0,
-    cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0,
+    cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, hastasiz: 0,
     aralikDisi: [], erkekKd: [], sonucYok: new Map(),
     detay: [], ay: Array(12).fill(0)
   };
@@ -1478,6 +1478,8 @@ function klnIsle(aoa, map) {
     if (!kkmAcik && !k1 && !cins && !sRaw) continue;
     info.dosyaToplam++;
     if (!klnHasKdv(kkmAcik)) { info.kdvDisi++; continue; }
+    // Hasta kaydı olmayan vaka (ne tanı kodu ne triyaj var): hesaba alınmaz
+    if (!k1 && !get(row, idx.triyaj)) { info.hastasiz++; continue; }
 
     info.toplam++;
     const { gi, ilkKod } = klnGrupIndex(k1);
@@ -1692,6 +1694,7 @@ function renderKln() {
   if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> KDV vakası");
   if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> KDV vakası");
   if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> KDV vakası");
+  if (i.hastasiz) notlar.push("Tanı kodu ve triyaj kaydı olmayan (hasta kaydı bulunmayan) <b>" + i.hastasiz + "</b> KDV vakası hesaba alınmadı");
   if (i.aralikDisi.length) notlar.push("Tanımlı " + KLN_GRUPLAR.length + " ICD10 grubu dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
