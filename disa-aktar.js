@@ -24,6 +24,17 @@
 (function () {
   "use strict";
   if (window.DisaAktar) return;
+  /* Dışa aktarma düğmeleri: Excel ve PDF ikon olarak gösterilir, üzerine gelince ipucu çıkar.
+     Excel ile PDF her zaman yan yana tutulur (dx-grp). */
+  (function () {
+    var st = document.createElement("style");
+    st.textContent =
+      ".dx-grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;vertical-align:middle}" +
+      ".dx-ico{display:inline-flex!important;align-items:center;justify-content:center;width:36px;min-width:36px;height:36px;padding:0!important;margin:0;line-height:0;cursor:pointer}" +
+      ".dx-ico svg{width:20px;height:20px;display:block;pointer-events:none}";
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
   var D = (window.DisaAktar = {});
 
   /* ============================== ORTAK ============================== */

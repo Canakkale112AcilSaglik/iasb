@@ -401,7 +401,7 @@ button.okbtn:hover{filter:brightness(1.12)}
             <label for="tarihSec" style="margin:0">Tarih:</label>
             <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
           </div>
-          <button type="button" class="b g xls-btn" data-xls="kontrol">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
+          <span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="kontrol" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
         </div>
       </div>
       <div id="kfKpi" class="kpi-grid"></div>
@@ -413,7 +413,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <div class="sub-card" id="viewSorunlu">
         <div class="d-head">
           <h2>Sorunlu Formlar <span class="pill" id="cntSorunlu" style="background:#fdecec;color:#b42318">0</span></h2>
-          <span class="note" id="sorMeta"></span><button type="button" class="b g xls-btn" data-xls="sorunlu">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
+          <span class="note" id="sorMeta"></span><span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="sorunlu" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
         </div>
         <div id="sorKpi" class="kpi-grid"></div>
         <div class="bar">
@@ -427,7 +427,7 @@ button.okbtn:hover{filter:brightness(1.12)}
     <section id="viewHata" class="panel hide">
       <div class="d-head">
         <h2>Nöbet Listesi Hataları</h2>
-        <span class="note" id="hataMeta"></span><button type="button" class="b g xls-btn" data-xls="hata">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
+        <span class="note" id="hataMeta"></span><span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="hata" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
       </div>
       <div id="hataListe"></div>
     </section>
@@ -444,7 +444,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <div id="sunuAylik">
         <div class="d-head">
           <h3 id="sunuBaslik" style="margin:0;font-size:15px">Aylık Vaka Sayıları</h3>
-          <span class="note" id="sunuMeta"></span><button type="button" class="b g xls-btn" data-xls="sunu">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
+          <span class="note" id="sunuMeta"></span><span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="sunu" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
         </div>
         <div id="sunuListe"></div>
       </div>
@@ -459,7 +459,7 @@ button.okbtn:hover{filter:brightness(1.12)}
     <section id="viewVakalar" class="panel hide">
       <div class="d-head">
         <h2>Vaka Formu</h2>
-        <span class="note" id="vakaMeta"></span><button type="button" class="b g xls-btn" data-xls="vaka">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
+        <span class="note" id="vakaMeta"></span><span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="vaka" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
       </div>
       <div id="vakaListe"></div>
     </section>

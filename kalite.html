@@ -1019,7 +1019,7 @@ function renderKalFormGiris() {
       '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkKuvoz"' + (kfShowKuvoz ? " checked" : "") + '> Küvöz formlarını göster</label>' +
       '<button type="button" class="pri" id="btnKfEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
       '<button type="button" class="okbtn" id="btnKfCopy">Kopyala</button>' +
-      '<button type="button" id="btnKfXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
+      '<span class="dx-grp"><button type="button" id="btnKfXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
       '<span class="note" id="kfMsg"></span>' +
     '</div>' +
     tableHtml;
@@ -1296,7 +1296,7 @@ function renderSorPivot() {
       '<input id="sorSearchInp" type="search" value="' + esc(sorSearch) + '" placeholder="Ekip, form, soru veya cevap ara…" style="min-width:230px">' +
       '<button type="button" class="pri" id="btnSorEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
       '<button type="button" class="okbtn" id="btnSorCopy">Kopyala</button>' +
-      '<button type="button" id="btnSorXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
+      '<span class="dx-grp"><button type="button" id="btnSorXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
       '<span class="note" id="sorMsg"></span>' +
     '</div>' +
     tableHtml;
@@ -1708,7 +1708,7 @@ function renderKln() {
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
   let h = '';
-  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy" style="margin-left:auto">Kopyala</button><button type="button" id="klnBtnXls">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="klnMsg"></span></div>';
+  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy" style="margin-left:auto">Kopyala</button><span class="dx-grp"><button type="button" id="klnBtnXls" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
 
@@ -2184,8 +2184,8 @@ function renderUlasim() {
       '<div class="bar">' +
         '<input type="search" id="ulSearchInp" placeholder="İstasyon adı veya ekip kodu ara…" value="' + esc(ulSearch) + '" style="min-width:240px">' +
         '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-        '<button type="button" id="btnUlXlsxTek">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
-        '<button type="button" id="btnUlXlsxTumu">Excel (Kentsel + Kırsal)</button><button type="button" data-pdf="prev">PDF (Kentsel + Kırsal)</button>' +
+        '<span class="dx-grp"><button type="button" id="btnUlXlsxTek" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
+        '<span class="dx-grp"><button type="button" id="btnUlXlsxTumu" class="dx-ico" title="Excel’e aktar (Kentsel + Kırsal)" aria-label="Excel’e aktar (Kentsel + Kırsal)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar (Kentsel + Kırsal)" aria-label="PDF’e aktar (Kentsel + Kırsal)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
         '<span class="note" id="ulMsg"></span>' +
       '</div>';
 
@@ -2305,7 +2305,7 @@ function renderUlasim() {
     '<div class="bar">' +
       '<input type="search" id="ulSearchInp" placeholder="Ekip, protokol, sorumlu, kişi veya sonuç ara…" value="' + esc(ulSearch) + '" style="min-width:260px">' +
       '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" id="btnUlXlsxTek">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
+      '<span class="dx-grp"><button type="button" id="btnUlXlsxTek" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
       '<span class="note" id="ulMsg"></span>' +
     '</div>';
 
