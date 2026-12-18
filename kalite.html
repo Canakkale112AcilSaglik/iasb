@@ -434,11 +434,6 @@
         </div>
         <div id="ulWarn" class="kal-warn"></div>
       </div>
-      <div id="ulOranBox" class="note" style="margin:8px 2px;display:none;align-items:center;gap:8px;flex-wrap:wrap">
-        <label for="ulOranSel" style="font-weight:600">🎯 Hedef oran:</label>
-        <select id="ulOranSel" style="width:auto;min-width:80px"><option value="100">%100</option><option value="99">%99</option><option value="98">%98</option><option value="97">%97</option><option value="96" selected>%96</option><option value="95">%95</option><option value="94">%94</option><option value="93">%93</option><option value="92">%92</option><option value="91">%91</option><option value="90">%90</option><option value="89">%89</option><option value="88">%88</option><option value="87">%87</option><option value="86">%86</option><option value="85">%85</option><option value="84">%84</option><option value="83">%83</option><option value="82">%82</option><option value="81">%81</option><option value="80">%80</option></select>
-        <span>Ulaşım oranı bu değerin altında kalan istasyonlar “düşük oranlı” sayılır ve İnceleme listelerine alınır.</span>
-      </div>
       <div id="ulStatus" class="note" style="margin:8px 2px;font-size:12.5px"></div>
       <div id="ulSummary" style="display:none"></div>
       <section id="ulSection" class="panel-box" style="display:none">
@@ -763,7 +758,6 @@ const KAL_FIELDS = {
 };
 
 let kalRecords = [], kalFileName = "", kalActiveTab = "form_giris";
-let kfKaynak = "kontrol";   // kontrol: Kontrol Form Giriş dosyası · sorunlu: Sorunlu Formlar dosyasında formu olanlar dolu sayılır
 let kfMod = "evet_hayir", kfYon = "form_satir", kfSearch = "", kfOnlyMissing = false, kfShowKuvoz = true;
 
 const normForm = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
@@ -845,21 +839,7 @@ async function handleKalFile(file) {
   }
 }
 
-/* Sorunlu Formlar dosyasında kaydı olan (ekip + gün + form + birim) her form, doldurulmuş bir kontrol formudur. */
-function sorKayitlariKontrolFormat() {
-  const gor = new Set(), out = [];
-  for (const r of sorRecords) {
-    if (!r.ekipK || !r.formK) continue;
-    const k = r.ekipK + "\u0001" + r.formK + "\u0001" + (r.gun || r.tarih) + "\u0001" + tr(r.birim);
-    if (gor.has(k)) continue;
-    gor.add(k);
-    out.push({ tarih: r.gun || r.tarih, ekip: r.ekip, ekipK: r.ekipK, form: r.form, formK: r.formK, birim: r.birim, plaka: "" });
-  }
-  return out;
-}
-const kfKayitlar = (kaynak = kfKaynak) => kaynak === "sorunlu" ? sorKayitlariKontrolFormat() : kalRecords;
-
-function buildKalMatrix(kaynak = kfKaynak) {
+function buildKalMatrix() {
   const counts = new Map();
   const ekstraFormMap = new Map();
   const ekstraEkipSet = new Set();
@@ -867,7 +847,7 @@ function buildKalMatrix(kaynak = kfKaynak) {
   const kuvozSet = new Set(KAL_KUVOZ_FORMLAR.map(normForm));
   const defEkipSet = new Set(KAL_DEF_EKIPLER.map(normEkip));
 
-  for (const r of kfKayitlar(kaynak)) {
+  for (const r of kalRecords) {
     if (!r.ekipK || !r.formK) continue;
     const key = r.ekipK + "" + r.formK;
     counts.set(key, (counts.get(key) || 0) + 1);
@@ -894,7 +874,7 @@ function renderKalKontrolSummary() {
     box.innerHTML = "";
     return;
   }
-  const mx = buildKalMatrix("kontrol");
+  const mx = buildKalMatrix();
   const temelForms = mx.forms.filter(f => f.tip === "temel");
   let tamEkip = 0, eksikEkip = 0, hicGirmeyen = 0;
   for (const ek of KAL_DEF_EKIPLER) {
@@ -924,15 +904,13 @@ function renderKalFormGiris() {
   const sec = $("#kfSection");
   const body = $("#kfBody");
   $("#kfStats").textContent = "";
-  if (kfKaynak === "sorunlu" && !sorRecords.length) kfKaynak = "kontrol";
-  if (!kalRecords.length && !sorRecords.length) {
+  if (!kalRecords.length) {
     sec.style.display = "none";
     body.innerHTML = "";
     return;
   }
   sec.style.display = "block";
 
-  if (kfKaynak === "kontrol" && !kalRecords.length) kfKaynak = "sorunlu";
   const mx = buildKalMatrix();
   const q = tr(kfSearch.trim());
   const temelForms = mx.forms.filter(f => f.tip === "temel");
@@ -1015,12 +993,7 @@ function renderKalFormGiris() {
   }
 
   body.innerHTML =
-    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Mantık:</b> Yüklenen <b>FORMLAR</b> sayfasında ilgili ekibin ilgili formu en az 1 kez girip girmediğine bakar (<b>Evet</b> = girilmiş, <b>Hayır</b> = girilmemiş). İsterseniz <b>Sayı (Adet)</b> görünümüne geçerek kaç adet girildiğini de görebilirsiniz.</div>' +
     '<div class="bar" style="margin:6px 0">' +
-      (sorRecords.length && kalRecords.length
-        ? '<div class="subtabs" id="kfKaynakTabs" style="margin:0 12px 0 0"><button type="button" class="stab' + (kfKaynak === "kontrol" ? " active" : "") + '" data-kfkaynak="kontrol">Kaynak: Kontrol Form Giriş</button>' +
-          '<button type="button" class="stab' + (kfKaynak === "sorunlu" ? " active" : "") + '" data-kfkaynak="sorunlu">Kaynak: Sorunlu Formlar</button></div>'
-        : "") +
       '<div class="subtabs" id="kfModTabs" style="margin:0">' +
         '<button type="button" class="stab' + (kfMod === "evet_hayir" ? " active" : "") + '" data-kfmod="evet_hayir">Evet / Hayır</button>' +
         '<button type="button" class="stab' + (kfMod === "sayi" ? " active" : "") + '" data-kfmod="sayi">Sayı (Adet)</button>' +
@@ -1041,8 +1014,6 @@ function renderKalFormGiris() {
     '</div>' +
     tableHtml;
 
-  body.querySelectorAll("[data-kfkaynak]").forEach(b => b.onclick = () => { kfKaynak = b.dataset.kfkaynak; renderKalFormGiris(); });
-  if (kfKaynak === "sorunlu") body.insertAdjacentHTML("afterbegin", '<div class="dil-note" style="background:#fff7e6;border-color:#f3d9a4;color:#6b4a00"><b>Kaynak: Sorunlu Formlar</b> — Sorunlu Formlar dosyasında ekip, gün ve form bazında en az bir soru-cevap kaydı varsa form <b>doldurulmuş</b>, hiç kaydı yoksa <b>doldurulmamış</b> sayılır. Sayı, formun doldurulduğu gün sayısıdır.</div>');
   body.querySelector("#kfSearchInp").addEventListener("input", ev => {
     kfSearch = ev.target.value;
     const pos = ev.target.selectionStart;
@@ -1054,7 +1025,7 @@ function renderKalFormGiris() {
   body.querySelector("#kfChkKuvoz").addEventListener("change", ev => { kfShowKuvoz = ev.target.checked; renderKalFormGiris(); });
   body.querySelector("#btnKfEkibeGonder").onclick = () => acEkipGonderModal("kontrol_form");
   body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaRenkliAoa(aoa, $("#kfMsg")); };
-  body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfKaynak === "sorunlu" ? "SORUNLU_KAYNAKLI_" : "") + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
+  body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
 }
 
 function resetKaliteData(silent) {
@@ -1169,7 +1140,6 @@ async function handleSorFile(file) {
     setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " sorunlu kayıt okundu (" + file.name + " · " + sheetName + ").");
     renderSorSummary();
     renderSorPivot();
-    renderKalFormGiris();
   } catch (e) {
     setSorStatus("Dosya okunamadı: " + e.message, true);
   }
@@ -1307,7 +1277,6 @@ function renderSorPivot() {
   }
 
   body.innerHTML =
-    '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">İstasyon bazlı sorunlu formlara ulaşmak için aşağıdan <b>ekip koduna</b> tıklayın. Yalnızca sorunlu formu olan ekip kodları görüntülenir. Aynı <b>Ekip + Form + Soru + Cevap</b> kayıtları tek satırda gruplanır ve tekrar sayısı sağda gösterilir.</div>' +
     slicerHtml +
     '<div class="bar">' +
       '<select id="sorSelForm" style="max-width:300px"><option value="">Tüm Formlar (' + formlar.length + ')</option>' +
@@ -1355,8 +1324,6 @@ function resetSorunluData(silent) {
   $("#sorSummary").style.display = "none"; $("#sorSummary").innerHTML = "";
   $("#sorPivotSec").style.display = "none"; $("#sorBody").innerHTML = "";
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
-  kfKaynak = "kontrol";
-  renderKalFormGiris();
 }
 
 /* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu (KKM Açıklama: KDV -> BJ ICD10 1. Seviye İlk Kod) ===== */
@@ -1730,7 +1697,7 @@ function renderKln() {
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
-  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak ' + KLN_GRUPLAR.length + ' ICD10 grubuna göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
+  let h = '';
   h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy">📋 Kopyala</button><button type="button" class="pri" id="klnBtnXls">📗 Excel indir</button><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
@@ -2159,7 +2126,6 @@ function ulExportExcel(calc, mode) {
 
 function renderUlasim() {
   const sumBox = $("#ulSummary"), sec = $("#ulSection"), body = $("#ulBody");
-  $("#ulOranBox").style.display = ulRecords.length ? "flex" : "none";
   if (!ulRecords.length) {
     sumBox.style.display = "none"; sumBox.innerHTML = "";
     sec.style.display = "none"; body.innerHTML = "";
@@ -2184,6 +2150,7 @@ function renderUlasim() {
         '<div class="card ' + (calc.kentsel.dusukIst.length ? "bad" : "ok") + selCls("kentsel_inc") + '" data-ulcard="kentsel_inc" title="Kentsel İnceleme listesini göster"><div class="t">🔍 Kentsel İnceleme (&lt; %' + UL_HEDEF_ORAN + ')<br><span style="font-weight:500;color:var(--mut)">' + calc.kentsel.dusukIst.length + ' istasyon · &gt; 10:00 dk aşan</span></div><div class="n">' + calc.kentsel.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card ' + (calc.kirsal.dusukIst.length ? "bad" : "ok") + selCls("kirsal_inc") + '" data-ulcard="kirsal_inc" title="Kırsal İnceleme listesini göster"><div class="t">🔍 Kırsal İnceleme (&lt; %' + UL_HEDEF_ORAN + ')<br><span style="font-weight:500;color:var(--mut)">' + calc.kirsal.dusukIst.length + ' istasyon · &gt; 30:00 dk aşan</span></div><div class="n">' + calc.kirsal.incGecSayi.toLocaleString("tr-TR") + '</div></div>' +
         '<div class="card blk ul-stat"><div class="t">Kapsam Dışı / Hariç Kayıt<br><span style="font-weight:500;color:var(--mut)">İstasyon: ' + calc.haricEkip + ' · Sonuç: ' + calc.haricSonuc + (calc.haricBolge ? ' · Bölge: ' + calc.haricBolge : '') + (calc.bosSn ? ' · Boş sn: ' + calc.bosSn : '') + '</span></div><div class="n">' + haricTop.toLocaleString("tr-TR") + '</div></div>' +
+        '<div class="card ul-stat" title="Ulaşım oranı bu değerin altında kalan istasyonlar “düşük oranlı” sayılır ve İnceleme listelerine alınır."><div class="t">🎯 Hedef Oran<br><span style="font-weight:500;color:var(--mut)">Altında kalan istasyonlar İnceleme listesine alınır</span></div><div class="n"><select id="ulOranSel" style="width:auto;min-width:80px"><option value="100"' + (UL_HEDEF_ORAN === 100 ? " selected" : "") + '>%100</option><option value="99"' + (UL_HEDEF_ORAN === 99 ? " selected" : "") + '>%99</option><option value="98"' + (UL_HEDEF_ORAN === 98 ? " selected" : "") + '>%98</option><option value="97"' + (UL_HEDEF_ORAN === 97 ? " selected" : "") + '>%97</option><option value="96"' + (UL_HEDEF_ORAN === 96 ? " selected" : "") + '>%96</option><option value="95"' + (UL_HEDEF_ORAN === 95 ? " selected" : "") + '>%95</option><option value="94"' + (UL_HEDEF_ORAN === 94 ? " selected" : "") + '>%94</option><option value="93"' + (UL_HEDEF_ORAN === 93 ? " selected" : "") + '>%93</option><option value="92"' + (UL_HEDEF_ORAN === 92 ? " selected" : "") + '>%92</option><option value="91"' + (UL_HEDEF_ORAN === 91 ? " selected" : "") + '>%91</option><option value="90"' + (UL_HEDEF_ORAN === 90 ? " selected" : "") + '>%90</option><option value="89"' + (UL_HEDEF_ORAN === 89 ? " selected" : "") + '>%89</option><option value="88"' + (UL_HEDEF_ORAN === 88 ? " selected" : "") + '>%88</option><option value="87"' + (UL_HEDEF_ORAN === 87 ? " selected" : "") + '>%87</option><option value="86"' + (UL_HEDEF_ORAN === 86 ? " selected" : "") + '>%86</option><option value="85"' + (UL_HEDEF_ORAN === 85 ? " selected" : "") + '>%85</option><option value="84"' + (UL_HEDEF_ORAN === 84 ? " selected" : "") + '>%84</option><option value="83"' + (UL_HEDEF_ORAN === 83 ? " selected" : "") + '>%83</option><option value="82"' + (UL_HEDEF_ORAN === 82 ? " selected" : "") + '>%82</option><option value="81"' + (UL_HEDEF_ORAN === 81 ? " selected" : "") + '>%81</option><option value="80"' + (UL_HEDEF_ORAN === 80 ? " selected" : "") + '>%80</option></select></div></div>' +
       '</div>' +
     '</section>';
 
@@ -2394,7 +2361,6 @@ function resetUlasimData(silent) {
   $("#ulDrop").classList.remove("compact");
   $("#ulFile").value = "";
   $("#ulWarn").style.display = "none"; $("#ulWarn").innerHTML = "";
-  $("#ulOranBox").style.display = "none";
   $("#ulSummary").style.display = "none"; $("#ulSummary").innerHTML = "";
   $("#ulSection").style.display = "none"; $("#ulBody").innerHTML = ""; $("#ulStats").textContent = "";
   setUlStatus(silent ? "" : "Hedeflenen Vaka Ulaşım % verileri temizlendi.");
@@ -2428,7 +2394,8 @@ klnFi.addEventListener("change", () => { if (klnFi.files[0]) handleKlnFile(klnFi
 ["dragleave", "drop"].forEach(e => klnDrop.addEventListener(e, ev => { ev.preventDefault(); klnDrop.classList.remove("over"); }));
 klnDrop.addEventListener("drop", ev => { const f = ev.dataTransfer.files[0]; if (f) handleKlnFile(f); });
 
-$("#ulOranSel").addEventListener("change", ev => {
+$("#ulSummary").addEventListener("change", ev => {
+  if (ev.target.id !== "ulOranSel") return;
   UL_HEDEF_ORAN = Number(ev.target.value) || 96;
   ulIncEkip = "";
   renderUlasim();
@@ -2551,10 +2518,10 @@ function acEkipGonderModal(tur) {
   msg.style.color = "var(--mut)";
 
   if (tur === "kontrol_form") {
-    if (!kfKayitlar().length) { alert("Önce Kontrol Formları (ya da Sorunlu Formlar) Excel dosyasını yükleyin."); return; }
+    if (!kalRecords.length) { alert("Önce Kontrol Formları Excel dosyasını yükleyin."); return; }
     baslik.textContent = "🚑 Kontrol Form Giriş — Ekibe Gönder";
     aciklama.textContent = "Yalnızca eksik kontrol formu olan ekipler gönderilir; ekip portalında eksik formları görürler. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.";
-    const ilkTarih = kfKayitlar().map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
+    const ilkTarih = kalRecords.map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
     tarihInp.value = ilkTarih;
     const mx = buildKalMatrix();
     hedefSel.innerHTML = '<option value="__ALL__">Tüm Ekipler (' + mx.ekipler.length + ' ekip)</option>' +
@@ -2681,7 +2648,7 @@ $("#egOnay").onclick = async () => {
         p_satirlar: satirlar,
         p_gonderen: u.id,
         p_gonderen_ad: u.adsoyad || "",
-        p_dosya: egAktifTur === "kontrol_form" ? (kfKaynak === "sorunlu" ? sorFileName : kalFileName) : sorFileName
+        p_dosya: egAktifTur === "kontrol_form" ? kalFileName : sorFileName
       });
       if (rpcErr) throw rpcErr;
       if (Number(gonNo) > 1) guncellenen++;
