@@ -14,8 +14,11 @@
 <title>Genel Bilgiler · Çanakkale 112 İASB</title>
 <meta name="theme-color" content="#1e2f4f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<!-- Ortak modüller (sıra önemli) -->
+<script src="config.js"></script>
+<script src="utils.js"></script>
+<script src="ortak.js?v=11"></script>
 <style>
-
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5}
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#1e293b;font:14px/1.45 "Segoe UI",Tahoma,Geneva,Verdana,sans-serif;min-height:100vh}
@@ -94,8 +97,7 @@ main{max-width:1400px;width:100%;flex:1}
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="genel"></div>
-<script src="ortak.js?v=10"></script>
- <main>
+<main>
   <div class="atab noprint" id="stab">
    <button type="button" data-s="ist" class="on">📍 İstasyonlar</button>
    <button type="button" data-s="arac">🚑 Ambulanslar / Araçlar</button>
@@ -124,157 +126,206 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="toast" class="hide"></div>
 
 <script>
-const SB_URL='https://adylgqlzumwnzgehqjwf.supabase.co';
-const SB_KEY='sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4';
-const db=supabase.createClient(SB_URL,SB_KEY);
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const A='İIıÇçĞğÖöŞşÜü',B='iiiccggoossuu';
-const sade=s=>String(s??'').replace(/[İIıÇçĞğÖöŞşÜü]/g,c=>B[A.indexOf(c)]).toLowerCase();
-const fmt=s=>s?String(s).split('-').reverse().join('.'):'';
-const yil=new Date().getFullYear();
-const CFG={
- ist:{table:'gb_istasyonlar',title:'İstasyonlar',cols:[{k:'kurum',t:'Kurum',f:1,req:1},{k:'tur',t:'Tür',f:1,req:1},{k:'ilce',t:'İlçe',f:1},{k:'istasyon',t:'İstasyon',req:1},{k:'kod',t:'Kod'},{k:'tip',t:'Tip',f:1},{k:'aktif',t:'Aktif',f:1,req:1,def:'Aktif',opts:['Aktif','Pasif']},{k:'acilis',t:'Açılış tarihi',type:'date'},{k:'arsa',t:'Arsa mülkiyeti',f:0,dl:1},{k:'bina',t:'Bina mülkiyeti',dl:1},{k:'kullanim',t:'Bina kullanım detayı'}]},
- arac:{table:'gb_araclar',title:'Ambulans ve araç listesi',cols:[{k:'plaka',t:'Plaka'},{k:'model_yili',t:'Model yılı',type:'number'},{k:'marka',t:'Marka',f:1},{k:'model',t:'Model'},{k:'gorev',t:'Görev',f:1},{k:'tur',t:'Tür',f:1},{k:'kullanim',t:'Kullanım',f:1},{k:'aciklama',t:'Açıklama'}]},
- eposta:{table:'gb_eposta',title:'Birim E-Posta Adresleri',cols:[{k:'sira',t:'Sıra',type:'number'},{k:'birim',t:'Birim',f:1,req:1},{k:'eposta',t:'E-Posta Adresi',req:1},{k:'aciklama',t:'Açıklama'}]}
-};
-const D={ist:[],arac:[],eposta:[]},ST={};let admin=false,ed=null;
-function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),4500)}
-const cell=(x,r)=>x.type==='date'?fmt(r[x.k]):esc(r[x.k]);
-const uniq=(key,k)=>[...new Set(D[key].map(r=>r[k]).filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+// --- Sayfa özel sabitler ---
+const C = window.IASB_CONFIG;
+const U = window.IASB_UTILS;
+const DB = window.IASB_DB;
 
-function buildPanel(key){
-  const c=CFG[key];
-  $('p_'+key).innerHTML=`<div class="tb"><h2>${c.title} <span class="chip" id="n_${key}"></span></h2>
-   <div>${admin?`<button class="b em" data-add="${key}">➕ Ekle</button> `:''}<button class="b g" data-csv="${key}">⬇️ CSV</button></div></div>
-   <div class="row noprint"><div><input id="q_${key}" placeholder="Ara..."></div>${c.cols.filter(x=>x.f).map(x=>`<div><select id="f_${key}_${x.k}"></select></div>`).join('')}</div>
+const $ = U.$;
+const esc = U.esc;
+const sade = U.sade;
+const fmt = U.fmt;
+const toast = U.toast;
+const trU = s => String(s ?? '').trim().toLocaleUpperCase('tr-TR');
+const yil = new Date().getFullYear();
+
+const CFG = {
+  ist: { table: 'gb_istasyonlar', title: 'İstasyonlar', cols: [
+    { k: 'kurum', t: 'Kurum', f: 1, req: 1 },
+    { k: 'tur', t: 'Tür', f: 1, req: 1 },
+    { k: 'ilce', t: 'İlçe', f: 1 },
+    { k: 'istasyon', t: 'İstasyon', req: 1 },
+    { k: 'kod', t: 'Kod' },
+    { k: 'tip', t: 'Tip', f: 1 },
+    { k: 'aktif', t: 'Aktif', f: 1, req: 1, def: 'Aktif', opts: ['Aktif', 'Pasif'] },
+    { k: 'acilis', t: 'Açılış tarihi', type: 'date' },
+    { k: 'arsa', t: 'Arsa mülkiyeti', f: 0, dl: 1 },
+    { k: 'bina', t: 'Bina mülkiyeti', dl: 1 },
+    { k: 'kullanim', t: 'Bina kullanım detayı' }
+  ]},
+  arac: { table: 'gb_araclar', title: 'Ambulans ve araç listesi', cols: [
+    { k: 'plaka', t: 'Plaka' },
+    { k: 'model_yili', t: 'Model yılı', type: 'number' },
+    { k: 'marka', t: 'Marka', f: 1 },
+    { k: 'model', t: 'Model' },
+    { k: 'gorev', t: 'Görev', f: 1 },
+    { k: 'tur', t: 'Tür', f: 1 },
+    { k: 'kullanim', t: 'Kullanım', f: 1 },
+    { k: 'aciklama', t: 'Açıklama' }
+  ]},
+  eposta: { table: 'gb_eposta', title: 'Birim E-Posta Adresleri', cols: [
+    { k: 'sira', t: 'Sıra', type: 'number' },
+    { k: 'birim', t: 'Birim', f: 1, req: 1 },
+    { k: 'eposta', t: 'E-Posta Adresi', req: 1 },
+    { k: 'aciklama', t: 'Açıklama' }
+  ]}
+};
+
+const D = { ist: [], arac: [], eposta: [] };
+const ST = {};
+let admin = false, ed = null;
+
+const cell = (x, r) => x.type === 'date' ? fmt(r[x.k]) : esc(r[x.k]);
+const uniq = (key, k) => [...new Set(D[key].map(r => r[k]).filter(v => v != null && v !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'tr'));
+
+function buildPanel(key) {
+  const c = CFG[key];
+  $('p_' + key).innerHTML = `<div class="tb"><h2>${c.title} <span class="chip" id="n_${key}"></span></h2>
+   <div>${admin ? `<button class="b em" data-add="${key}">➕ Ekle</button> ` : ''}<button class="b g" data-csv="${key}">⬇️ CSV</button></div></div>
+   <div class="row noprint"><div><input id="q_${key}" placeholder="Ara..."></div>${c.cols.filter(x => x.f).map(x => `<div><select id="f_${key}_${x.k}"></select></div>`).join('')}</div>
    <div id="st_${key}" style="margin-top:12px"></div>
    <div class="sc" id="t_${key}" style="margin-top:12px"></div>`;
-  ST[key]={};
-  if(key==='eposta')$('st_eposta').innerHTML='<div class="info-not">ℹ️ Birim e-posta kullanıcılarını değiştirmek için <a href="http://yazilimdestek.saglik.gov.tr/" target="_blank" rel="noopener noreferrer">http://yazilimdestek.saglik.gov.tr/</a> adresine giriş yapıp destek talebi oluşturmanız gerekmektedir.</div>';
-  $('q_'+key).oninput=()=>draw(key);
-  c.cols.filter(x=>x.f).forEach(x=>$(`f_${key}_${x.k}`).onchange=()=>draw(key));
+  ST[key] = {};
+  if (key === 'eposta') $('st_eposta').innerHTML = '<div class="info-not">ℹ️ Birim e-posta kullanıcılarını değiştirmek için <a href="http://yazilimdestek.saglik.gov.tr/" target="_blank" rel="noopener noreferrer">http://yazilimdestek.saglik.gov.tr/</a> adresine giriş yapıp destek talebi oluşturmanız gerekmektedir.</div>';
+  $('q_' + key).oninput = () => draw(key);
+  c.cols.filter(x => x.f).forEach(x => $(`f_${key}_${x.k}`).onchange = () => draw(key));
 }
-function refill(key){
-  CFG[key].cols.filter(x=>x.f).forEach(x=>{
-    const s=$(`f_${key}_${x.k}`),v=s.value;
-    s.innerHTML=`<option value="">${x.t}: tümü</option>`+uniq(key,x.k).map(o=>`<option>${esc(o)}</option>`).join('');s.value=v;
+
+function refill(key) {
+  CFG[key].cols.filter(x => x.f).forEach(x => {
+    const s = $(`f_${key}_${x.k}`), v = s.value;
+    s.innerHTML = `<option value="">${x.t}: tümü</option>` + uniq(key, x.k).map(o => `<option>${esc(o)}</option>`).join(''); s.value = v;
   });
 }
-function filtered(key){
-  const c=CFG[key],q=sade($('q_'+key).value.trim());
-  return D[key].filter(r=>c.cols.every(x=>{const f=x.f?$(`f_${key}_${x.k}`).value:'';return !f||String(r[x.k]??'')===f})
-    &&(!q||c.cols.some(x=>sade(cell(x,r)).includes(q))));
+
+function filtered(key) {
+  const c = CFG[key], q = sade($('q_' + key).value.trim());
+  return D[key].filter(r => c.cols.every(x => { const f = x.f ? $(`f_${key}_${x.k}`).value : ''; return !f || String(r[x.k] ?? '') === f; })
+    && (!q || c.cols.some(x => sade(cell(x, r)).includes(q))));
 }
-const dag=(rows,fn)=>{const m={};rows.forEach(r=>{const k=fn(r);if(k!=null&&k!=='')m[k]=(m[k]||0)+1});return Object.entries(m)};
-const bars=(t,list)=>{const mx=Math.max(1,...list.map(x=>x[1]));return`<div class="card" style="padding:12px"><b>${t}</b>${list.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${v/mx*100}px;max-width:50%"></i><span>${v}</span></div>`).join('')||'<div class="emp">Veri yok</div>'}</div>`};
-const byCnt=l=>l.sort((a,b)=>b[1]-a[1]);
-function istStats(rows){
-  const istKok=s=>trU(s).replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
-  const u=arr=>new Set(arr.map(r=>istKok(r.istasyon)).filter(Boolean)).size;
-  const ashi=u(rows.filter(r=>['ASHİ','ASHI'].includes(trU(r.kurum))));
-  const oas=u(rows.filter(r=>['ÖAS','OAS'].includes(trU(r.kurum))));
-  const dig=u(rows.filter(r=>!['ASHİ','ASHI','ÖAS','OAS'].includes(trU(r.kurum))));
-  $('n_ist').textContent=`ASHİ: ${ashi} · ÖAS: ${oas}`+(dig?` · Diğer: ${dig}`:'');
-  $('st_ist').innerHTML=`<div class="kp"><div class="card"><b>${ashi}</b><span>ASHİ İstasyon (tekil)</span></div>
+
+const dag = (rows, fn) => { const m = {}; rows.forEach(r => { const k = fn(r); if (k != null && k !== '') m[k] = (m[k] || 0) + 1; }); return Object.entries(m); };
+const bars = (t, list) => { const mx = Math.max(1, ...list.map(x => x[1])); return `<div class="card" style="padding:12px"><b>${t}</b>${list.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><i style="width:${v / mx * 100}px;max-width:50%"></i><span>${v}</span></div>`).join('') || '<div class="emp">Veri yok</div>'}</div>`; };
+const byCnt = l => l.sort((a, b) => b[1] - a[1]);
+
+function istStats(rows) {
+  const istKok = s => trU(s).replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  const u = arr => new Set(arr.map(r => istKok(r.istasyon)).filter(Boolean)).size;
+  const ashi = u(rows.filter(r => ['ASHİ', 'ASHI'].includes(trU(r.kurum))));
+  const oas = u(rows.filter(r => ['ÖAS', 'OAS'].includes(trU(r.kurum))));
+  const dig = u(rows.filter(r => !['ASHİ', 'ASHI', 'ÖAS', 'OAS'].includes(trU(r.kurum))));
+  $('n_ist').textContent = `ASHİ: ${ashi} · ÖAS: ${oas}` + (dig ? ` · Diğer: ${dig}` : '');
+  $('st_ist').innerHTML = `<div class="kp"><div class="card"><b>${ashi}</b><span>ASHİ İstasyon (tekil)</span></div>
    <div class="card"><b>${oas}</b><span>ÖAS (tekil)</span></div>
-   ${dig?`<div class="card"><b>${dig}</b><span>Diğer (tekil)</span></div>`:''}
+   ${dig ? `<div class="card"><b>${dig}</b><span>Diğer (tekil)</span></div>` : ''}
    <div class="card"><b>${rows.length}</b><span>Toplam ekip / kayıt</span></div></div>`;
 }
-function aracStats(rows){
-  const r=rows.filter(x=>x.plaka),ys=r.map(x=>x.model_yili).filter(Boolean);
-  const ort=ys.length?yil-ys.reduce((a,b)=>a+b,0)/ys.length:0;
-  $('st_arac').innerHTML=`<div class="kp"><div class="card"><b>${r.length}</b><span>Araç (plakalı kayıt)</span></div>
-   <div class="card"><b>${ys.length?ort.toFixed(1):'–'}</b><span>Ortalama araç yaşı</span></div>
-   <div class="card"><b>${ys.filter(y=>yil-y>=10).length}</b><span>10 yaş ve üzeri</span></div>
-   <div class="card"><b>${ys.length?Math.max(...ys):'–'}</b><span>En yeni model yılı</span></div></div>
-   <div class="g2">${bars('Türe göre',byCnt(dag(r,x=>x.tur)))}${bars('Kullanıma göre',byCnt(dag(r,x=>x.kullanim)))}${bars('Göreve göre',byCnt(dag(r,x=>x.gorev)))}${bars('Model yılına göre',dag(r,x=>x.model_yili).sort((a,b)=>a[0]-b[0]))}</div>`;
+
+function aracStats(rows) {
+  const r = rows.filter(x => x.plaka), ys = r.map(x => x.model_yili).filter(Boolean);
+  const ort = ys.length ? yil - ys.reduce((a, b) => a + b, 0) / ys.length : 0;
+  $('st_arac').innerHTML = `<div class="kp"><div class="card"><b>${r.length}</b><span>Araç (plakalı kayıt)</span></div>
+   <div class="card"><b>${ys.length ? ort.toFixed(1) : '–'}</b><span>Ortalama araç yaşı</span></div>
+   <div class="card"><b>${ys.filter(y => yil - y >= 10).length}</b><span>10 yaş ve üzeri</span></div>
+   <div class="card"><b>${ys.length ? Math.max(...ys) : '–'}</b><span>En yeni model yılı</span></div></div>
+   <div class="g2">${bars('Türe göre', byCnt(dag(r, x => x.tur)))}${bars('Kullanıma göre', byCnt(dag(r, x => x.kullanim)))}${bars('Göreve göre', byCnt(dag(r, x => x.gorev)))}${bars('Model yılına göre', dag(r, x => x.model_yili).sort((a, b) => a[0] - b[0]))}</div>`;
 }
-function draw(key){
-  const c=CFG[key],rows=filtered(key);
-  $('n_'+key).textContent=rows.length+(rows.length!==D[key].length?' / '+D[key].length:'');
-  const tdHtml=(x,r)=>x.k==='eposta'&&r[x.k]?`<a href="mailto:${esc(r[x.k])}" style="color:#1d4ed8;font-weight:600;text-decoration:none">${esc(r[x.k])}</a>`:cell(x,r);
-  $('t_'+key).innerHTML=`<table><thead><tr>${c.cols.map(x=>`<th>${x.t}</th>`).join('')}${admin?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr>${c.cols.map(x=>`<td>${tdHtml(x,r)}</td>`).join('')}${admin?`<td><button data-edit="${key}:${r.id}">✏️</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${c.cols.length+1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
-  if(key==='arac')aracStats(rows);
-  if(key==='ist')istStats(rows);
+
+function draw(key) {
+  const c = CFG[key], rows = filtered(key);
+  $('n_' + key).textContent = rows.length + (rows.length !== D[key].length ? ' / ' + D[key].length : '');
+  const tdHtml = (x, r) => x.k === 'eposta' && r[x.k] ? `<a href="mailto:${esc(r[x.k])}" style="color:#1d4ed8;font-weight:600;text-decoration:none">${esc(r[x.k])}</a>` : cell(x, r);
+  $('t_' + key).innerHTML = `<table><thead><tr>${c.cols.map(x => `<th>${x.t}</th>`).join('')}${admin ? '<th></th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr>${c.cols.map(x => `<td>${tdHtml(x, r)}</td>`).join('')}${admin ? `<td><button data-edit="${key}:${r.id}">✏️</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="${c.cols.length + 1}" class="emp">Kayıt yok</td></tr>`}</tbody></table>`;
+  if (key === 'arac') aracStats(rows);
+  if (key === 'ist') istStats(rows);
 }
-const trU=s=>String(s??'').trim().toLocaleUpperCase('tr-TR');
-function istGrupNo(r){
-  const kr=trU(r.kurum),kd=trU(r.kod),ist=trU(r.istasyon),tur=trU(r.tur);
-  if(kr==='ASHİ'||kr==='ASHI'){
-    if(kd==='1710'||kd==='1915'||kd==='MOTOLANS'||tur==='MOTOR'||ist.includes('MERKEZ 10 NOLU'))return 1;
-    if(kd==='1706'||kd==='H-ASKERİ'||tur==='HAVA'||ist.includes('MERKEZ 6 NOLU'))return 2;
-    if(kd.startsWith('D-')||tur==='DENİZ'||ist.includes('GÖKÇEADA 2 NOLU'))return 3;
+
+function istGrupNo(r) {
+  const kr = trU(r.kurum), kd = trU(r.kod), ist = trU(r.istasyon), tur = trU(r.tur);
+  if (kr === 'ASHİ' || kr === 'ASHI') {
+    if (kd === '1710' || kd === '1915' || kd === 'MOTOLANS' || tur === 'MOTOR' || ist.includes('MERKEZ 10 NOLU')) return 1;
+    if (kd === '1706' || kd === 'H-ASKERİ' || tur === 'HAVA' || ist.includes('MERKEZ 6 NOLU')) return 2;
+    if (kd.startsWith('D-') || tur === 'DENİZ' || ist.includes('GÖKÇEADA 2 NOLU')) return 3;
     return 0;
   }
-  if(kr==='ÖAS'||kr==='OAS')return 4;
-  if(kr==='UMKE'||kd==='UMKE'||ist.includes('UMKE'))return 5;
-  if(kr.includes('DIŞ KURUM')||kr.includes('DIS KURUM')||kr.includes('KURUM DIŞI')||kr.includes('KURUM DISI'))return 6;
+  if (kr === 'ÖAS' || kr === 'OAS') return 4;
+  if (kr === 'UMKE' || kd === 'UMKE' || ist.includes('UMKE')) return 5;
+  if (kr.includes('DIŞ KURUM') || kr.includes('DIS KURUM') || kr.includes('KURUM DIŞI') || kr.includes('KURUM DISI')) return 6;
   return 7;
 }
-const istSiraCmp=(a,b)=>
-  istGrupNo(a)-istGrupNo(b)||
-  String(a.kod??'').localeCompare(String(b.kod??''),'tr',{numeric:true})||
-  String(a.istasyon??'').localeCompare(String(b.istasyon??''),'tr',{numeric:true})||
-  (a.id??0)-(b.id??0);
-async function load(key){
-  const{data,error}=await db.from(CFG[key].table).select('*').order('id').limit(5000);
-  if(error){$('t_'+key).innerHTML=`<div class="emp">Liste alınamadı. ${key==='eposta'?'gb_eposta_kurulum.sql':'genel_bilgiler_kurulum.sql'} çalıştırıldı mı?</div>`;return}
-  D[key]=data||[];
-  if(key==='ist')D[key].sort(istSiraCmp);
-  if(key==='eposta')D[key].sort((a,b)=>(a.sira??9999)-(b.sira??9999)||(a.id??0)-(b.id??0));
-  refill(key);draw(key);
+
+const istSiraCmp = (a, b) =>
+  istGrupNo(a) - istGrupNo(b) ||
+  String(a.kod ?? '').localeCompare(String(b.kod ?? ''), 'tr', { numeric: true }) ||
+  String(a.istasyon ?? '').localeCompare(String(b.istasyon ?? ''), 'tr', { numeric: true }) ||
+  (a.id ?? 0) - (b.id ?? 0);
+
+async function load(key) {
+  const { data, error } = await DB.from(CFG[key].table).select('*').order('id').limit(5000);
+  if (error) { $('t_' + key).innerHTML = `<div class="emp">Liste alınamadı. ${key === 'eposta' ? 'gb_eposta_kurulum.sql' : 'genel_bilgiler_kurulum.sql'} çalıştırıldı mı?</div>`; return; }
+  D[key] = data || [];
+  if (key === 'ist') D[key].sort(istSiraCmp);
+  if (key === 'eposta') D[key].sort((a, b) => (a.sira ?? 9999) - (b.sira ?? 9999) || (a.id ?? 0) - (b.id ?? 0));
+  refill(key); draw(key);
 }
-$('stab').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;
-  document.querySelectorAll('#stab button').forEach(x=>x.classList.toggle('on',x===b));
-  Object.keys(CFG).forEach(k=>$('s_'+k).classList.toggle('hide',b.dataset.s!==k))};
-function csv(key){
-  const c=CFG[key],rows=filtered(key),q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const m='\ufeff'+c.cols.map(x=>q(x.t)).join(';')+'\r\n'+rows.map(r=>c.cols.map(x=>q(cell(x,r).replace(/&amp;/g,'&'))).join(';')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/csv;charset=utf-8'}));a.download=c.table+'.csv';document.body.appendChild(a);a.click();a.remove();
+
+$('stab').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return;
+  document.querySelectorAll('#stab button').forEach(x => x.classList.toggle('on', x === b));
+  Object.keys(CFG).forEach(k => $('s_' + k).classList.toggle('hide', b.dataset.s !== k)); };
+
+function csv(key) {
+  const c = CFG[key], rows = filtered(key), q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const m = '\ufeff' + c.cols.map(x => q(x.t)).join(';') + '\r\n' + rows.map(r => c.cols.map(x => q(cell(x, r).replace(/&amp;/g, '&'))).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([m], { type: 'text/csv;charset=utf-8' })); a.download = c.table + '.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
-function openEdit(key,id){
-  const c=CFG[key],r=id?D[key].find(x=>x.id==id):{};ed={key,id};
-  $('gt').textContent=(id?'Düzenle: ':'Ekle: ')+c.title;
-  $('gfields').innerHTML=c.cols.map(x=>{const val=r[x.k]??(!id&&x.def?x.def:'');
-    if(x.opts)return`<label for="g_${x.k}">${x.t}</label><select id="g_${x.k}"${x.req?' required':''}>${x.opts.map(o=>`<option value="${esc(o)}"${String(val)===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
-    return`<label for="g_${x.k}">${x.t}</label><input id="g_${x.k}" type="${x.type||'text'}"${x.req?' required':''}${x.f||x.dl?` list="dl_${x.k}"`:''} value="${esc(val)}">`;
+
+function openEdit(key, id) {
+  const c = CFG[key], r = id ? D[key].find(x => x.id == id) : {}; ed = { key, id };
+  $('gt').textContent = (id ? 'Düzenle: ' : 'Ekle: ') + c.title;
+  $('gfields').innerHTML = c.cols.map(x => { const val = r[x.k] ?? (!id && x.def ? x.def : '');
+    if (x.opts) return `<label for="g_${x.k}">${x.t}</label><select id="g_${x.k}"${x.req ? ' required' : ''}>${x.opts.map(o => `<option value="${esc(o)}"${String(val) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    return `<label for="g_${x.k}">${x.t}</label><input id="g_${x.k}" type="${x.type || 'text'}"${x.req ? ' required' : ''}${x.f || x.dl ? ` list="dl_${x.k}"` : ''} value="${esc(val)}">`;
   }).join('')
-    +c.cols.filter(x=>(x.f||x.dl)&&!x.opts).map(x=>`<datalist id="dl_${x.k}">${uniq(key,x.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('');
-  $('gdel').classList.toggle('hide',!id);$('gdlg').showModal();
+    + c.cols.filter(x => (x.f || x.dl) && !x.opts).map(x => `<datalist id="dl_${x.k}">${uniq(key, x.k).map(o => `<option value="${esc(o)}">`).join('')}</datalist>`).join('');
+  $('gdel').classList.toggle('hide', !id); $('gdlg').showModal();
 }
-document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-add]'),d=e.target.closest('[data-edit]'),c=e.target.closest('[data-csv]');
-  if(a)openEdit(a.dataset.add,null);
-  if(d){const[k,i]=d.dataset.edit.split(':');openEdit(k,i)}
-  if(c)csv(c.dataset.csv);
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-add]'), d = e.target.closest('[data-edit]'), c = e.target.closest('[data-csv]');
+  if (a) openEdit(a.dataset.add, null);
+  if (d) { const [k, i] = d.dataset.edit.split(':'); openEdit(k, i); }
+  if (c) csv(c.dataset.csv);
 });
-$('gc').onclick=()=>$('gdlg').close();
-$('gf').addEventListener('submit',async e=>{
-  e.preventDefault();const b=$('gs');b.disabled=true;const{key,id}=ed,c=CFG[key],rec={};
-  c.cols.forEach(x=>{const v=$('g_'+x.k).value.trim();rec[x.k]=v===''?null:(x.type==='number'?Number(v):v)});
-  const r=id?await db.from(c.table).update(rec).eq('id',id).select('id'):await db.from(c.table).insert(rec).select('id');
-  b.disabled=false;
-  if(r.error||!r.data||!r.data.length){toast('Kaydedilemedi. Yetkiniz olmayabilir.');return}
-  $('gdlg').close();toast('Kaydedildi.');load(key);
+
+$('gc').onclick = () => $('gdlg').close();
+
+$('gf').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('gs'); b.disabled = true; const { key, id } = ed, c = CFG[key], rec = {};
+  c.cols.forEach(x => { const v = $('g_' + x.k).value.trim(); rec[x.k] = v === '' ? null : (x.type === 'number' ? Number(v) : v); });
+  const r = id ? await DB.from(c.table).update(rec).eq('id', id).select('id') : await DB.from(c.table).insert(rec).select('id');
+  b.disabled = false;
+  if (r.error || !r.data || !r.data.length) { toast('Kaydedilemedi. Yetkiniz olmayabilir.'); return; }
+  $('gdlg').close(); toast('Kaydedildi.'); load(key);
 });
-$('gdel').onclick=async()=>{
-  if(!ed||!ed.id||!confirm('Bu kayıt silinsin mi?'))return;
-  const r=await db.from(CFG[ed.key].table).delete().eq('id',ed.id).select('id');
-  if(r.error||!r.data||!r.data.length){toast('Silinemedi.');return}
-  $('gdlg').close();toast('Kayıt silindi.');load(ed.key);
-};
-(async()=>{
-  const{data:{user}}=await db.auth.getUser();
-  if(!user){location.href='index.html';return}
-  const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(!p||!p.aktif){location.href='index.html';return}
-  if(!ortakKullanici(p))return;
-  admin=p.rol==='admin';
+
+$('gdel').onclick = async () => {
+  if (!ed || !ed.id || !confirm('Bu kayıt silinsin mi?')) return;
+  const r = await DB.from(CFG[ed.key].table).delete().eq('id', ed.id).select('id');
+  if (r.error || !r.data || !r.data.length) { toast('Silinemedi.'); return; }
+  $('gdlg').close(); toast('Kayıt silindi.'); load(ed.key);
+});
+
+(async () => {
+  const { data: { user } } = await DB.auth.getUser();
+  if (!user) { location.href = 'index.html'; return; }
+  const { data: p } = await DB.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (!p || !p.aktif) { location.href = 'index.html'; return; }
+  if (!window.ortakKullanici(p)) return;
+  admin = p.rol === 'admin';
   $('app').classList.remove('hide');
   Object.keys(CFG).forEach(buildPanel);
   Object.keys(CFG).forEach(load);
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
 </body>
