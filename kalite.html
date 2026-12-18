@@ -688,6 +688,23 @@ const GB_SB_KEY = "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4";
 let EKIP_IST = {};
 let UL_ATIP_LIST = [];
 const ekipIst = (ekip, ist) => EKIP_IST[tr(String(ekip ?? "").trim())] || ist;
+
+/* Kontrol Formları ve Sorunlu Formlar: yalnızca A Tipi ASHİ ekipleri (gb_istasyonlar) dahil edilir.
+   Excel'den okunan tüm kayıtlar kalHam / sorHam'da tutulur; ekranda kullanılan kalRecords / sorRecords
+   bunlardan A Tipi dışı ekipler çıkarılarak üretilir (liste sonradan yüklenirse yeniden süzülür). */
+let kalHam = [], sorHam = [], kalSheetAd = "";
+function atipEkipler() {
+  if (UL_ATIP_LIST.length) return UL_ATIP_LIST;
+  return UL_DEF_ATIP_IST.map(x => Array.isArray(x) ? { kod: x[0], kodK: tr(x[0]), istasyon: tr(x[1]) } : x);
+}
+function atipSuz() {
+  const k = new Set(atipEkipler().map(x => x.kodK || tr(x.kod)));
+  kalRecords = kalHam.filter(r => k.has(r.ekipK));
+  sorRecords = sorHam.filter(r => k.has(r.ekipK));
+  const ek = (ham, say) => ham.length > say ? " · A Tipi dışı ekip nedeniyle hariç tutulan: " + (ham.length - say).toLocaleString("tr-TR") : "";
+  if (kalHam.length) setKalStatus(kalRecords.length.toLocaleString("tr-TR") + " form kaydı okundu (" + kalFileName + " · " + kalSheetAd + ")" + ek(kalHam, kalRecords.length) + ".");
+  if (sorHam.length) setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " sorunlu kayıt okundu (" + sorFileName + " · " + sorSheetName + ")" + ek(sorHam, sorRecords.length) + ".");
+}
 function ulIstSira(a, b) {
   const am = tr(a.istasyon).startsWith("MERKEZ") ? 0 : 1;
   const bm = tr(b.istasyon).startsWith("MERKEZ") ? 0 : 1;
@@ -720,6 +737,9 @@ async function ekiplerYukle(db) {
       }
     });
     UL_ATIP_LIST = [...atipMap.values()].sort(ulIstSira);
+    atipSuz();
+    if (kalHam.length) renderKalKontrolSummary();
+    if (sorHam.length) renderSorSummary();
     if (Object.keys(EKIP_IST).length && typeof switchKaliteTab === "function") switchKaliteTab(kalActiveTab);
   } catch (e) { /* liste alınamazsa varsayılan liste kullanılır */ }
 }
@@ -742,14 +762,6 @@ const KAL_TEMEL_FORMLAR = [
 const KAL_KUVOZ_FORMLAR = [
   "TRANSPORT KÜVÖZ GÜNLÜK BAKIM FORMU",
   "TRANSPORT KÜVÖZ ISI TAKİP ÇİZELGESİ FORMU"
-];
-const KAL_DEF_EKIPLER = [
-  "1701","1702","1703","1704","1705","1707","1708","1709",
-  "1720","1721","1722","1723","1730","1731",
-  "1740","1741","1742","1743","1744","1751",
-  "1760","1761","1762","1770","1771",
-  "1780","1781","1782","1790","1791","1792",
-  "17111","17120","17121","17130","17131","17132","1710"
 ];
 const KAL_FIELDS = {
   tarih: "Tarih",
@@ -814,13 +826,13 @@ async function handleKalFile(file) {
       (map.missing.length ? "<br><b>Bulunamayan başlıklar:</b> " + map.missing.map(esc).join(", ") + "." : " Tüm başlıklar hazır.");
     if (kritikEksik) throw new Error("“Ekip Kodu” ve “Form Tipi” sütunları bulunamadı.");
 
-    kalRecords = [];
+    kalHam = [];
     for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
       const ekip = cellText(row[map.idx.ekip]).trim();
       const form = cellText(row[map.idx.form]).replace(/\s+/g, " ").trim();
       if (!ekip && !form) continue;
-      kalRecords.push({
+      kalHam.push({
         _row: R + 1,
         tarih: map.idx.tarih >= 0 ? cellText(row[map.idx.tarih]).trim() : "",
         ekip,
@@ -831,9 +843,9 @@ async function handleKalFile(file) {
         plaka: map.idx.plaka >= 0 ? cellText(row[map.idx.plaka]).trim() : ""
       });
     }
-    kalFileName = file.name;
+    kalFileName = file.name; kalSheetAd = sheetName;
     $("#kalDrop").classList.add("compact");
-    setKalStatus(kalRecords.length.toLocaleString("tr-TR") + " form kaydı okundu (" + file.name + " · " + sheetName + ").");
+    atipSuz();
     renderKalKontrolSummary();
     renderKalFormGiris();
   } catch (e) {
@@ -844,10 +856,8 @@ async function handleKalFile(file) {
 function buildKalMatrix() {
   const counts = new Map();
   const ekstraFormMap = new Map();
-  const ekstraEkipSet = new Set();
   const temelSet = new Set(KAL_TEMEL_FORMLAR.map(normForm));
   const kuvozSet = new Set(KAL_KUVOZ_FORMLAR.map(normForm));
-  const defEkipSet = new Set(KAL_DEF_EKIPLER.map(normEkip));
 
   for (const r of kalRecords) {
     if (!r.ekipK || !r.formK) continue;
@@ -856,17 +866,15 @@ function buildKalMatrix() {
     if (!temelSet.has(r.formK) && !kuvozSet.has(r.formK) && !ekstraFormMap.has(r.formK)) {
       ekstraFormMap.set(r.formK, r.form);
     }
-    if (!defEkipSet.has(r.ekipK)) ekstraEkipSet.add(r.ekip);
   }
 
   const forms = KAL_TEMEL_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "temel" }))
     .concat(KAL_KUVOZ_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "kuvoz" })))
     .concat([...ekstraFormMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "tr")).map(([key, ad]) => ({ ad, key, tip: "ekstra" })));
 
-  const ekstraEkipler = [...ekstraEkipSet].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
-  const ekipler = KAL_DEF_EKIPLER.concat(ekstraEkipler);
+  const ekipler = [...new Set(atipEkipler().map(x => String(x.kod).trim()))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
   const getCount = (ekip, formKey) => counts.get(normEkip(ekip) + "" + formKey) || 0;
-  return { forms, ekipler, getCount, nEkstraEkip: ekstraEkipler.length, nEkstraForm: ekstraFormMap.size };
+  return { forms, ekipler, getCount, nEkstraEkip: 0, nEkstraForm: ekstraFormMap.size };
 }
 
 function renderKalKontrolSummary() {
@@ -879,7 +887,7 @@ function renderKalKontrolSummary() {
   const mx = buildKalMatrix();
   const temelForms = mx.forms.filter(f => f.tip === "temel");
   let tamEkip = 0, eksikEkip = 0, hicGirmeyen = 0;
-  for (const ek of KAL_DEF_EKIPLER) {
+  for (const ek of mx.ekipler) {
     const girilen = temelForms.filter(f => mx.getCount(ek, f.key) > 0).length;
     if (girilen === temelForms.length) tamEkip++;
     else { eksikEkip++; if (girilen === 0) hicGirmeyen++; }
@@ -894,7 +902,7 @@ function renderKalKontrolSummary() {
       '<span class="note">' + esc(kalFileName) + '</span></div>' +
       '<div class="cards-grid" style="margin-top:8px">' +
         '<div class="card"><div class="t">Toplam Form Kaydı</div><div class="n" style="color:var(--acc)">' + kalRecords.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ok"><div class="t">12 Temel Formu Tam Olan Ekip</div><div class="n">' + tamEkip + ' / ' + KAL_DEF_EKIPLER.length + '</div></div>' +
+        '<div class="card ok"><div class="t">12 Temel Formu Tam Olan Ekip</div><div class="n">' + tamEkip + ' / ' + mx.ekipler.length + '</div></div>' +
         '<div class="card ' + (eksikEkip ? "bad" : "ok") + '"><div class="t">Eksiği Olan Ekip (12 temel form)</div><div class="n">' + eksikEkip + '</div></div>' +
         '<div class="card ' + (hicGirmeyen ? "bad" : "ok") + '"><div class="t">Hiç Form Girmeyen Ekip</div><div class="n">' + hicGirmeyen + '</div></div>' +
         '<div class="card"><div class="t">Kayıt Bulunan Ekip / Form Tipi</div><div class="n" style="font-size:14px;color:#12233f">' + uniqEkip + ' / ' + uniqForm + '</div></div>' +
@@ -1031,7 +1039,7 @@ function renderKalFormGiris() {
 }
 
 function resetKaliteData(silent) {
-  kalRecords = []; kalFileName = ""; kfSearch = ""; kfOnlyMissing = false;
+  kalHam = []; kalRecords = []; kalFileName = ""; kfSearch = ""; kfOnlyMissing = false;
   $("#kalDrop").classList.remove("compact");
   $("#kalFile").value = "";
   $("#kalWarn").style.display = "none"; $("#kalWarn").innerHTML = "";
@@ -1110,7 +1118,7 @@ async function handleSorFile(file) {
       (map.missing.length ? "<br><b>Bulunamayan başlıklar:</b> " + map.missing.map(esc).join(", ") + "." : " Tüm başlıklar hazır.");
     if (kritikEksik) throw new Error("“Ekip”, “Form”, “Soru” ve “Cevap” sütunları bulunamadı.");
 
-    sorRecords = [];
+    sorHam = [];
     for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
       const ekip = cellText(row[map.idx.ekip]).trim();
@@ -1120,7 +1128,7 @@ async function handleSorFile(file) {
       if (!ekip && !form && !soru) continue;
       const tarih = map.idx.tarih >= 0 ? cellText(row[map.idx.tarih]).trim() : "";
       const birim = map.idx.birim >= 0 ? cellText(row[map.idx.birim]).replace(/\s+/g, " ").trim() : "";
-      sorRecords.push({
+      sorHam.push({
         _row: R + 1,
         ekip,
         ekipK: normEkip(ekip),
@@ -1139,7 +1147,7 @@ async function handleSorFile(file) {
     sorSheetName = sheetName;
     sorSelEkip = ""; sorSelForm = ""; sorSelTarih = ""; sorSearch = "";
     $("#sorDrop").classList.add("compact");
-    setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " sorunlu kayıt okundu (" + file.name + " · " + sheetName + ").");
+    atipSuz();
     renderSorSummary();
     renderSorPivot();
   } catch (e) {
@@ -1318,7 +1326,7 @@ $("#sorBody").addEventListener("click", ev => {
 });
 
 function resetSorunluData(silent) {
-  sorRecords = []; sorFileName = ""; sorSheetName = "";
+  sorHam = []; sorRecords = []; sorFileName = ""; sorSheetName = "";
   sorSelEkip = ""; sorSelForm = ""; sorSelTarih = ""; sorSearch = "";
   $("#sorDrop").classList.remove("compact");
   $("#sorFile").value = "";
