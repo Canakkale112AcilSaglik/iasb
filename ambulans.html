@@ -375,7 +375,7 @@
         <select id="fTur"></select>
         <select id="fKon"></select>
         <select id="fSure"><option value="">Süre: tümü</option><option value="ar">Süresi geçmiş</option><option value="uy">30 gün içinde bitecek</option></select>
-        <button type="button" id="btnKonumDegis" class="pri" style="margin-left:auto">🔄 Araç Konum Değişimi</button><button type="button" id="btnAracEkle" class="okbtn">➕ Ambulans ekle</button><button type="button" id="btnXlsx">📗 Excel'e aktar</button>
+        <button type="button" id="btnKonumDegis" class="pri" style="margin-left:auto">🔄 Araç Konum Değişimi</button><button type="button" id="btnAracEkle" class="okbtn">➕ Ambulans ekle</button><button type="button" id="btnXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
       </div>
       <div class="chips" id="ambChips"></div>
       <div style="overflow:auto;max-height:70vh;margin-top:10px" id="ambTablo"></div>
@@ -390,7 +390,7 @@
       <select id="arDur"><option value="">Durum: tümü</option><option value="a">Devam eden arızalar</option><option value="k">Biten arızalar</option></select>
       <select id="arAD"><option value="">Araç durumu: tümü</option><option value="g">Gayri faal araçlar</option><option value="f">Faal araçlar</option></select>
       <button type="button" id="arTemiz">🧹 Temizle</button>
-      <button type="button" id="arXlsx">📗 Excel'e aktar</button>
+      <button type="button" id="arXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
       <button type="button" id="arYeni" class="okbtn" style="margin-left:auto">➕ Yeni arıza</button>
     </div>
     <div class="info-sum" id="arBilgi" style="display:none"></div>
@@ -404,7 +404,7 @@
       <select id="adAmb" style="width:290px;max-width:100%"></select>
       <select id="adIst"></select>
       <button type="button" id="adTemiz">🧹 Temizle</button>
-      <button type="button" id="adXlsx">📗 Excel'e aktar</button>
+      <button type="button" id="adXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
       <button type="button" id="adYeni" class="okbtn" style="margin-left:auto">➕ Yeni AdBlue</button>
     </div>
     <div class="chips" id="adChips"></div>
@@ -416,7 +416,7 @@
       <input id="okQ" type="search" placeholder="Ara: ekip, istasyon, teslim eden/alan…" style="min-width:250px" autocomplete="off">
       <select id="okEkip"></select>
       <button type="button" id="okTemiz">🧹 Temizle</button>
-      <button type="button" id="okXlsx">📗 Excel'e aktar</button>
+      <button type="button" id="okXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
       <button type="button" id="okYeni" class="okbtn" style="margin-left:auto">➕ Yeni Oksijen</button>
     </div>
     <div class="chips" id="okChips"></div>
@@ -445,7 +445,7 @@
           <div class="bar">
             <button type="button" class="pri" id="btnKmOzetGonder">📤 Bültene Gönder</button>
             <button type="button" class="okbtn" id="btnKmOzetCopy">Kopyala</button>
-            <button type="button" id="btnKmOzetXlsx">📗 Excel'e aktar</button>
+            <button type="button" id="btnKmOzetXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
             <span class="note" id="kmOzetMsg"></span>
           </div>
           <div class="tw" id="kmOzetTablo" style="max-height:66vh"></div>
@@ -477,7 +477,7 @@
               <option value="plaka">Plaka (A → Z)</option>
             </select>
             <button type="button" class="okbtn" id="btnKmListeCopy" style="margin-left:auto">Kopyala</button>
-            <button type="button" id="btnKmListeXlsx">📗 Excel'e aktar</button>
+            <button type="button" id="btnKmListeXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
             <span class="note" id="kmListeMsg"></span>
           </div>
           <div class="tw" id="kmListeTablo" style="max-height:66vh"></div>
@@ -525,6 +525,9 @@
 </div></div>
 <div id="toast" class="hide"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -642,7 +645,7 @@ function xlsxStilUygula(ws, aoa, merges) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
         border
       };
     }
@@ -655,7 +658,6 @@ const excelAoa=(aoa,ad,sayfa,merges)=>{
   const duz=aoa.map(r=>r.length<maxC?r.concat(Array(maxC-r.length).fill("")):r);
   const ws=XLSX.utils.aoa_to_sheet(duz);
   if(merges)ws["!merges"]=merges;
-  ws["!cols"]=Array.from({length:maxC},(_,i)=>({wch:Math.min(48,Math.max(10,...duz.slice(0,200).map(r=>String(r[i]??"").length))+3)}));
   xlsxStilUygula(ws,duz,merges);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sayfa.slice(0,31));
   const d=new Date(),pd=n=>String(n).padStart(2,"0");

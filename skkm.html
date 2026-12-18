@@ -168,6 +168,9 @@
 </div>
 <div id="toast" class="hide"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -305,7 +308,7 @@ function xlsxStilUygula(ws, aoa, merges) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 16, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
         border
       };
     }
@@ -916,9 +919,6 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
     const aoa = buildNgbPivotAoa(piv, true);
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
-      wch: i === 0 ? 30 : i === 1 ? 16 : Math.min(34, Math.max(12, String(aoa[0][i] ?? "").length + 3))
-    }));
     xlsxStilUygula(ws, aoa);
     for (let R = 1; R < aoa.length; R++) {
       for (let C = 2; C < maxC - 1; C++) {
@@ -936,7 +936,6 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
       ? buildNgbDetailAoa(tcStats.satirlar, tcStats.tcCountMap)
       : buildNgbTekrarOzetAoa(tcStats);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = Array.from({ length: aoa[0].length }, (_, i) => ({ wch: i < 2 ? 22 : i < 4 ? 14 : 30 }));
     xlsxStilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
@@ -944,12 +943,6 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
   const ekleDetay = (recs, sayfaAd) => {
     const aoa = buildNgbDetailAoa(recs, tcStats.tcCountMap);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [
-      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 24 },
-      { wch: 14 }, { wch: 16 }, { wch: 34 }, { wch: 26 }, { wch: 16 },
-      { wch: 32 }, { wch: 22 }, { wch: 26 },
-      { wch: 26 }, { wch: 22 }, { wch: 34 }
-    ];
     xlsxStilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
@@ -1078,8 +1071,8 @@ function renderNgb() {
         turler.map(t => '<option value="' + esc(t) + '"' + (t === ngbUi.fTur ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' : '') +
       '<input type="search" id="ngbSearchInp" value="' + esc(ngbUi.search) + '" placeholder="TC, hasta, KKM, hastane veya neden ara…" style="min-width:220px">' +
       '<button type="button" class="okbtn" id="btnNgbCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" id="btnNgbXlsxTek">📗 Excel (Bu Tablo)</button>' +
-      '<button type="button" class="pri" id="btnNgbXlsxAll">📗 Excel (Tümü 5 Sayfa)</button>' +
+      '<button type="button" id="btnNgbXlsxTek">📗 Excel (Bu Tablo)</button><button type="button" data-pdf="prev">📕 PDF (Bu Tablo)</button>' +
+      '<button type="button" class="pri" id="btnNgbXlsxAll">📗 Excel (Tümü 5 Sayfa)</button><button type="button" data-pdf="prev" class="pri">📕 PDF (Tümü 5 Sayfa)</button>' +
       '<span class="note" id="ngbMsg"></span>' +
     '</div>';
 
@@ -1156,7 +1149,7 @@ function renderNgb() {
           '<td class="wrap-cell">' + esc(r.aciklama || "—") + '</td>' +
         '</tr>').join("") +
         '</tbody></table></div>' +
-        (tcStats.satirlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + tcStats.satirlar.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
+        (tcStats.satirlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + tcStats.satirlar.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
     }
   } else if (ngbUi.view === "detay") {
     activeAoa = buildNgbDetailAoa(filtered, tcStats.tcCountMap);
@@ -1192,7 +1185,7 @@ function renderNgb() {
           '</tr>';
         }).join("") +
         '</tbody></table></div>' +
-        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     }
   } else {
     const piv = ngbUi.view === "sonuc" ? pivSonuc : ngbUi.view === "red" ? pivRed : pivIptal;
@@ -1570,9 +1563,6 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
     const aoa = buildNvtPivotAoa(piv, firstCol, subCol, true);
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
-      wch: i === 0 ? 34 : (subCol && i === 1) ? 16 : Math.min(34, Math.max(12, String(aoa[0][i] ?? "").length + 3))
-    }));
     xlsxStilUygula(ws, aoa);
     const startNum = subCol ? 2 : 1;
     for (let R = 1; R < aoa.length; R++) {
@@ -1591,9 +1581,6 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!merges"] = merges;
-    ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
-      wch: i === 0 ? 34 : i === 1 ? 16 : Math.min(30, Math.max(12, String(aoa[1][i] ?? aoa[0][i] ?? "").length + 3))
-    }));
     xlsxStilUygula(ws, aoa, merges);
     for (let R = 2; R < aoa.length; R++) {
       for (let C = 2; C < maxC - 1; C++) {
@@ -1608,10 +1595,6 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
 
   const ekleList = (aoa, sayfaAd) => {
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [
-      { wch: 16 }, { wch: 16 }, { wch: 36 }, { wch: 22 },
-      { wch: 36 }, { wch: 28 }, { wch: 24 }
-    ];
     xlsxStilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
@@ -1765,8 +1748,8 @@ function renderNvt() {
         kabuller.map(h => '<option value="' + esc(h) + '"' + (h === nvtUi.fKabul ? " selected" : "") + '>' + esc(kisaHastane(h)) + '</option>').join("") + '</select>' +
       '<input type="search" id="nvtSearchInp" value="' + esc(nvtUi.search) + '" placeholder="Hastane, durum, iptal veya ekip ara…" style="min-width:190px">' +
       '<button type="button" class="okbtn" id="btnNvtCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" id="btnNvtXlsxTek">📗 Excel (Bu Tablo)</button>' +
-      '<button type="button" class="pri" id="btnNvtXlsxAll">📗 Excel (Tümü 6 Sayfa)</button>' +
+      '<button type="button" id="btnNvtXlsxTek">📗 Excel (Bu Tablo)</button><button type="button" data-pdf="prev">📕 PDF (Bu Tablo)</button>' +
+      '<button type="button" class="pri" id="btnNvtXlsxAll">📗 Excel (Tümü 6 Sayfa)</button><button type="button" data-pdf="prev" class="pri">📕 PDF (Tümü 6 Sayfa)</button>' +
       '<span class="note" id="nvtMsg"></span>' +
     '</div>';
 
@@ -1856,7 +1839,7 @@ function renderNvt() {
               '<td>' + esc(r.ekipTalepDurumu || "—") + '</td>' +
             '</tr>').join("") +
             '</tbody></table></div>' +
-            (eksikEkipKayitlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "") +
+            (eksikEkipKayitlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "") +
           '</div>';
 
         contentHtml = modBar +
@@ -1897,7 +1880,7 @@ function renderNvt() {
           '</tr>';
         }).join("") +
         '</tbody></table></div>' +
-        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     }
   } else {
     const piv = nvtUi.view === "kabul" ? pivKabul : nvtUi.view === "iptal_neden" ? pivIptalNeden : pivIptalEden;

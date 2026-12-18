@@ -419,7 +419,7 @@
       <div class="d-tools">
         <input id="q" type="search" placeholder="Bu listede ara…">
         <button type="button" class="okbtn" id="btnDetCopy">Kopyala</button>
-        <button type="button" id="btnDetXlsx">Excel’e aktar</button>
+        <button type="button" id="btnDetXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>
         <span class="note" id="detMsg"></span>
       </div>
       <div id="dBody"></div>
@@ -447,7 +447,7 @@
         <select id="rapFilterEkip"><option value="">Tüm Ekipler</option></select>
         <input id="rapSearch" type="search" placeholder="Ekip, Protokol No, Tarih veya Açıklama ara…" style="min-width:250px">
         <button type="button" class="okbtn" id="btnRapCopy">Kopyala</button>
-        <button type="button" id="btnRapXlsx">Excel’e aktar</button>
+        <button type="button" id="btnRapXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>
         <button type="button" class="okbtn" id="btnRapEkip">Ekibe Gönder</button>
         <span class="note" id="rapMsg"></span>
       </div>
@@ -486,7 +486,7 @@
     <button type="button" class="mtab" id="mTabStatHastane" data-mtab="stat_hastane">İstatistik (Hastane)</button>
     <button type="button" class="mtab" id="mTabStatIldisi" data-mtab="stat_ildisi">İstatistik (İl Dışı)</button>
     <button type="button" class="mtab" id="mTabDinamik" data-mtab="dinamik">Dinamik</button>
-    <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button>
+    <button type="button" class="okbtn" id="btnTumIstatistikXlsx" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek Excel dosyasında indirir">📥 Tüm İstatistik (.xlsx)</button><button type="button" class="okbtn" data-pdf="prev" style="border-radius:12px;padding:7px 14px;font-size:13px" title="İstatistik (Ekip, Hastane ve İl Dışı) altındaki tüm raporları tek PDF dosyasında indirir">📥 Tüm İstatistik (PDF)</button>
   </div>
     <!-- ==================== 3. AYLIK ÇALIŞMALAR (SADECE YÖNETİCİ) ==================== -->
 <div id="viewAylik">
@@ -538,7 +538,7 @@
         <div class="bar">
           <button type="button" class="pri" id="btnBltGonder">📤 Bültene Gönder</button>
           <button type="button" class="okbtn" id="btnBltCopyAll">Kopyala</button>
-          <button type="button" id="btnBltXlsx">📗 Excel’e aktar</button>
+          <button type="button" id="btnBltXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
           <span class="note" id="bltMsg"></span>
         </div>
         <div id="bltBody"></div>
@@ -575,6 +575,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -1376,7 +1379,7 @@ function xlsxStilUygula(ws, aoa, merges) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
         border
       };
     }
@@ -1389,7 +1392,6 @@ function excelAoa(aoa, ad, sayfa, merges) {
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges) ws["!merges"] = merges;
-  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(48, Math.max(10, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3) }));
   xlsxStilUygula(ws, duz, merges);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
   const d = new Date(), pd = n => String(n).padStart(2, "0");
@@ -1401,9 +1403,6 @@ function sayfaEkle(wb, sayfaAdi, aoa, merges, usedNames) {
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges && merges.length) ws["!merges"] = merges;
-  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({
-    wch: Math.min(48, Math.max(10, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3)
-  }));
   xlsxStilUygula(ws, duz, merges);
   let base = String(sayfaAdi || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Sayfa";
   let ad = base, n = 2;
@@ -1661,7 +1660,7 @@ function renderAshiRapor(def, body, hazir, ts) {
     const bg = k === "sum" ? "background:#eef4ff;font-weight:700" : k === "oas" ? "background:#fffaf0" : "";
     return '<tr style="' + bg + '">' + r.map((v, c) => c < 2 ? "<td>" + esc(v) + "</td>" : num(v, c === r.length - 1)).join("") + "</tr>";
   });
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>ASHİ toplam:</b> ' + pv.tA.toLocaleString("tr-TR") + " (" + pv.nA + " ekip) &nbsp;·&nbsp; <b>ÖAS toplam:</b> " + pv.tO.toLocaleString("tr-TR") + " (" + pv.nO + " ekip) &nbsp;·&nbsp; <b>Genel toplam:</b> " + pv.tG.toLocaleString("tr-TR") + "</div>" + yokNot(pv) +
     '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>" +
     '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri → Merkez 10 Nolu (3 ekip) → Merkez 6 Nolu (1706, H-ASKERİ) → Gökçeada 2 Nolu (Deniz, 3 ekip) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
@@ -1742,7 +1741,7 @@ function renderNakilRapor(def, body, hazir, ts) {
   const pad = r => r.concat(Array(genis - r.length).fill(""));
   const tum = [];
   pv.blocks.forEach((b, i) => { if (i) tum.push(pad([])); tum.push(pad([b.title])); b.aoa.forEach(r => tum.push(pad(r))); });
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> (veya <b>Nakil - Diğer</b> + <b>Deniz / Helikopter / Askeri Helikopterle Nakil</b>) ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar <b>Sevk Eden Hastane</b> (hastanın alındığı hastane) baz alınarak gruplanır: Çanakkale hastaneleri listesindeki hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
     yokNot(pv) + pv.blocks.map(tablo).join("");
   $("#btnStatCopy").onclick = () => kopyalaAoa(tum, $("#statMsg"));
@@ -1913,7 +1912,7 @@ function renderSureRapor(def, body, hazir, ts) {
   const sat = (r, stil, tip) => '<tr' + (stil ? ' style="' + stil + '"' : "") + "><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td>" +
     r.slice(2).map((v, i) => '<td style="text-align:right">' + f(v, i, tip) + "</td>").join("") + "</tr>";
   const tarihNot = pv.ilkTarih ? ' · <b>Tarih aralığı:</b> ' + esc(pv.ilkTarih) + ' – ' + esc(pv.sonTarih) + ' (<b>' + pv.gunSayisi + ' gün</b>)' : "";
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">ASHİ ekipleri (<b>' + SURE_TUR.join(" + ") + '</b>; özeller, deniz ve hava hariç)' + tarihNot + '.<br>' +
     '• <b>ASHİ TOPLAM:</b> Tüm ekiplerin Kentsel, Kırsal ve Toplam değerleri (süreler dk = sn ÷ 60; km = Dönüş km − Çıkış km).<br>' +
     '• <b>VAKA BAŞI ORTALAMA:</b> Ulaşım, Müdahale, Meşguliyet ve Kilometre kendi Kentsel/Kırsal/Toplam vaka sayısına; <b>Hastaneye Giden Meşguliyet</b> ve <b>Hastane Teslim</b> ise Hastaneye Giden vaka sayısına bölünür. Vaka ve Hastaneye Gidenler sütunlarında oran (%) gösterilir.<br>' +
@@ -2005,7 +2004,7 @@ function renderEkipSunuRapor(def, body, hazir, ts) {
   const topRow = '<tr style="background:#fff200;font-weight:800;border-top:2px solid #1e2f4f"><td style="text-align:center">TOPLAM</td>' +
     pv.genelTop.map(v => '<td style="text-align:center">' + v.toLocaleString("tr-TR") + "</td>").join("") + "</tr>";
   body.innerHTML = snapNot(ts) +
-    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><button type="button" class="pri" id="btnSunuEkibe">📤 Ekibe Gönder</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><button type="button" class="pri" id="btnSunuEkibe">📤 Ekibe Gönder</button><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + ths + '</tr></thead><tbody>' + ashiTopRow + bodyRows + oasRow + topRow + '</tbody></table></div>';
   $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "EKIP_VAKA_ISTATISTIK_SUNU", "Ekip Sunu");
@@ -2239,7 +2238,7 @@ function renderHastaneRapor(def, body, hazir, ts) {
   };
   const tablolar = pv.blocks.map(tablo).join("");
   if (pv.ozet.length) aoa.push([], ...pv.ozet);
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     (veriHata ? '<div class="dil-note"><b>Referans listeler veritabanından okunamadı:</b> ' + esc(veriHata) + "</div>" : "") + tablolar +
     (pv.ozet.length ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f;margin-top:12px">' + pv.ozet.map(o => esc(o[0]) + ": <b>" + o[1].toLocaleString("tr-TR") + "</b>").join("<br>") + "</div>" : "");
   const genis = Math.max(...aoa.map(r => r.length));
@@ -2478,10 +2477,10 @@ function renderDinamik(body, def, yer = "istatistik") {
     statsEl.textContent = pv.n.toLocaleString("tr-TR") + " kayıt · " + pv.sutunAd.length + " sütun";
     const LIM = 1000;
     const aoa = [pv.sutunAd].concat(pv.rows);
-    body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
+    body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
       '<div class="tw"><table><thead><tr>' + pv.sutunAd.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
       pv.rows.slice(0, LIM).map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>" +
-      (pv.n > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + " kayıt gösteriliyor; kopyalama ve Excel tüm " + pv.n.toLocaleString("tr-TR") + " kaydı içerir.</div>" : "");
+      (pv.n > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + " kayıt gösteriliyor; kopyalama, Excel ve PDF tüm " + pv.n.toLocaleString("tr-TR") + " kaydı içerir.</div>" : "");
     body.querySelector("#btnDinCopy").onclick = () => kopyalaAoa(aoa, body.querySelector("#dinMsg"));
     body.querySelector("#btnDinXlsx").onclick = () => excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK_LISTE", def.title.replace(/[\\\/?*\[\]:]/g, " "));
     return;
@@ -2502,7 +2501,7 @@ function renderDinamik(body, def, yer = "istatistik") {
   const f = v => v ? v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : '<span class="note">·</span>';
   const tr_ = (r, sum) => "<tr" + (sum ? ' style="background:#eef4ff;font-weight:700"' : "") + ">" + r.map((v, i) => i < nS ? "<td>" + esc(v) + "</td>" : '<td style="text-align:right">' + f(v) + "</td>").join("") + "</tr>";
   const baslik = pv.sutunlu && k === 1 ? '<div class="note" style="margin-top:8px">Hücreler: <b>' + esc(pv.adlar[0]) + "</b> · Üst sütunlar: <b>" + esc(ayar.sutun) + "</b></div>" : "";
-  body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel’e aktar</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
+  body.innerHTML = bas + '<div class="bar"><button type="button" class="okbtn" id="btnDinCopy">Kopyala</button><button type="button" id="btnDinXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' + sifirla + '<span class="note" id="dinMsg"></span></div>' +
     (pv.sayiDegil ? '<div class="dil-note"><b>' + pv.sayiDegil.toLocaleString("tr-TR") + "</b> hücre sayı olmadığı için toplama katılmadı.</div>" : "") + baslik +
     '<div class="tw"><table><thead><tr>' + solTh + h1 + "</tr>" + h2 + "</thead><tbody>" + pv.govde.map(r => tr_(r)).join("") + tr_(pv.toplam, true) + "</tbody></table></div>";
   /* kopyalama / Excel */
@@ -2589,7 +2588,7 @@ function renderIlDisiStat(def, body) {
       '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Sonucu <b>Nakil - hastaneler arası</b> veya <b>Nakil - Diğer (Helikopter Ambulansla Nakil)</b>, Sevk Eden Hastane <b>Çanakkale hastanelerinden biri</b> olan il dışı sevklerin illere göre dağılımı.<br>' +
       '<b>Toplam:</b> ' + grand.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ASHİ:</b> ' + tAshi.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>ÖAS:</b> ' + tOas.toLocaleString("tr-TR") +
       ' &nbsp;·&nbsp; <b>Bölge İçi:</b> ' + tBolgeIci.toLocaleString("tr-TR") + ' &nbsp;·&nbsp; <b>Bölge Dışı:</b> ' + tBolgeDisi.toLocaleString("tr-TR") + '</div>' +
-      '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+      '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
       (rows.length ? '<div class="tw"><table><thead><tr><th>Sevk Edilen İl</th><th>Bölge</th><th style="text-align:right;background:#e2efd9">ASHİ</th><th style="text-align:right;background:#dce6f1">ÖAS</th><th style="text-align:right;background:#e7e6e6">Toplam</th></tr></thead><tbody>' +
         rows.map(g => '<tr><td><b>' + esc(g.il) + '</b></td><td>' + esc(g.bolge) + '</td><td style="text-align:right">' + (g.ashi ? g.ashi.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right">' + (g.oas ? g.oas.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right;font-weight:700">' + g.top.toLocaleString("tr-TR") + '</td></tr>').join("") +
         '</tbody><tfoot><tr style="background:#eef4ff;font-weight:700"><td>TOPLAM</td><td></td><td style="text-align:right">' + tAshi.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + tOas.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + grand.toLocaleString("tr-TR") + '</td></tr></tfoot></table></div>'
@@ -2647,10 +2646,10 @@ function renderIlDisiStat(def, body) {
   const LIM = 1000;
   body.innerHTML = filtreHtml +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(notTxt) + '</div>' +
-    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
-      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama ve Excel tüm kayıtları içerir.</div>' : "")
+      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
   $("#btnStatCopy").onclick = () => kopyalaAoa(aoa, $("#statMsg"));
   $("#btnStatXlsx").onclick = () => excelAoa(aoa, "ISTATISTIK_" + def.id.toUpperCase() + dosyaEk, def.title);
@@ -2685,7 +2684,7 @@ function renderIstatistik() {
   pv = pv || buildPivot(def);
   $("#statStats").textContent = pv.grand.toLocaleString("tr-TR") + " vaka · " + pv.nRow + " ekip · " + pv.nCol + " " + FIELDS[def.col].toLocaleLowerCase("tr-TR") + " değeri";
   const [head, ...rest] = pv.aoa, foot = rest.pop();
-  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel’e aktar</button><span class="note" id="statMsg"></span></div>' +
+  body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><button type="button" id="btnStatXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' style="text-align:right"' : '') + '>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
     rest.map(r => '<tr>' + r.map((v, i) => i === 0 ? '<td><b>' + esc(v) + '</b></td>' : '<td style="text-align:right' + (i === r.length - 1 ? ';font-weight:700' : '') + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td>').join("") + '</tr>').join("") +
     '</tbody><tfoot><tr>' + foot.map((v, i) => '<td style="' + (i ? 'text-align:right;' : '') + 'font-weight:700;background:#eef4ff">' + (i ? v.toLocaleString("tr-TR") : esc(v)) + '</td>').join("") + '</tr></tfoot></table></div>';
@@ -2850,10 +2849,10 @@ function renderAylik() {
   body.innerHTML = filtreHtml +
     (def.not ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(def.not) + '</div>' : "") +
     (eksik.length ? '<div class="note" style="color:var(--warn)">Excel’de bulunamayan sütunlar: ' + eksik.map(esc).join(", ") + '</div>' : "") +
-    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy">Kopyala</button><button type="button" id="btnAylikXlsx">Excel’e aktar</button><span class="note" id="aylikMsg"></span></div>' +
+    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy">Kopyala</button><button type="button" id="btnAylikXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="aylikMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
-      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama ve Excel tüm kayıtları içerir.</div>' : "")
+      (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
   $("#btnAylikCopy").onclick = () => kopyalaAoa(aoa, $("#aylikMsg"));
   $("#btnAylikXlsx").onclick = () => excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
@@ -3200,7 +3199,7 @@ function renderRaporla() {
       '</td><td class="wrap-cell">' + esc(r.yapilmasi_gereken) + (checks[r.chkIdx] && checks[r.chkIdx].info ? ' <a href="#" class="info-lnk" data-rap="' + idx + '">(bilgi için tıklayın)</a>' : '') +
       '</td><td><span class="' + (r.hbys_var ? "pill-wait" : "pill-ok") + '">' + (r.hbys_var ? "Var" : "Yok") + '</span></td></tr>'
     ).join("") + '</tbody></table></div>' +
-    (rows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel’e aktar tüm ' + rows.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+    (rows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF tüm ' + rows.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
 }
 
 function raporlaAoa() {

@@ -405,7 +405,7 @@
           <input id="nbQ" type="search" placeholder="İstasyon, personel, görev veya uyarı ara…" style="min-width:250px" autocomplete="off">
 
           <button type="button" class="okbtn" id="btnNbCopy" style="margin-left:auto">Kopyala</button>
-          <button type="button" id="btnNbXlsx">📗 Excel'e aktar</button>
+          <button type="button" id="btnNbXlsx">📗 Excel</button><button type="button" data-pdf="prev">📕 PDF</button>
           <span class="note" id="nbMsg"></span>
         </div>
 
@@ -479,8 +479,8 @@
           </label>
           <button type="button" class="pri" id="btnNlEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>
           <button type="button" class="okbtn" id="btnNlCopy">Kopyala</button>
-          <button type="button" id="btnNlXlsx">📗 Excel (Bu Sekme)</button>
-          <button type="button" class="pri" id="btnNlXlsxAll">📗 Excel (Tümü)</button>
+          <button type="button" id="btnNlXlsx">📗 Excel (Bu Sekme)</button><button type="button" data-pdf="prev">📕 PDF (Bu Sekme)</button>
+          <button type="button" class="pri" id="btnNlXlsxAll">📗 Excel (Tümü)</button><button type="button" data-pdf="prev" class="pri">📕 PDF (Tümü)</button>
           <span class="note" id="nlMsg"></span>
         </div>
 
@@ -516,6 +516,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -976,7 +979,7 @@ function xlsxStilUygula(ws, aoa) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: typeof raw === "number" ? "center" : "left", wrapText: txt.length > 40 },
+        alignment: { vertical: "center", horizontal: typeof raw === "number" ? "center" : "left", wrapText: true },
         border
       };
     }
@@ -988,7 +991,6 @@ function excelAoa(aoa, ad, sayfa) {
   const maxC = Math.max(1, ...aoa.map(r => r.length));
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
-  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(54, Math.max(11, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3) }));
   xlsxStilUygula(ws, duz);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
@@ -2168,7 +2170,7 @@ function renderNl() {
         '<td>' + esc(nlEksikNot(p)) + '</td>' +
       '</tr>').join("") +
       '</tbody></table>' +
-      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     return;
   }
 
@@ -2194,7 +2196,7 @@ function renderNl() {
         '<td class="wrap-cell">' + esc(g.aciklama) + '</td>' +
       '</tr>').join("") +
       '</tbody></table>' +
-      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     return;
   }
 
@@ -2217,7 +2219,7 @@ function renderNl() {
         '<td>' + esc(nlBosNot(b)) + '</td>' +
       '</tr>').join("") +
       '</tbody></table>' +
-      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     return;
   }
 
@@ -2258,7 +2260,7 @@ function renderNl() {
         '</tr>';
       }).join("") +
       '</tbody></table>' +
-      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
+      (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
     return;
   }
 
@@ -2295,7 +2297,7 @@ function renderNl() {
         : '<span class="note">Bu güne kayıt girilmemiş</span>') + '</td>' +
     '</tr>').join("") +
     '</tbody></table>' +
-    (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' satır gösteriliyor; Kopyala ve Excel aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
+    (list.length > LIM ? '<div class="note" style="padding:6px 10px">İlk ' + LIM + ' satır gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + list.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
 }
 
 function exportNlAllExcel() {
@@ -2305,7 +2307,6 @@ function exportNlAllExcel() {
     const maxC = Math.max(1, ...aoa.map(r => r.length));
     const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
     const ws = XLSX.utils.aoa_to_sheet(duz);
-    ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(54, Math.max(11, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3) }));
     xlsxStilUygula(ws, duz);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };

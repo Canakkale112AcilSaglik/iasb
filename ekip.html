@@ -11,6 +11,9 @@
 <title>İstasyon Ekip Portalı · Çanakkale 112 İASB</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--acc:#1d5fd1;--ok:#146c3a;--okbg:#e6f6ec;--warn:#b42318;--warnbg:#fdecec;--mut:#64748b;--line:#dbe4f3}
 *{box-sizing:border-box}
@@ -398,7 +401,7 @@ button.okbtn:hover{filter:brightness(1.12)}
             <label for="tarihSec" style="margin:0">Tarih:</label>
             <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
           </div>
-          <button type="button" class="b g xls-btn" data-xls="kontrol">Excel'e aktar</button>
+          <button type="button" class="b g xls-btn" data-xls="kontrol">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
         </div>
       </div>
       <div id="kfKpi" class="kpi-grid"></div>
@@ -410,7 +413,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <div class="sub-card" id="viewSorunlu">
         <div class="d-head">
           <h2>Sorunlu Formlar <span class="pill" id="cntSorunlu" style="background:#fdecec;color:#b42318">0</span></h2>
-          <span class="note" id="sorMeta"></span><button type="button" class="b g xls-btn" data-xls="sorunlu">Excel'e aktar</button>
+          <span class="note" id="sorMeta"></span><button type="button" class="b g xls-btn" data-xls="sorunlu">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
         </div>
         <div id="sorKpi" class="kpi-grid"></div>
         <div class="bar">
@@ -424,7 +427,7 @@ button.okbtn:hover{filter:brightness(1.12)}
     <section id="viewHata" class="panel hide">
       <div class="d-head">
         <h2>Nöbet Listesi Hataları</h2>
-        <span class="note" id="hataMeta"></span><button type="button" class="b g xls-btn" data-xls="hata">Excel'e aktar</button>
+        <span class="note" id="hataMeta"></span><button type="button" class="b g xls-btn" data-xls="hata">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
       </div>
       <div id="hataListe"></div>
     </section>
@@ -441,7 +444,7 @@ button.okbtn:hover{filter:brightness(1.12)}
       <div id="sunuAylik">
         <div class="d-head">
           <h3 id="sunuBaslik" style="margin:0;font-size:15px">Aylık Vaka Sayıları</h3>
-          <span class="note" id="sunuMeta"></span><button type="button" class="b g xls-btn" data-xls="sunu">Excel'e aktar</button>
+          <span class="note" id="sunuMeta"></span><button type="button" class="b g xls-btn" data-xls="sunu">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
         </div>
         <div id="sunuListe"></div>
       </div>
@@ -456,7 +459,7 @@ button.okbtn:hover{filter:brightness(1.12)}
     <section id="viewVakalar" class="panel hide">
       <div class="d-head">
         <h2>Vaka Formu</h2>
-        <span class="note" id="vakaMeta"></span><button type="button" class="b g xls-btn" data-xls="vaka">Excel'e aktar</button>
+        <span class="note" id="vakaMeta"></span><button type="button" class="b g xls-btn" data-xls="vaka">Excel</button><button type="button" data-pdf="prev" class="b g">PDF</button>
       </div>
       <div id="vakaListe"></div>
     </section>
@@ -945,7 +948,7 @@ function xlsxStilUygula(ws, aoa, merges) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
         border
       };
     }
@@ -966,7 +969,6 @@ function excelYaz(aoa, dosyaAd, sayfaAd, ekStil) {
   const maxC = Math.max(1, ...aoa.map(r => r.length));
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
-  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(60, Math.max(12, ...duz.map(r => String(r[i] ?? "").length)) + 3) }));
   xlsxStilUygula(ws, duz, null);
   if (typeof ekStil === "function") ekStil(ws, duz);
   const wb = XLSX.utils.book_new();

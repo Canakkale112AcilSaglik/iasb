@@ -472,6 +472,9 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="disa-aktar.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -660,7 +663,7 @@ function xlsxStilUygula(ws, aoa, merges) {
       cell.s = {
         font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
         fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: txt.length > 42 },
+        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
         border
       };
     }
@@ -673,7 +676,6 @@ function excelAoa(aoa, ad, sayfa, merges) {
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges) ws["!merges"] = merges;
-  ws["!cols"] = Array.from({ length: maxC }, (_, i) => ({ wch: Math.min(48, Math.max(10, ...duz.slice(0, 200).map(r => String(r[i] ?? "").length)) + 3) }));
   xlsxStilUygula(ws, duz, merges);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
   const d = new Date(), pd = n => String(n).padStart(2, "0");
@@ -1009,7 +1011,7 @@ function renderKalFormGiris() {
       '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="kfChkKuvoz"' + (kfShowKuvoz ? " checked" : "") + '> Küvöz formlarını göster</label>' +
       '<button type="button" class="pri" id="btnKfEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
       '<button type="button" class="okbtn" id="btnKfCopy">Kopyala</button>' +
-      '<button type="button" id="btnKfXlsx">Excel’e aktar</button>' +
+      '<button type="button" id="btnKfXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
       '<span class="note" id="kfMsg"></span>' +
     '</div>' +
     tableHtml;
@@ -1273,7 +1275,7 @@ function renderSorPivot() {
     tableHtml = '<div class="tw"><table class="sor-piv"><thead><tr>' +
       '<th>Ekip</th><th>Form</th><th>Soru</th><th>Cevap</th><th style="text-align:right">Tekrar</th>' +
       '</tr></thead><tbody>' + trs + '</tbody></table></div>' +
-      (pivRows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' satır gösteriliyor; Kopyala ve Excel’e aktar tüm ' + pivRows.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
+      (pivRows.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' satır gösteriliyor; Kopyala, Excel ve PDF tüm ' + pivRows.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
   }
 
   body.innerHTML =
@@ -1286,7 +1288,7 @@ function renderSorPivot() {
       '<input id="sorSearchInp" type="search" value="' + esc(sorSearch) + '" placeholder="Ekip, form, soru veya cevap ara…" style="min-width:230px">' +
       '<button type="button" class="pri" id="btnSorEkibeGonder" style="margin-left:auto">🚑 Ekibe Gönder</button>' +
       '<button type="button" class="okbtn" id="btnSorCopy">Kopyala</button>' +
-      '<button type="button" id="btnSorXlsx">Excel’e aktar</button>' +
+      '<button type="button" id="btnSorXlsx">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
       '<span class="note" id="sorMsg"></span>' +
     '</div>' +
     tableHtml;
@@ -1698,7 +1700,7 @@ function renderKln() {
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
   let h = '';
-  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy" style="margin-left:auto">Kopyala</button><button type="button" id="klnBtnXls">Excel’e aktar</button><span class="note" id="klnMsg"></span></div>';
+  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy" style="margin-left:auto">Kopyala</button><button type="button" id="klnBtnXls">Excel</button><button type="button" data-pdf="prev">PDF</button><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
 
@@ -2075,11 +2077,6 @@ function ulExportExcel(calc, mode) {
   const ekleOzet = (mod, sayfaAd) => {
     const aoa = buildUlAoa(calc[mod], mod, true);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [
-      { wch: 34 }, { wch: 9 }, { wch: 16 }, { wch: 16 }, { wch: 14 },
-      { wch: 12 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 15 },
-      { wch: 14 }, { wch: 14 }
-    ];
     xlsxStilUygula(ws, aoa);
     for (let R = 1; R < aoa.length; R++) {
       const cC = ws[XLSX.utils.encode_cell({ r: R, c: 2 })];
@@ -2096,10 +2093,6 @@ function ulExportExcel(calc, mode) {
     const sorted = src.slice().sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }) || (b.sn - a.sn));
     const aoa = buildUlIncAoa(sorted, true);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [
-      { wch: 11 }, { wch: 32 }, { wch: 15 }, { wch: 24 },
-      { wch: 42 }, { wch: 22 }, { wch: 16 }, { wch: 16 }
-    ];
     xlsxStilUygula(ws, aoa);
     for (let R = 1; R < aoa.length; R++) {
       const cSn = ws[XLSX.utils.encode_cell({ r: R, c: 7 })];
@@ -2183,8 +2176,8 @@ function renderUlasim() {
       '<div class="bar">' +
         '<input type="search" id="ulSearchInp" placeholder="İstasyon adı veya ekip kodu ara…" value="' + esc(ulSearch) + '" style="min-width:240px">' +
         '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-        '<button type="button" id="btnUlXlsxTek">Excel’e aktar</button>' +
-        '<button type="button" id="btnUlXlsxTumu">Excel’e aktar (Kentsel + Kırsal)</button>' +
+        '<button type="button" id="btnUlXlsxTek">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
+        '<button type="button" id="btnUlXlsxTumu">Excel (Kentsel + Kırsal)</button><button type="button" data-pdf="prev">PDF (Kentsel + Kırsal)</button>' +
         '<span class="note" id="ulMsg"></span>' +
       '</div>';
 
@@ -2304,7 +2297,7 @@ function renderUlasim() {
     '<div class="bar">' +
       '<input type="search" id="ulSearchInp" placeholder="Ekip, protokol, sorumlu, kişi veya sonuç ara…" value="' + esc(ulSearch) + '" style="min-width:260px">' +
       '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" id="btnUlXlsxTek">Excel’e aktar</button>' +
+      '<button type="button" id="btnUlXlsxTek">Excel</button><button type="button" data-pdf="prev">PDF</button>' +
       '<span class="note" id="ulMsg"></span>' +
     '</div>';
 
@@ -2336,7 +2329,7 @@ function renderUlasim() {
         '</tr>'
       ).join("") +
       '</tbody></table></div>' +
-      (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala ve Excel’e aktar tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : '');
+      (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : '');
   }
 
   sec.style.display = "block";

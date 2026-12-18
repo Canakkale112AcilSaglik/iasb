@@ -1,0 +1,485 @@
+/* disa-aktar.js — Excel ve PDF dışa aktarmayı tek dosyada toplar.
+
+   GEREKENLER (bu dosyadan ÖNCE yüklenmeli):
+     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+     <script src="disa-aktar.js"></script>
+   (Sadece Excel kullanan sayfada jsPDF satırları gerekmez, sadece PDF kullananda xlsx gerekmez.)
+
+   1) EXCEL: XLSX.writeFile otomatik sarılır; mevcut "Excel'e aktar" kodlarına dokunmak gerekmez.
+      Tüm hücrelerde metin kaydırma açılır, sütun genişliği ve satır yüksekliği içeriğe göre ayarlanır.
+
+   2) PDF BUTONU: Excel butonunun yanına <button type="button" data-pdf="prev">PDF</button> konur;
+      tıklanınca Excel butonu "PDF modunda" çalışır ve oluşan Excel kitabı aynı içerik/renklerle PDF olarak iner.
+
+   3) HAZIR FONKSİYONLAR (isteğe bağlı, yeni yazılan butonlar için):
+      DisaAktar.excel({ baslik, basliklar:[...], satirlar:[[...],...], dosya, sayfa })
+      DisaAktar.pdf  ({ baslik, altBaslik, basliklar:[...], satirlar:[[...],...], dosya, yon:"l"|"p" })
+      DisaAktar.excelTablo(tabloEl, { baslik, dosya })   // ekrandaki <table>'dan
+      DisaAktar.pdfTablo(tabloEl,   { baslik, dosya })
+      Tabloda dışarıda kalacak sütunun <th>'sine class="no-export" (örn. İşlem butonları sütunu) verilir.
+*/
+(function () {
+  "use strict";
+  if (window.DisaAktar) return;
+  var D = (window.DisaAktar = {});
+
+  /* ============================== ORTAK ============================== */
+  function tarihSaat() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function dosyaAdi(ad, uzanti) {
+    ad = String(ad || "liste").replace(/[\\\/:*?"<>|]+/g, "-").trim() || "liste";
+    return /\.[a-z0-9]{2,4}$/i.test(ad) ? ad : ad + "." + uzanti;
+  }
+  function dizi(satirlar) {
+    return (satirlar || []).map(function (r) {
+      return (r || []).map(function (h) { return h == null ? "" : h; });
+    });
+  }
+
+  /* ========================= 1) EXCEL DÜZENLEYİCİ ========================= */
+  (function () {
+    if (typeof XLSX === "undefined" || XLSX.__duzenKuruldu) return;
+
+    var MAX_GENISLIK = 60;   // karakter; bundan uzun metinler alt satıra kaydırılır
+    var MIN_GENISLIK = 8;
+    var SATIR_PT = 15;       // bir satırın yüksekliği (punto)
+
+    function metin(c) {
+      if (c == null || c.v == null) return "";
+      if (c.t === "n" && c.w) return String(c.w);
+      return String(c.v);
+    }
+    function uzunluk(satir) {
+      var n = 0;
+      for (var i = 0; i < satir.length; i++) {
+        var k = satir.charCodeAt(i);
+        n += k > 0x2E80 ? 2 : (k >= 65 && k <= 90) || k === 304 || k === 350 || k === 286 || k === 199 || k === 214 || k === 220 ? 1.15 : 1;
+      }
+      return n;
+    }
+    function enUzunSatir(t) {
+      var m = 0, p = t.split(/\r?\n/);
+      for (var i = 0; i < p.length; i++) { var u = uzunluk(p[i]); if (u > m) m = u; }
+      return m;
+    }
+    function satirSayisi(t, genislik) {
+      var top = 0, p = t.split(/\r?\n/);
+      for (var i = 0; i < p.length; i++) top += Math.max(1, Math.ceil(uzunluk(p[i]) / Math.max(1, genislik)));
+      return top;
+    }
+
+    function sayfayiDuzenle(ws) {
+      if (!ws || !ws["!ref"]) return;
+      var aralik = XLSX.utils.decode_range(ws["!ref"]);
+      var birlesik = {};
+      (ws["!merges"] || []).forEach(function (m) {
+        for (var r = m.s.r; r <= m.e.r; r++) for (var c = m.s.c; c <= m.e.c; c++) birlesik[r + "," + c] = true;
+      });
+
+      // Sütun genişlikleri (birleşik hücreler hesaba katılmaz)
+      var genis = [], cols = ws["!cols"] || [];
+      for (var C = aralik.s.c; C <= aralik.e.c; C++) {
+        var enUzun = 0;
+        for (var R = aralik.s.r; R <= aralik.e.r; R++) {
+          if (birlesik[R + "," + C]) continue;
+          var h = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+          if (!h) continue;
+          var u = enUzunSatir(metin(h));
+          if (u > enUzun) enUzun = u;
+        }
+        var mevcut = cols[C] && (cols[C].wch || (cols[C].wpx ? cols[C].wpx / 7 : 0)) || 0;
+        var w = Math.max(MIN_GENISLIK, Math.min(MAX_GENISLIK, Math.ceil(enUzun) + 2));
+        if (mevcut > w) w = mevcut;   // elle verilmiş daha geniş değer korunur
+        cols[C] = Object.assign({}, cols[C], { wch: w });
+        genis[C] = w;
+      }
+      ws["!cols"] = cols;
+
+      // Metin kaydırma + satır yüksekliği
+      var rows = ws["!rows"] || [];
+      for (var R2 = aralik.s.r; R2 <= aralik.e.r; R2++) {
+        var satir = 1;
+        for (var C2 = aralik.s.c; C2 <= aralik.e.c; C2++) {
+          var ad = XLSX.utils.encode_cell({ r: R2, c: C2 });
+          var hc = ws[ad];
+          if (!hc || hc.v == null) continue;
+          var s = hc.s || {};
+          hc.s = Object.assign({}, s, { alignment: Object.assign({ vertical: "top" }, s.alignment, { wrapText: true }) });
+          if (!birlesik[R2 + "," + C2]) {
+            var t = metin(hc);
+            if (t) satir = Math.max(satir, satirSayisi(t, (genis[C2] || MIN_GENISLIK) - 1));
+          }
+        }
+        if (satir > 1) {
+          var yuk = Math.min(409, satir * SATIR_PT);
+          var oncekiSatir = rows[R2] || {};
+          rows[R2] = Object.assign({}, oncekiSatir, { hpt: Math.max(oncekiSatir.hpt || 0, yuk) });
+        }
+      }
+      ws["!rows"] = rows;
+    }
+
+    function kitabiDuzenle(wb) {
+      if (!wb || !wb.Sheets || wb.__duzenlendi) return;
+      Object.keys(wb.Sheets).forEach(function (ad) {
+        try { sayfayiDuzenle(wb.Sheets[ad]); } catch (e) { /* düzenleme başarısız olursa dosya yine de indirilir */ }
+      });
+      wb.__duzenlendi = true;
+    }
+
+    ["writeFile", "writeFileXLSX"].forEach(function (ad) {
+      var asil = XLSX[ad];
+      if (typeof asil !== "function") return;
+      XLSX[ad] = function (wb, dosya) {
+        kitabiDuzenle(wb);
+        // PDF butonu Excel butonunu "PDF modunda" tıklattıysa aynı kitap PDF olarak indirilir
+        if (D.pdfMod) { D.pdfMod = false; D.pdfKitap(wb, dosya); return; }
+        return asil.apply(XLSX, arguments);
+      };
+    });
+    XLSX.__duzenKuruldu = true;
+  })();
+
+  /* ========================= 2) HAZIR EXCEL FONKSİYONU ========================= */
+  D.excel = function (o) {
+    o = o || {};
+    if (typeof XLSX === "undefined") { alert("Excel kütüphanesi (xlsx-js-style) yüklenmemiş."); return; }
+    var bas = o.basliklar || [], sat = dizi(o.satirlar), n = Math.max(bas.length, sat[0] ? sat[0].length : 0);
+    var aoa = [], basSatir = 0;
+    if (o.baslik) { aoa.push([o.baslik]); basSatir = 1; }
+    aoa.push(bas);
+    sat.forEach(function (r) { aoa.push(r); });
+
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    var kenar = { style: "thin", color: { rgb: "BFBFBF" } };
+    var cerceve = { top: kenar, bottom: kenar, left: kenar, right: kenar };
+
+    if (o.baslik && n > 0) {
+      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: n - 1 } }];
+      ws["A1"].s = { font: { bold: true, sz: 14 }, alignment: { vertical: "center" } };
+    }
+    for (var C = 0; C < n; C++) {
+      var hb = ws[XLSX.utils.encode_cell({ r: basSatir, c: C })];
+      if (hb) hb.s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: o.baslikRenk || "1F4E79" } }, border: cerceve, alignment: { vertical: "center" } };
+      for (var R = basSatir + 1; R < aoa.length; R++) {
+        var h = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+        if (h) h.s = { border: cerceve };
+      }
+    }
+    if (bas.length && aoa.length > basSatir + 1) {
+      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: basSatir, c: 0 }, e: { r: aoa.length - 1, c: n - 1 } }) };
+    }
+
+    var wb = XLSX.utils.book_new();
+    var sayfa = String(o.sayfa || o.baslik || "Liste").replace(/[\[\]:*?\/\\]/g, " ").substring(0, 31) || "Liste";
+    XLSX.utils.book_append_sheet(wb, ws, sayfa);
+    XLSX.writeFile(wb, dosyaAdi(o.dosya || o.baslik, "xlsx"));   // sarılı writeFile düzenlemeyi yapar
+  };
+
+  /* ========================= 3) PDF ========================= */
+  // Türkçe karakterler için gömülecek font (Helvetica ş, ğ, İ, ı gösteremez).
+  // İstersen fontları repoya koyup yolları değiştir: D.fontYol.normal = "fonts/DejaVuSans.ttf"
+  D.fontYol = {
+    normal: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf",
+    bold: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans-Bold.ttf"
+  };
+  var fontOnbellek = null;
+
+  function bufB64(buf) {
+    var b = new Uint8Array(buf), s = "", P = 0x8000;
+    for (var i = 0; i < b.length; i += P) s += String.fromCharCode.apply(null, b.subarray(i, i + P));
+    return btoa(s);
+  }
+  function fontYukle() {
+    if (fontOnbellek) return fontOnbellek;
+    fontOnbellek = Promise.all([fetch(D.fontYol.normal), fetch(D.fontYol.bold)])
+      .then(function (rs) {
+        if (!rs[0].ok || !rs[1].ok) throw new Error("Font indirilemedi");
+        return Promise.all(rs.map(function (r) { return r.arrayBuffer(); }));
+      })
+      .then(function (bs) { return { normal: bufB64(bs[0]), bold: bufB64(bs[1]) }; })
+      .catch(function (e) {
+        console.warn("PDF fontu yüklenemedi, Türkçe karakterler sadeleştirilecek:", e);
+        fontOnbellek = null;
+        return null;
+      });
+    return fontOnbellek;
+  }
+  var TR = { "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G", "ı": "i", "İ": "I", "ç": "c", "Ç": "C", "ö": "o", "Ö": "O", "ü": "u", "Ü": "U" };
+  function trSade(s) { return String(s).replace(/[şŞğĞıİçÇöÖüÜ]/g, function (k) { return TR[k]; }); }
+
+  D.pdf = function (o) {
+    o = o || {};
+    var J = window.jspdf && window.jspdf.jsPDF;
+    if (!J) { alert("PDF kütüphanesi (jsPDF) yüklenmemiş."); return Promise.reject(new Error("jsPDF yok")); }
+
+    var bas = (o.basliklar || []).map(String);
+    var sat = dizi(o.satirlar).map(function (r) { return r.map(String); });
+    var n = Math.max(bas.length, sat[0] ? sat[0].length : 0);
+    var yon = o.yon || (n > 6 ? "l" : "p");
+    var punto = o.punto || (n > 14 ? 6 : n > 10 ? 7 : n > 7 ? 8 : 9);
+    var renk = o.baslikRenk || [31, 78, 121];
+    if (typeof renk === "string") {
+      var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(renk);
+      renk = m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [31, 78, 121];
+    }
+
+    return fontYukle().then(function (f) {
+      var doc = new J({ orientation: yon, unit: "pt", format: "a4" });
+      var aile = "helvetica", tr = function (s) { return s; };
+      if (f) {
+        doc.addFileToVFS("DejaVuSans.ttf", f.normal);
+        doc.addFont("DejaVuSans.ttf", "DejaVu", "normal");
+        doc.addFileToVFS("DejaVuSans-Bold.ttf", f.bold);
+        doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
+        aile = "DejaVu";
+      } else {
+        tr = trSade;
+      }
+      var kenar = 30, sayfaG = doc.internal.pageSize.getWidth();
+
+      var y = 36;
+      if (o.baslik) {
+        doc.setFont(aile, "bold"); doc.setFontSize(14);
+        doc.text(tr(o.baslik), kenar, y);
+        y += 16;
+      }
+      doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
+      var alt = (o.altBaslik ? o.altBaslik + "  •  " : "") + "Oluşturma: " + tarihSaat() + "  •  " + sat.length + " kayıt";
+      doc.text(tr(alt), kenar, y);
+      doc.setTextColor(0);
+      y += 10;
+
+      // Kısa içerikli sütunlar sadece gerektiği kadar yer alsın, uzunlar kalanı paylaşsın
+      var colStyles = {};
+      for (var C = 0; C < n; C++) {
+        var enUzun = (bas[C] || "").length;
+        for (var R = 0; R < Math.min(sat.length, 200); R++) enUzun = Math.max(enUzun, (sat[R][C] || "").length);
+        if (enUzun <= 12) colStyles[C] = { cellWidth: "wrap" };
+      }
+
+      doc.autoTable({
+        head: bas.length ? [bas.map(tr)] : undefined,
+        body: sat.map(function (r) { return r.map(tr); }),
+        startY: y,
+        margin: { left: kenar, right: kenar, top: 36, bottom: 34 },
+        styles: { font: aile, fontSize: punto, cellPadding: 3, overflow: "linebreak", valign: "top", lineWidth: 0.3, lineColor: [200, 200, 200] },
+        headStyles: { fillColor: renk, textColor: 255, fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [245, 247, 250] },
+        columnStyles: colStyles,
+        showHead: "everyPage"
+      });
+
+      var top = doc.getNumberOfPages(), yuk = doc.internal.pageSize.getHeight();
+      for (var i = 1; i <= top; i++) {
+        doc.setPage(i);
+        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(120);
+        doc.text(tr("Sayfa " + i + " / " + top), sayfaG - kenar, yuk - 16, { align: "right" });
+        if (o.altBilgi) doc.text(tr(o.altBilgi), kenar, yuk - 16);
+      }
+      doc.save(dosyaAdi(o.dosya || o.baslik, "pdf"));
+    });
+  };
+
+
+  /* ===================== 3b) EXCEL KİTABINDAN PDF (PDF butonları) =====================
+     Sayfadaki "Excel" butonu XLSX.writeFile'a bir kitap verir; PDF butonu aynı butonu PDF modunda
+     tıklatır ve o kitabı (renkler, birleşik hücreler, çok sayfalı olanlar dahil) PDF'e çevirir.
+     Buton: <button type="button" data-pdf="prev">PDF</button>  (Excel butonunun hemen sağına konur) */
+  function rgb(h) {
+    if (!h) return null;
+    h = String(h).replace(/^#/, "");
+    if (h.length === 8) h = h.slice(2);
+    if (h.length !== 6) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function gosterim(c) {
+    if (!c || c.v == null) return "";
+    if (c.t === "b") return c.v ? "Evet" : "Hayır";
+    if (c.t === "n") {
+      var z = c.z || "", v = c.v;
+      if (z && z !== "General" && XLSX.SSF && XLSX.SSF.is_date(z)) { try { return XLSX.utils.format_cell(c); } catch (e) {} }
+      if (/%/.test(z)) {
+        var dp = (/\.(0+)/.exec(z) || [0, ""])[1].length;
+        return (v * 100).toLocaleString("tr-TR", { minimumFractionDigits: dp, maximumFractionDigits: dp }) + "%";
+      }
+      if (z && z !== "General") {
+        var dc = (/\.(0+)/.exec(z) || [0, ""])[1].length;
+        return v.toLocaleString("tr-TR", { minimumFractionDigits: dc, maximumFractionDigits: dc, useGrouping: /#,##0/.test(z) });
+      }
+      return v.toLocaleString("tr-TR", { maximumFractionDigits: 6, useGrouping: false });
+    }
+    if (c.t === "d" && c.v instanceof Date) {
+      var p = function (n) { return (n < 10 ? "0" : "") + n; };
+      return p(c.v.getDate()) + "." + p(c.v.getMonth() + 1) + "." + c.v.getFullYear();
+    }
+    return String(c.v);
+  }
+  function sayfaVerisi(ws) {
+    var ref = XLSX.utils.decode_range(ws["!ref"]);
+    var nR = ref.e.r + 1, nC = ref.e.c + 1, birles = {}, kapali = {};
+    (ws["!merges"] || []).forEach(function (m) {
+      birles[m.s.r + "," + m.s.c] = { cs: m.e.c - m.s.c + 1, rs: m.e.r - m.s.r + 1 };
+      for (var r = m.s.r; r <= m.e.r; r++) for (var c = m.s.c; c <= m.e.c; c++)
+        if (r !== m.s.r || c !== m.s.c) kapali[r + "," + c] = true;
+    });
+    var cols = ws["!cols"] || [], wch = [];
+    for (var c0 = 0; c0 < nC; c0++) wch.push((cols[c0] && cols[c0].wch) || 10);
+    var satirlar = [];
+    for (var R = 0; R < nR; R++) {
+      var hucreler = [], bos = true, beyaz = false;
+      for (var C = 0; C < nC; C++) {
+        if (kapali[R + "," + C]) continue;
+        var cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+        var txt = gosterim(cell);
+        if (txt !== "") bos = false;
+        var st = (cell && cell.s) || {}, stil = {};
+        var fill = st.fill && st.fill.fgColor && rgb(st.fill.fgColor.rgb);
+        var fc = st.font && st.font.color && rgb(st.font.color.rgb);
+        if (fill) stil.fillColor = fill;
+        if (fc) stil.textColor = fc;
+        if (st.font && st.font.bold) stil.fontStyle = "bold";
+        var h = st.alignment && st.alignment.horizontal;
+        if (h) stil.halign = h === "center" ? "center" : h === "right" ? "right" : "left";
+        if (C === 0 && fc && fc[0] === 255 && fc[1] === 255 && fc[2] === 255) beyaz = true;
+        var d = { content: txt, styles: stil }, b = birles[R + "," + C];
+        if (b) { if (b.cs > 1) d.colSpan = b.cs; if (b.rs > 1) d.rowSpan = b.rs; }
+        hucreler.push(d);
+      }
+      satirlar.push({ hucreler: hucreler, bos: bos, beyaz: beyaz });
+    }
+    return { satirlar: satirlar, wch: wch, nC: nC };
+  }
+
+  D.pdfKitap = function (wb, dosya) {
+    var J = window.jspdf && window.jspdf.jsPDF;
+    if (!J) { alert("PDF kütüphanesi (jsPDF) yüklenemedi."); return Promise.reject(new Error("jsPDF yok")); }
+    var adlar = (wb.SheetNames || []).filter(function (n) { return wb.Sheets[n] && wb.Sheets[n]["!ref"]; });
+    if (!adlar.length) { alert("Aktarılacak veri yok."); return Promise.resolve(); }
+    var veriler = adlar.map(function (n) { return sayfaVerisi(wb.Sheets[n]); });
+
+    return fontYukle().then(function (f) {
+      var KENAR = 28, A4 = { p: [595.28, 841.89], l: [841.89, 595.28] };
+      var aile = "helvetica", tr = function (s) { return s; };
+      var doc = null;
+      if (!f) tr = trSade;
+
+      veriler.forEach(function (v, si) {
+        var dene = function (fs) { var t = 0; v.wch.forEach(function (w) { t += w * 0.6 * fs + 5; }); return t; };
+        var yon = dene(8) > A4.p[0] - 2 * KENAR ? "l" : "p";
+        var avail = A4[yon][0] - 2 * KENAR;
+        var fs = 9; while (fs > 5.5 && dene(fs) > avail) fs -= 0.5;
+        var toplam = dene(fs), olcek = toplam > avail ? avail / toplam : 1;
+        var cs = {};
+        v.wch.forEach(function (w, i) { cs[i] = { cellWidth: (w * 0.6 * fs + 5) * olcek }; });
+
+        if (!doc) {
+          doc = new J({ orientation: yon, unit: "pt", format: "a4" });
+          if (f) {
+            doc.addFileToVFS("DejaVuSans.ttf", f.normal); doc.addFont("DejaVuSans.ttf", "DejaVu", "normal");
+            doc.addFileToVFS("DejaVuSans-Bold.ttf", f.bold); doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
+            aile = "DejaVu";
+          }
+        } else {
+          doc.addPage("a4", yon);
+        }
+
+        doc.setFont(aile, "bold"); doc.setFontSize(12); doc.setTextColor(20, 33, 59);
+        doc.text(tr(adlar[si]), KENAR, 32);
+        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
+        doc.text(tr("Oluşturma: " + tarihSaat() + "  •  " + v.satirlar.length + " satır"), KENAR, 44);
+        doc.setTextColor(0);
+
+        // Baştaki beyaz yazılı (koyu zeminli) satırlar başlık sayılır ve her sayfada tekrarlanır
+        var hSay = 0;
+        while (hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
+        var hazirla = function (r) {
+          if (r.bos) return [{ content: "", colSpan: v.nC, styles: { minCellHeight: 4, cellPadding: 0, lineWidth: 0, fillColor: [255, 255, 255] } }];
+          return r.hucreler.map(function (h) {
+            var o = { content: tr(h.content), styles: h.styles };
+            if (h.colSpan) o.colSpan = h.colSpan;
+            if (h.rowSpan) o.rowSpan = h.rowSpan;
+            return o;
+          });
+        };
+        doc.autoTable({
+          head: hSay ? v.satirlar.slice(0, hSay).map(hazirla) : undefined,
+          body: v.satirlar.slice(hSay).map(hazirla),
+          startY: 54,
+          margin: { left: KENAR, right: KENAR, top: 34, bottom: 34 },
+          theme: "plain",
+          tableWidth: toplam * olcek,
+          styles: { font: aile, fontSize: fs, cellPadding: 2.5, overflow: "linebreak", valign: "middle", lineWidth: 0.3, lineColor: [203, 213, 225], textColor: [28, 36, 48] },
+          columnStyles: cs,
+          showHead: "everyPage"
+        });
+      });
+
+      var top = doc.getNumberOfPages();
+      for (var i = 1; i <= top; i++) {
+        doc.setPage(i);
+        var pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(120);
+        doc.text(tr("Sayfa " + i + " / " + top), pw - KENAR, ph - 16, { align: "right" });
+      }
+      doc.save(dosyaAdi(String(dosya || "liste").replace(/\.xlsx?$/i, ""), "pdf"));
+    });
+  };
+
+  // PDF butonları: Excel butonunun hemen sağındaki <button data-pdf="prev"> (ya da data-pdf="<excel buton id>")
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("[data-pdf]");
+    if (!b) return;
+    var k = b.getAttribute("data-pdf");
+    var hedef = k === "prev" ? b.previousElementSibling : document.getElementById(k);
+    if (!hedef) return;
+    ev.preventDefault();
+    D.pdfMod = true;
+    try { hedef.click(); } finally { D.pdfMod = false; }
+  }, true);
+
+  /* ========================= 4) EKRANDAKİ TABLODAN ========================= */
+  function gorunur(el) {
+    var cs = window.getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  }
+  function hucreMetni(c) {
+    var inp = c.querySelector("input:not([type=checkbox]):not([type=button]), select, textarea");
+    var t = inp ? inp.value : (c.innerText != null ? c.innerText : c.textContent);
+    return String(t || "").replace(/[ \t]+\n/g, "\n").trim();
+  }
+  D.tablodan = function (tablo) {
+    if (typeof tablo === "string") tablo = document.querySelector(tablo);
+    if (!tablo) return { basliklar: [], satirlar: [] };
+    var hr = tablo.querySelector("thead tr:last-child") || tablo.querySelector("tr");
+    var ths = hr ? Array.prototype.slice.call(hr.children) : [];
+    var kolonlar = [];
+    ths.forEach(function (th, i) {
+      if (th.classList.contains("no-export") || th.getAttribute("data-export") === "false" || !gorunur(th)) return;
+      kolonlar.push(i);
+    });
+    var basliklar = kolonlar.map(function (i) { return hucreMetni(ths[i]); });
+    var satirlar = [];
+    var govde = tablo.tBodies.length ? Array.prototype.slice.call(tablo.tBodies) : [tablo];
+    govde.forEach(function (tb) {
+      Array.prototype.forEach.call(tb.rows, function (tr) {
+        if (tr === hr || !gorunur(tr)) return;
+        if (tr.querySelector("th") && !tr.querySelector("td")) return;
+        satirlar.push(kolonlar.map(function (i) { return tr.children[i] ? hucreMetni(tr.children[i]) : ""; }));
+      });
+    });
+    return { basliklar: basliklar, satirlar: satirlar };
+  };
+  D.excelTablo = function (tablo, o) {
+    var v = D.tablodan(tablo);
+    D.excel(Object.assign({}, o, { basliklar: v.basliklar, satirlar: v.satirlar }));
+  };
+  D.pdfTablo = function (tablo, o) {
+    var v = D.tablodan(tablo);
+    return D.pdf(Object.assign({}, o, { basliklar: v.basliklar, satirlar: v.satirlar }));
+  };
+})();
