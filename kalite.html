@@ -1489,7 +1489,7 @@ function klnIsle(aoa, map) {
   const idx = map.idx, rows = [];
   const info = {
     dosyaToplam: 0, kdvDisi: 0, toplam: 0,
-    cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, elenen: 0, elenenNeden: { tani: 0, cinsiyet: 0, bolge: 0, sonuc: 0 },
+    cinsiyetYok: 0, bolgeYok: 0, triyajYok: 0, yasYok: 0, elenen: 0, elenenNeden: { tani: 0, cinsiyet: 0, bolge: 0, sonuc: 0, triyaj: 0, yas: 0 },
     aralikDisi: [], erkekKd: [], sonucYok: new Map(),
     detay: [], ay: Array(12).fill(0)
   };
@@ -1506,7 +1506,7 @@ function klnIsle(aoa, map) {
     if (!klnHasKdv(kkmAcik)) { info.kdvDisi++; continue; }
     // Teşhis grubu, cinsiyet, kentsel/kırsal veya vaka sonucundan biri boş ya da "-" ise vaka hesaba alınmaz
     const bosMu = v => /^[\s\-–—]*$/.test(String(v ?? ""));
-    const neden = [["tani", k1], ["cinsiyet", cins], ["bolge", get(row, idx.bolge)], ["sonuc", sRaw]].filter(([, v]) => bosMu(v)).map(([n]) => n);
+    const neden = [["tani", k1], ["cinsiyet", cins], ["bolge", get(row, idx.bolge)], ["sonuc", sRaw], ["triyaj", get(row, idx.triyaj)], ["yas", get(row, idx.yas) || get(row, idx.yasDetay)]].filter(([, v]) => bosMu(v)).map(([n]) => n);
     if (neden.length) { info.elenen++; neden.forEach(n => info.elenenNeden[n]++); continue; }
 
     info.toplam++;
@@ -1723,8 +1723,8 @@ function renderKln() {
   if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> KDV vakası");
   if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> KDV vakası");
   if (i.elenen) {
-    const en = i.elenenNeden, nd = [["tanı kodu", en.tani], ["cinsiyet", en.cinsiyet], ["kentsel/kırsal", en.bolge], ["vaka sonucu", en.sonuc]].filter(x => x[1]).map(x => x[0] + " " + x[1]);
-    notlar.push("Teşhis grubu, cinsiyet, kentsel/kırsal veya vaka sonucu boş ya da “-” olan <b>" + i.elenen + "</b> KDV vakası hesaba alınmadı (" + nd.join(", ") + ")");
+    const en = i.elenenNeden, nd = [["tanı kodu", en.tani], ["cinsiyet", en.cinsiyet], ["kentsel/kırsal", en.bolge], ["vaka sonucu", en.sonuc], ["triyaj", en.triyaj], ["yaş", en.yas]].filter(x => x[1]).map(x => x[0] + " " + x[1]);
+    notlar.push("Teşhis grubu, cinsiyet, kentsel/kırsal, vaka sonucu, triyaj veya yaş boş ya da “-” olan <b>" + i.elenen + "</b> KDV vakası hesaba alınmadı (" + nd.join(", ") + ")");
   }
   if (i.aralikDisi.length) notlar.push("Tanımlı " + KLN_GRUPLAR.length + " ICD10 grubu dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
