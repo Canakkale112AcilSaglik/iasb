@@ -1336,27 +1336,38 @@ function resetSorunluData(silent) {
 /* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu (KKM Açıklama: KDV -> BJ ICD10 1. Seviye İlk Kod) ===== */
 let klnRows = [], klnHeaders = [], klnFileName = "", klnSheetName = "", klnInfo = null;
 
+/* ICD10 grupları: ilk kodun harf+2 hane değeri (A00=0, B00=100 … Z99=2599) aralıklara göre eşleştirilir.
+   a: [min, max] aralıkları, dec: yalnızca bu ondalık hanelere izin verir (U07.1 / U07.2). */
+const klnKv = k => (k.charCodeAt(0) - 65) * 100 + parseInt(k.slice(1), 10);
+const klnR = (x, y) => [klnKv(x), klnKv(y)];
 const KLN_GRUPLAR = [
-  { kod: "A00-B99", ad: "BAZI ENFEKSİYÖZ VE PARAZİTER HASTALIKLAR", min: 0, max: 199 },
-  { kod: "C00-D48", ad: "NEOPLAZMLAR", min: 200, max: 348 },
-  { kod: "D50-D89", ad: "KAN VE KAN YAPICI ORGANLARIN HASTALIKLARI VE İMMÜN SİSTEMİN BAZI BOZUKLUKLARI", min: 350, max: 389 },
-  { kod: "E00-E90", ad: "ENDOKRİN, BESLENME VE METABOLİZMA HASTALIKLARI", min: 400, max: 490 },
-  { kod: "F00-F99", ad: "MENTAL VE DAVRANIŞSAL BOZUKLUKLAR", min: 500, max: 599 },
-  { kod: "G00-G99", ad: "SİNİR SİSTEMİ HASTALIKLARI", min: 600, max: 699 },
-  { kod: "H00-H59", ad: "GÖZ VE ADNEKSLERİNİN HASTALIKLARI", min: 700, max: 759 },
-  { kod: "H60-H95", ad: "KULAK VE MASTOİD ÇIKINTI HASTALIKLARI", min: 760, max: 795 },
-  { kod: "I00-I99", ad: "DOLAŞIM SİSTEMİ HASTALIKLARI", min: 800, max: 899 },
-  { kod: "J00-J99", ad: "SOLUNUM SİSTEMİ HASTALIKLARI", min: 900, max: 999 },
-  { kod: "K00-K93", ad: "SİNDİRİM SİSTEMİ HASTALIKLARI", min: 1000, max: 1093 },
-  { kod: "L00-L99", ad: "DERİ VE DERİALTI DOKUNUN HASTALIKLARI", min: 1100, max: 1199 },
-  { kod: "M00-M99", ad: "KAS İSKELET SİSTEMİ VE BAĞ DOKUSU HASTALIKLARI", min: 1200, max: 1299 },
-  { kod: "N00-N99", ad: "GENİTOÜRİNER SİSTEM HASTALIKLARI", min: 1300, max: 1399 },
-  { kod: "O00-O99", ad: "GEBELİK, DOĞUM VE LOHUSALIK", min: 1400, max: 1499 },
-  { kod: "P00-P96", ad: "PERİNATAL DÖNEMDEN KAYNAKLANAN BAZI DURUMLAR", min: 1500, max: 1596 },
-  { kod: "R00-R99", ad: "SEMPTOMLAR, BELİRTİLER VE ANORMAL KLİNİK VE LABORATUVAR BULGULARI, BAŞKA YERDE SINIFLANMAMIŞ", min: 1700, max: 1799 },
-  { kod: "S00-T98", ad: "YARALANMA, ZEHİRLENME VE DIŞ NEDENLERİN BAZI DİĞER SONUÇLARI", min: 1800, max: 1998 },
-  { kod: "V01-Y98", ad: "HASTALIK VE ÖLÜMÜN DIŞ SEBEPLERİ", min: 2101, max: 2498 },
-  { kod: "Z00-Z99", ad: "SAĞLIK SERVİSLERİYLE TEMAS", min: 2500, max: 2599 }
+  { kod: "A00–B99", ad: "ENFEKSİYONLAR", a: [klnR("A00", "B99")] },
+  { kod: "C00–D48", ad: "KANSERLER ve TÜMÖRLER", a: [klnR("C00", "D48")] },
+  { kod: "D50–D89", ad: "KAN ve BAĞIŞIKLIK", a: [klnR("D50", "D89")] },
+  { kod: "E00–E89", ad: "ENDOKRİN ve METABOLİK", a: [klnR("E00", "E89")] },
+  { kod: "F00–F99", ad: "PSİKİYATRİ", a: [klnR("F00", "F99")] },
+  { kod: "G00–G99", ad: "NÖROLOJİK", a: [klnR("G00", "G99")] },
+  { kod: "H00–H59", ad: "GÖZ", a: [klnR("H00", "H59")] },
+  { kod: "H60–H95", ad: "KULAK", a: [klnR("H60", "H95")] },
+  { kod: "I00–I99", ad: "DOLAŞIM", a: [klnR("I00", "I99")] },
+  { kod: "J00–J99", ad: "SOLUNUM", a: [klnR("J00", "J99")] },
+  { kod: "K00–K93", ad: "SİNDİRİM", a: [klnR("K00", "K93")] },
+  { kod: "L00–L99", ad: "CİLDİYE", a: [klnR("L00", "L99")] },
+  { kod: "M00–M99", ad: "KAS ve İSKELET", a: [klnR("M00", "M99")] },
+  { kod: "N00–N99", ad: "GENİTOÜRİNER", a: [klnR("N00", "N99")] },
+  { kod: "O00–O99", ad: "KADIN DOĞUM", a: [klnR("O00", "O99")] },
+  { kod: "P00–P96", ad: "YENİDOĞAN", a: [klnR("P00", "P96")] },
+  { kod: "Q00–Q99", ad: "DOĞUMSAL ANOMALİLER", a: [klnR("Q00", "Q99")] },
+  { kod: "R00–R99", ad: "GENEL SEMPTOM", a: [klnR("R00", "R99")] },
+  { kod: "S00–T07 / T79–T98", ad: "TRAVMA", a: [klnR("S00", "T07"), klnR("T79", "T98")] },
+  { kod: "T20–T32", ad: "YANIK", a: [klnR("T20", "T32")] },
+  { kod: "T36–T65", ad: "ZEHİRLENME", a: [klnR("T36", "T65")] },
+  { kod: "W00–X59", ad: "DİĞER KAZALAR", a: [klnR("W00", "X59")] },
+  { kod: "X60–X84", ad: "SUİCİD GİRİŞİM", a: [klnR("X60", "X84")] },
+  { kod: "X85–Y09", ad: "SALDIRI", a: [klnR("X85", "Y09")] },
+  { kod: "V01–V99", ad: "TRAFİK KAZALARI", a: [klnR("V01", "V99")] },
+  { kod: "Z00–Z99", ad: "SAĞLIK HİZMETİ BAŞVURU NEDENLERİ", a: [klnR("Z00", "Z99")] },
+  { kod: "U07.1 / U07.2", ad: "COVİD-19", a: [klnR("U07", "U07")], dec: ["1", "2"] }
 ];
 
 const KLN_SONUC = ["Nakil - Hastaneye", "Nakil - Red", "Ex - Yerinde Bırakıldı", "Nakil - Diğer", "Görev İptali", "Nakil - Hastaneler Arası", "Yaralı Yok", "Başka Araçla Nakil"];
@@ -1401,16 +1412,16 @@ function klnIlkKod(raw) {
   const s = String(raw ?? "").replace(/[İı]/g, "I").toUpperCase().trim();
   if (!s) return null;
   const ilkParca = s.split(/[,;\n|/]+/)[0] || s;
-  const m = /(?:^|[^A-Z])([A-Z])\s*(\d{2})/.exec(ilkParca) || /(?:^|[^A-Z])([A-Z])\s*(\d{2})/.exec(s);
+  const m = /(?:^|[^A-Z])([A-Z])\s*(\d{2})(?:\s*[.,]?\s*(\d))?/.exec(ilkParca) || /(?:^|[^A-Z])([A-Z])\s*(\d{2})(?:\s*[.,]?\s*(\d))?/.exec(s);
   if (!m) return null;
   const harf = m[1], sayi = parseInt(m[2], 10);
-  return { kod: harf + m[2], val: (harf.charCodeAt(0) - 65) * 100 + sayi };
+  return { kod: harf + m[2] + (m[3] ? "." + m[3] : ""), val: (harf.charCodeAt(0) - 65) * 100 + sayi, dec: m[3] || "" };
 }
 
 function klnGrupIndex(kod1Raw) {
   const ilk = klnIlkKod(kod1Raw);
   if (!ilk) return { gi: -1, ilkKod: "" };
-  const gi = KLN_GRUPLAR.findIndex(g => ilk.val >= g.min && ilk.val <= g.max);
+  const gi = KLN_GRUPLAR.findIndex(g => g.a.some(([mn, mx]) => ilk.val >= mn && ilk.val <= mx) && (!g.dec || g.dec.includes(ilk.dec)));
   return { gi, ilkKod: ilk.kod };
 }
 
@@ -1480,7 +1491,7 @@ function klnIsle(aoa, map) {
     const ekip = get(row, idx.ekip);
     const tarih = get(row, idx.tarih);
     const taniAd = get(row, idx.ad1) || get(row, idx.ad);
-    if (gObj && gObj.kod === "O00-O99" && c === 0) {
+    if (gObj && gObj.kod === "O00–O99" && c === 0) {
       info.erkekKd.push({ kod: k1, ilkKod, ad: taniAd, prot, ist, ekip, tarih });
     }
     if (g < 0) {
@@ -1681,11 +1692,11 @@ function renderKln() {
   if (i.bolgeYok) notlar.push("Kentsel/Kırsal bilgisi olmayan <b>" + i.bolgeYok + "</b> KDV vakası");
   if (i.triyajYok) notlar.push("Triyajı tanınmayan <b>" + i.triyajYok + "</b> KDV vakası");
   if (i.yasYok) notlar.push("Yaşı okunamayan <b>" + i.yasYok + "</b> KDV vakası");
-  if (i.aralikDisi.length) notlar.push("Tanımlı " + KLN_GRUPLAR.length + " harf aralığı dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
+  if (i.aralikDisi.length) notlar.push("Tanımlı " + KLN_GRUPLAR.length + " ICD10 grubu dışında kalan veya ICD10 1. Seviye Tanı Kodu boş olan <b>" + i.aralikDisi.length + "</b> KDV vakası (DİĞER satırında gösterilir)");
   const sY = [...i.sonucYok.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
-  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak ' + KLN_GRUPLAR.length + ' harf aralığına göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
+  let h = '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Kapsam:</b> Yalnızca <b>KKM Açıklama</b> sütununda <b>KDV</b> bulunan kayıtlar alınır · <b>Tanı grubu:</b> <b>ICD10 1. Seviye Tanı Kodu</b> sütunundaki <b>ilk kod</b> baz alınarak ' + KLN_GRUPLAR.length + ' ICD10 grubuna göre gruplanır · <b>Sayfa adı:</b> ' + esc(ay) + '</div>';
   h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy">📋 Kopyala</button><button type="button" class="pri" id="klnBtnXls">📗 Excel indir</button><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
@@ -1695,7 +1706,7 @@ function renderKln() {
       i.aralikDisi.slice(0, 100).map(x => "<tr><td>" + esc(x.kod) + "</td><td>" + esc(x.ilkKod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td><td style='text-align:left;white-space:normal;max-width:300px'>" + esc(x.acik) + "</td></tr>").join("") + "</table></div></details>";
   }
   if (i.erkekKd.length) {
-    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: Erkek hastada O00-O99 (Gebelik, Doğum ve Lohusalık) grubuna giren KDV vakaları (' + i.erkekKd.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>İstasyon</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th></tr>" +
+    h += '<details style="margin-top:10px" open><summary style="cursor:pointer;font-weight:600">🔎 Kontrol: Erkek hastada O00-O99 (KADIN DOĞUM) grubuna giren KDV vakaları (' + i.erkekKd.length + ")</summary><div class='kln-wrap'><table class='kln-tbl'><tr><th>ICD10 1. Seviye</th><th>İlk Kod</th><th>Tanı Adı</th><th>İstasyon</th><th>Ekip</th><th>KKM Protokol</th><th>Tarih</th></tr>" +
       i.erkekKd.slice(0, 30).map(x => "<tr><td>" + esc(x.kod) + "</td><td>" + esc(x.ilkKod) + "</td><td style='text-align:left'>" + esc(x.ad) + "</td><td style='text-align:left'>" + esc(x.ist) + "</td><td>" + esc(x.ekip) + "</td><td>" + esc(x.prot) + "</td><td>" + esc(x.tarih) + "</td></tr>").join("") + "</table></div></details>";
   }
   if (i.detay.length) {
