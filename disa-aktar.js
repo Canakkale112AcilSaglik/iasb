@@ -2,9 +2,10 @@
 
    GEREKENLER (bu dosyadan ÖNCE yüklenmeli):
      <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
      <script src="disa-aktar.js"></script>
+   (dejavu-font.js aynı klasörde durmalı; PDF'te ilk tıklamada kendiliğinden yüklenir.)
    (Sadece Excel kullanan sayfada jsPDF satırları gerekmez, sadece PDF kullananda xlsx gerekmez.)
 
    1) EXCEL: XLSX.writeFile otomatik sarılır; mevcut "Excel'e aktar" kodlarına dokunmak gerekmez.
@@ -182,31 +183,22 @@
 
   /* ========================= 3) PDF ========================= */
   // Türkçe karakterler için gömülecek font (Helvetica ş, ğ, İ, ı gösteremez).
-  // İstersen fontları repoya koyup yolları değiştir: D.fontYol.normal = "fonts/DejaVuSans.ttf"
-  D.fontYol = {
-    normal: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf",
-    bold: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans-Bold.ttf"
-  };
+  // Font, sayfa CSP'sine takılmasın diye fetch ile değil, <script> ile (dejavu-font.js) ilk PDF'te yüklenir.
+  D.fontYol = "dejavu-font.js?v=1";
   var fontOnbellek = null;
-
-  function bufB64(buf) {
-    var b = new Uint8Array(buf), s = "", P = 0x8000;
-    for (var i = 0; i < b.length; i += P) s += String.fromCharCode.apply(null, b.subarray(i, i + P));
-    return btoa(s);
-  }
   function fontYukle() {
+    if (window.DisaFont) return Promise.resolve(window.DisaFont);
     if (fontOnbellek) return fontOnbellek;
-    fontOnbellek = Promise.all([fetch(D.fontYol.normal), fetch(D.fontYol.bold)])
-      .then(function (rs) {
-        if (!rs[0].ok || !rs[1].ok) throw new Error("Font indirilemedi");
-        return Promise.all(rs.map(function (r) { return r.arrayBuffer(); }));
-      })
-      .then(function (bs) { return { normal: bufB64(bs[0]), bold: bufB64(bs[1]) }; })
-      .catch(function (e) {
-        console.warn("PDF fontu yüklenemedi, Türkçe karakterler sadeleştirilecek:", e);
-        fontOnbellek = null;
-        return null;
-      });
+    fontOnbellek = new Promise(function (ok) {
+      var s = document.createElement("script");
+      s.src = D.fontYol;
+      s.onload = function () { ok(window.DisaFont || null); };
+      s.onerror = function () {
+        console.warn("PDF fontu (dejavu-font.js) yüklenemedi, Türkçe karakterler sadeleştirilecek.");
+        fontOnbellek = null; ok(null);
+      };
+      document.head.appendChild(s);
+    });
     return fontOnbellek;
   }
   var TR = { "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G", "ı": "i", "İ": "I", "ç": "c", "Ç": "C", "ö": "o", "Ö": "O", "ü": "u", "Ü": "U" };
