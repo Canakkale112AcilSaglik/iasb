@@ -1698,7 +1698,7 @@ function renderKln() {
   if (sY.length) notlar.push("Tabloda sütunu olmayan vaka sonuçları: " + sY.map(([k, v]) => "<b>" + esc(k) + "</b> (" + v + ")").join(", "));
 
   let h = '';
-  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy">📋 Kopyala</button><button type="button" class="pri" id="klnBtnXls">📗 Excel indir</button><span class="note" id="klnMsg"></span></div>';
+  h += '<div class="bar"><button type="button" class="okbtn" id="klnBtnCopy" style="margin-left:auto">Kopyala</button><button type="button" id="klnBtnXls">Excel’e aktar</button><span class="note" id="klnMsg"></span></div>';
   h += klnHtmlTablo(aoa, merges, sumRowIdx);
   if (notlar.length) h += '<div class="note" style="margin-top:10px;line-height:1.7">⚠️ ' + notlar.join("<br>⚠️ ") + "</div>";
 
@@ -2183,8 +2183,8 @@ function renderUlasim() {
       '<div class="bar">' +
         '<input type="search" id="ulSearchInp" placeholder="İstasyon adı veya ekip kodu ara…" value="' + esc(ulSearch) + '" style="min-width:240px">' +
         '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-        '<button type="button" id="btnUlXlsxTek">📗 Excel (' + P + ')</button>' +
-        '<button type="button" class="pri" id="btnUlXlsxTumu">📗 Excel (Kentsel + Kırsal)</button>' +
+        '<button type="button" id="btnUlXlsxTek">Excel’e aktar</button>' +
+        '<button type="button" id="btnUlXlsxTumu">Excel’e aktar (Kentsel + Kırsal)</button>' +
         '<span class="note" id="ulMsg"></span>' +
       '</div>';
 
@@ -2304,7 +2304,7 @@ function renderUlasim() {
     '<div class="bar">' +
       '<input type="search" id="ulSearchInp" placeholder="Ekip, protokol, sorumlu, kişi veya sonuç ara…" value="' + esc(ulSearch) + '" style="min-width:260px">' +
       '<button type="button" class="okbtn" id="btnUlCopy" style="margin-left:auto">Kopyala</button>' +
-      '<button type="button" class="pri" id="btnUlXlsxTek">📗 Excel (' + P + ' İnceleme)</button>' +
+      '<button type="button" id="btnUlXlsxTek">Excel’e aktar</button>' +
       '<span class="note" id="ulMsg"></span>' +
     '</div>';
 
