@@ -1,56 +1,73 @@
-/* Tüm sayfaların ortak üst bölümü, sayfa menüsü, alt bilgisi, çıkış ve ilk şifre kuralı.
+/* IASB - Ortak Üst Menü, Alt Bilgi, Çıkış, Şifre Kuralı
+   Bağımlılıklar: config.js, utils.js (önce onlar yüklenmeli)
    Kullanım: <div id="ortak-ust" data-sayfa="ajanda"></div><script src="ortak.js"></script> */
-(function(){
-  const SAYFALAR={
-    index:['index.html','🏠 Ana Sayfa','Dashboard'],
-    ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
-    bildirim:['bildirim.html','🔔 Yardım/Bildirim','Yardım/Bildirim'],
-    bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
-    ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
-    asos:['asos.html','📊 ASOS','ASOS'],
-    ayniyat:['ayniyat.html','🏷️ Ayniyat','Ayniyat'],
-    bilgi_sistemleri:['bilgi-sistemleri.html','💻 Bilgi Sistemleri','Bilgi Sistemleri'],
-    depo:['depo.html','📦 Depo','Depo'],
-    disiplin:['disiplin.html','⚖️ Disiplin','Disiplin'],
-    egitim:['egitim.html','🎓 Eğitim','Eğitim'],
-    kalite:['kalite.html','✅ Kalite','Kalite'],
-    personel:['personel.html','👥 Personel','Personel'],
-    tibbi_cihaz:['tibbi-cihaz.html','🩺 Tıbbi Cihaz','Tıbbi Cihaz'],
-    arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
-    skkm:['skkm.html','🚨 SKKM','SKKM'],
-    sakom:['sakom.html','📡 SAKOM','SAKOM'],
-    gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // GÖREV-TANIMLARI-GEÇİCİ
-    genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
-  };
-  // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
-  // (Bu yalnızca arayüz denetimidir; veri güvenliği Supabase RLS politikalarıyla sağlanır.)
-  const BK=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
-  const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
-  const YETKI={
-    ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
-    asos:p=>p.rol==='admin',
-    ayniyat:p=>p.rol==='admin'||birimde(p,'AYNİYAT BİRİMİ'),
-    bilgi_sistemleri:p=>p.rol==='admin'||birimde(p,'BİLGİ SİSTEMLERİ BİRİMİ'),
-    depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ'),
-    disiplin:p=>p.rol==='admin'||birimde(p,'DİSİPLİN BİRİMİ'),
-    egitim:p=>p.rol==='admin'||birimde(p,'EĞİTİM BİRİMİ'),
-    kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
-    personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
-    tibbi_cihaz:p=>p.rol==='admin'||birimde(p,'TIBBİ CİHAZ BİRİMİ'),
-    arsiv:p=>p.rol==='admin'||birimde(p,'ARŞİV BİRİMİ'),
-    skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
-    sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
-  };
-  const ALT='Çanakkale İASB © 2026 • Agonya V2.6.11';
-  const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
-  const $=id=>document.getElementById(id);
-  const SB_URL='https://adylgqlzumwnzgehqjwf.supabase.co';
-  const SB_KEY='sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4';
-  const OTURUM='sb-adylgqlzumwnzgehqjwf-auth-token';
-  const yer=$('ortak-ust'),aktif=yer.dataset.sayfa;
+(function () {
+  'use strict';
 
-  const css=document.createElement('style');
-  css.textContent=`
+  // --- Dış modüllerden referans ---
+  const C = window.IASB_CONFIG;
+  const U = window.IASB_UTILS;
+  const DB = window.IASB_DB;
+
+  if (!C || !U) {
+    console.error('[ortak.js] config.js veya utils.js yüklenmedi!');
+    return;
+  }
+
+  const $ = U.$;
+  const SAYFALAR = {
+    index: ['index.html', '🏠 Ana Sayfa', 'Dashboard'],
+    ajanda: ['ajanda.html', '🗓️ Ajanda', 'Kurumsal Ajanda'],
+    bildirim: ['bildirim.html', '🔔 Yardım/Bildirim', 'Yardım/Bildirim'],
+    bulten: ['bulten.html', '📰 Bülten', 'Haftalık Bülten'],
+    ambulans: ['ambulans.html', '🚑 Ambulans', 'Ambulans'],
+    asos: ['asos.html', '📊 ASOS', 'ASOS'],
+    ayniyat: ['ayniyat.html', '🏷️ Ayniyat', 'Ayniyat'],
+    bilgi_sistemleri: ['bilgi-sistemleri.html', '💻 Bilgi Sistemleri', 'Bilgi Sistemleri'],
+    depo: ['depo.html', '📦 Depo', 'Depo'],
+    disiplin: ['disiplin.html', '⚖️ Disiplin', 'Disiplin'],
+    egitim: ['egitim.html', '🎓 Eğitim', 'Eğitim'],
+    kalite: ['kalite.html', '✅ Kalite', 'Kalite'],
+    personel: ['personel.html', '👥 Personel', 'Personel'],
+    tibbi_cihaz: ['tibbi-cihaz.html', '🩺 Tıbbi Cihaz', 'Tıbbi Cihaz'],
+    arsiv: ['arsiv.html', '🗄️ Arşiv', 'Arşiv'],
+    skkm: ['skkm.html', '🚨 SKKM', 'SKKM'],
+    sakom: ['sakom.html', '📡 SAKOM', 'SAKOM'],
+    gorev: ['gorev-tanimlari.html', '📋 Görev Tanımları Çalışması', 'Görev Tanımları Çalışması'],
+    genel: ['genel-bilgiler.html', 'ℹ️ Genel Bilgiler', 'Genel Bilgiler']
+  };
+
+  // Sayfa yetkileri (UI gizleme için; veri güvenliği RLS'de)
+  const BK = s => String(s || '').trim().toLocaleUpperCase('tr-TR');
+  const birimde = (p, ...l) => Array.isArray(p?.birimler) && p.birimler.some(b => l.includes(BK(b)));
+
+  const YETKI = {
+    ambulans: p => p.rol === 'admin' || birimde(p, 'AMBULANS BAKIM BİRİMİ', 'TEKNİK BİRİM'),
+    asos: p => p.rol === 'admin',
+    ayniyat: p => p.rol === 'admin' || birimde(p, 'AYNİYAT BİRİMİ'),
+    bilgi_sistemleri: p => p.rol === 'admin' || birimde(p, 'BİLGİ SİSTEMLERİ BİRİMİ'),
+    depo: p => p.rol === 'admin' || birimde(p, 'DEPO BİRİMİ'),
+    disiplin: p => p.rol === 'admin' || birimde(p, 'DİSİPLİN BİRİMİ'),
+    egitim: p => p.rol === 'admin' || birimde(p, 'EĞİTİM BİRİMİ'),
+    kalite: p => p.rol === 'admin' || birimde(p, 'KALİTE BİRİMİ'),
+    personel: p => p.rol === 'admin' || birimde(p, 'PERSONEL BİRİMİ'),
+    tibbi_cihaz: p => p.rol === 'admin' || birimde(p, 'TIBBİ CİHAZ BİRİMİ'),
+    arsiv: p => p.rol === 'admin' || birimde(p, 'ARŞİV BİRİMİ'),
+    skkm: p => p.rol === 'admin' || birimde(p, 'SKKM BİRİMİ'),
+    sakom: p => p.rol === 'admin' || birimde(p, 'SAKOM BİRİMİ')
+  };
+
+  const ALT = 'Çanakkale İASB © 2026 • Agonya V2.6.11';
+  const NABIZ = '<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
+  const OTURUM = 'sb-adylgqlzumwnzgehqjwf-auth-token';
+  const yer = $('ortak-ust');
+  const aktif = yer?.dataset?.sayfa;
+
+  if (!yer || !aktif) return;
+
+  // --- CSS (Ortak stiller) ---
+  const css = document.createElement('style');
+  css.textContent = `
 .ort-ust{background:#1e2f4f;color:#fff;padding:14px 16px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .ort-nabiz{display:none}
 .ort-ic{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
@@ -84,10 +101,10 @@
 @media print{.ort-ust,.ort-menu,.ort-alt{display:none!important}}`;
   document.head.appendChild(css);
 
-  // ---- TEMA (giriş ekranıyla uyumlu). Kapatmak için TEMA=false yapmak yeterlidir. Yazdırmayı etkilemez. ----
-  const TEMA=true;
-  const tema=document.createElement('style');
-  tema.textContent=`@media screen{
+  // --- TEMA (Gelişmiş görünüm) ---
+  const TEMA = true;
+  const tema = document.createElement('style');
+  tema.textContent = `@media screen{
 body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed}
 .ort-ust{position:relative;overflow:hidden;padding:20px 16px;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);box-shadow:0 10px 30px rgba(11,20,40,.28)}
 .ort-ust::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
@@ -117,81 +134,95 @@ dialog{border-radius:22px;border-top:6px solid #1e2f4f;box-shadow:0 30px 70px rg
 dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 }
 @media screen and (max-width:700px){.ort-amblem{width:48px;height:48px;margin:0 4px}.ort-ust h1 small{font-size:9px;letter-spacing:.08em}.ort-menu a{padding:8px 9px}.ort-nabiz{display:none}}`;
-  if(TEMA)document.head.appendChild(tema);
+  if (TEMA) document.head.appendChild(tema);
 
-  // Ana sayfada pencereyi açan düğme, diğer sayfalarda ana sayfaya yönlendiren bağlantı.
-  const dugme=(id,q,sinif,ad)=>aktif==='index'
-    ?`<button type="button" class="ort-b ${sinif}" id="${id}">${ad}</button>`
-    :`<a class="ort-b ${sinif}" id="${id}" href="index.html?${q}=1&amp;don=${SAYFALAR[aktif][0]}">${ad}</a>`;
+  // --- Buton/Link üretici (index'te buton, diğer sayfalarda link) ---
+  const dugme = (id, q, sinif, ad) => aktif === 'index'
+    ? `<button type="button" class="ort-b ${sinif}" id="${id}">${ad}</button>`
+    : `<a class="ort-b ${sinif}" id="${id}" href="index.html?${q}=1&amp;don=${SAYFALAR[aktif][0]}">${ad}</a>`;
 
-  yer.innerHTML=`<div class="ort-ust">${NABIZ}<div class="ort-ic">
+  // --- HTML şablonu ---
+  yer.innerHTML = `<div class="ort-ust">${NABIZ}<div class="ort-ic">
 <h1><i class="ort-amblem"><img src="logo-baslik.png" alt="İl Ambulans Servisi Başhekimliği Çanakkale" width="64" height="64"></i><span>Çanakkale İASB / ${SAYFALAR[aktif][2]}<small>İl Ambulans Servisi Başhekimliği</small></span></h1>
 <div class="ort-kul"><span id="clk"></span><b id="who"></b>
-${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
-${dugme('pwbtn','sifre','','🔑 Şifre')}
+${dugme('adminbtn', 'yonetim', 'ort-am hide', '🛡️ Yönetim')}
+${dugme('pwbtn', 'sifre', '', '🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
-<div class="ort-menu"><div class="ort-ic">${(()=>{
-    const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
-    const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
-    const ust=['index','ajanda','bulten','gorev'/*GÖREV-TANIMLARI-GEÇİCİ*/].map(k=>link(k,SAYFALAR[k])).join('');
-    const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
-    const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
-    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
+<div class="ort-menu"><div class="ort-ic">${(() => {
+    const BIRIM_KEYS = ['ambulans', 'ayniyat', 'bilgi_sistemleri', 'depo', 'disiplin', 'egitim', 'kalite', 'personel', 'tibbi_cihaz', 'arsiv', 'skkm', 'sakom'];
+    const link = (k, s) => `<a href="${s[0]}" data-mk="${k}" class="${k === aktif ? 'on' : ''}${YETKI[k] ? ' hide' : ''}"${k === aktif ? ' aria-current="page"' : ''}>${s[1]}</a>`;
+    const ust = ['index', 'ajanda', 'bulten', 'gorev'].map(k => link(k, SAYFALAR[k])).join('');
+    const alt = BIRIM_KEYS.map(k => link(k, SAYFALAR[k])).join('');
+    const ddOn = BIRIM_KEYS.includes(aktif) ? ' on' : '';
+    return ust + `<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos', SAYFALAR.asos)}${link('bildirim', SAYFALAR.bildirim)}${link('genel', SAYFALAR.genel)}</div>`;
   })()}</div></div>`;
 
-  const dd=$('ortBirimDd'),ddBtn=$('ortBirimBtn');
-  if(dd&&ddBtn){
-    ddBtn.onclick=ev=>{ev.stopPropagation();const ac=dd.classList.toggle('open');ddBtn.setAttribute('aria-expanded',ac?'true':'false')};
-    document.addEventListener('click',ev=>{if(!dd.contains(ev.target)){dd.classList.remove('open');ddBtn.setAttribute('aria-expanded','false')}});
-    document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){dd.classList.remove('open');ddBtn.setAttribute('aria-expanded','false')}});
+  // --- Dropdown (Birimler menüsü) ---
+  const dd = $('ortBirimDd');
+  const ddBtn = $('ortBirimBtn');
+  if (dd && ddBtn) {
+    ddBtn.onclick = ev => { ev.stopPropagation(); const ac = dd.classList.toggle('open'); ddBtn.setAttribute('aria-expanded', ac ? 'true' : 'false'); };
+    document.addEventListener('click', ev => { if (!dd.contains(ev.target)) { dd.classList.remove('open'); ddBtn.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { dd.classList.remove('open'); ddBtn.setAttribute('aria-expanded', 'false'); } });
   }
 
-  document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT);
-  document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('[data-ort-alt]').forEach(x=>x.textContent=ALT));
+  // --- Alt bilgi ---
+  document.querySelectorAll('[data-ort-alt]').forEach(x => x.textContent = ALT);
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-ort-alt]').forEach(x => x.textContent = ALT));
 
-  const saat=()=>{const n=new Date();$('clk').textContent=n.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',weekday:'long'})+' · '+n.toLocaleTimeString('tr-TR')};
-  saat();setInterval(saat,1000);
+  // --- Saat ---
+  const saat = () => { const n = new Date(); $('clk').textContent = n.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', weekday: 'long' }) + ' · ' + n.toLocaleTimeString('tr-TR'); };
+  saat();
+  setInterval(saat, 1000);
 
-  // Yönetim yalnızca yöneticiye, Şifre ortak hesap dışındakilere görünür (asıl yetki kontrolü sunucudadır).
-  const oku=()=>{try{return JSON.parse(localStorage.getItem('ort_kullanici'))}catch(e){return null}};
-  const yonetimGoster=()=>{const k=oku(),ben=!!(k&&$('who').textContent.includes(k.ad));$('adminbtn').classList.toggle('hide',!(ben&&k.admin));$('pwbtn').classList.toggle('hide',ben&&!!k.ortak)};
-  new MutationObserver(yonetimGoster).observe($('who'),{childList:true,characterData:true,subtree:true});
+  // --- Yönetim/Şifre butonu görünürlüğü (localStorage cache) ---
+  const oku = () => { try { return JSON.parse(localStorage.getItem('ort_kullanici')); } catch (e) { return null; } };
+  const yonetimGoster = () => { const k = oku(), ben = !!(k && $('who').textContent.includes(k.ad)); $('adminbtn').classList.toggle('hide', !(ben && k.admin)); $('pwbtn').classList.toggle('hide', ben && !!k.ortak); };
+  new MutationObserver(yonetimGoster).observe($('who'), { childList: true, characterData: true, subtree: true });
 
-  // Çıkış her sayfada aynıdır: oturum kapatılır, ana sayfadaki giriş paneline gidilir.
-  $('out').onclick=async()=>{
-    $('out').disabled=true;
-    try{
-      const t=JSON.parse(localStorage.getItem(OTURUM)).access_token;
-      await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t},signal:AbortSignal.timeout(4000)});
-    }catch(e){/* sunucuya ulaşılamasa da bu tarayıcıdaki oturum silinir */}
-    try{localStorage.removeItem(OTURUM);localStorage.removeItem('ort_kullanici')}catch(e){}
+  // --- Çıkış ---
+  $('out').onclick = async () => {
+    $('out').disabled = true;
+    try {
+      const t = JSON.parse(localStorage.getItem(OTURUM)).access_token;
+      await fetch(C.SB_URL + '/auth/v1/logout', { method: 'POST', headers: { apikey: C.SB_KEY, Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(4000) });
+    } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(OTURUM); localStorage.removeItem('ort_kullanici'); } catch (e) { }
     location.replace('index.html');
   };
-  // Geri tuşuyla bellekten açılan sayfa yeniden yüklenir (çıkıştan sonra eski veriler görünmesin).
-  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
-  // Her sayfa profili bu fonksiyona verir. false dönerse sayfa veri yüklemeden durmalıdır:
-  // ilk şifresini belirlememiş kullanıcı yalnızca ana sayfadaki şifre ekranını kullanabilir.
-  window.ortakKullanici=p=>{
-    const ortak=!!p.ortak||p.rol==='skkm';
-    if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
-    document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
-    const bdd=$('ortBirimDd'),blist=$('ortBirimList');
-    if(bdd&&blist){
-      document.querySelectorAll('.ort-menu a[data-tek-birim]').forEach(a=>{a.removeAttribute('data-tek-birim');blist.appendChild(a)});
-      const acik=[...blist.querySelectorAll('a:not(.hide)')];
-      if(acik.length===1){
-        acik[0].setAttribute('data-tek-birim','1');
-        bdd.parentNode.insertBefore(acik[0],bdd);
+  // --- bfcache koruması ---
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+  // --- Ortak kullanıcı fonksiyonu (sayfalar bunu çağırır) ---
+  window.ortakKullanici = p => {
+    const ortak = !!p.ortak || p.rol === 'skkm';
+    if (aktif !== 'index' && 'sifre_degisti' in p && !p.sifre_degisti && !ortak) { location.replace('index.html'); return false; }
+
+    // Menü yetkileri
+    document.querySelectorAll('.ort-menu a[data-mk]').forEach(a => { const f = YETKI[a.dataset.mk]; if (f) a.classList.toggle('hide', !f(p)); });
+
+    // Birim dropdown daraltma (tek birimse doğrudan göster)
+    const bdd = $('ortBirimDd'), blist = $('ortBirimList');
+    if (bdd && blist) {
+      document.querySelectorAll('.ort-menu a[data-tek-birim]').forEach(a => { a.removeAttribute('data-tek-birim'); blist.appendChild(a); });
+      const acik = [...blist.querySelectorAll('a:not(.hide)')];
+      if (acik.length === 1) {
+        acik[0].setAttribute('data-tek-birim', '1');
+        bdd.parentNode.insertBefore(acik[0], bdd);
         bdd.classList.add('hide');
-      }else{
-        bdd.classList.toggle('hide',acik.length===0);
+      } else {
+        bdd.classList.toggle('hide', acik.length === 0);
       }
     }
-    if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
-    const ek=p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
-    try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
-    $('who').textContent='👤 '+p.adsoyad+(ek?' ('+ek+')':'');
+
+    // Sayfa yetkisi
+    if (YETKI[aktif] && !YETKI[aktif](p)) { location.replace('index.html'); return false; }
+
+    // Kullanıcı bilgisi
+    const ek = p.rol === 'admin' ? 'Yönetici' : p.rol === 'baskekim' ? 'Başhekim' : (p.birimler || []).join(', ');
+    try { localStorage.setItem('ort_kullanici', JSON.stringify({ ad: p.adsoyad, admin: p.rol === 'admin', ortak })); } catch (e) { }
+    $('who').textContent = '👤 ' + p.adsoyad + (ek ? ' (' + ek + ')' : '');
     yonetimGoster();
     return true;
   };
