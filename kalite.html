@@ -763,6 +763,7 @@ const KAL_FIELDS = {
 };
 
 let kalRecords = [], kalFileName = "", kalActiveTab = "form_giris";
+let kfKaynak = "kontrol";   // kontrol: Kontrol Form Giriş dosyası · sorunlu: Sorunlu Formlar dosyasında formu olanlar dolu sayılır
 let kfMod = "evet_hayir", kfYon = "form_satir", kfSearch = "", kfOnlyMissing = false, kfShowKuvoz = true;
 
 const normForm = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
@@ -844,7 +845,21 @@ async function handleKalFile(file) {
   }
 }
 
-function buildKalMatrix() {
+/* Sorunlu Formlar dosyasında kaydı olan (ekip + gün + form + birim) her form, doldurulmuş bir kontrol formudur. */
+function sorKayitlariKontrolFormat() {
+  const gor = new Set(), out = [];
+  for (const r of sorRecords) {
+    if (!r.ekipK || !r.formK) continue;
+    const k = r.ekipK + "\u0001" + r.formK + "\u0001" + (r.gun || r.tarih) + "\u0001" + tr(r.birim);
+    if (gor.has(k)) continue;
+    gor.add(k);
+    out.push({ tarih: r.gun || r.tarih, ekip: r.ekip, ekipK: r.ekipK, form: r.form, formK: r.formK, birim: r.birim, plaka: "" });
+  }
+  return out;
+}
+const kfKayitlar = (kaynak = kfKaynak) => kaynak === "sorunlu" ? sorKayitlariKontrolFormat() : kalRecords;
+
+function buildKalMatrix(kaynak = kfKaynak) {
   const counts = new Map();
   const ekstraFormMap = new Map();
   const ekstraEkipSet = new Set();
@@ -852,7 +867,7 @@ function buildKalMatrix() {
   const kuvozSet = new Set(KAL_KUVOZ_FORMLAR.map(normForm));
   const defEkipSet = new Set(KAL_DEF_EKIPLER.map(normEkip));
 
-  for (const r of kalRecords) {
+  for (const r of kfKayitlar(kaynak)) {
     if (!r.ekipK || !r.formK) continue;
     const key = r.ekipK + "" + r.formK;
     counts.set(key, (counts.get(key) || 0) + 1);
@@ -879,7 +894,7 @@ function renderKalKontrolSummary() {
     box.innerHTML = "";
     return;
   }
-  const mx = buildKalMatrix();
+  const mx = buildKalMatrix("kontrol");
   const temelForms = mx.forms.filter(f => f.tip === "temel");
   let tamEkip = 0, eksikEkip = 0, hicGirmeyen = 0;
   for (const ek of KAL_DEF_EKIPLER) {
@@ -909,13 +924,15 @@ function renderKalFormGiris() {
   const sec = $("#kfSection");
   const body = $("#kfBody");
   $("#kfStats").textContent = "";
-  if (!kalRecords.length) {
+  if (kfKaynak === "sorunlu" && !sorRecords.length) kfKaynak = "kontrol";
+  if (!kalRecords.length && !sorRecords.length) {
     sec.style.display = "none";
     body.innerHTML = "";
     return;
   }
   sec.style.display = "block";
 
+  if (kfKaynak === "kontrol" && !kalRecords.length) kfKaynak = "sorunlu";
   const mx = buildKalMatrix();
   const q = tr(kfSearch.trim());
   const temelForms = mx.forms.filter(f => f.tip === "temel");
@@ -1000,6 +1017,10 @@ function renderKalFormGiris() {
   body.innerHTML =
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>Mantık:</b> Yüklenen <b>FORMLAR</b> sayfasında ilgili ekibin ilgili formu en az 1 kez girip girmediğine bakar (<b>Evet</b> = girilmiş, <b>Hayır</b> = girilmemiş). İsterseniz <b>Sayı (Adet)</b> görünümüne geçerek kaç adet girildiğini de görebilirsiniz.</div>' +
     '<div class="bar" style="margin:6px 0">' +
+      (sorRecords.length && kalRecords.length
+        ? '<div class="subtabs" id="kfKaynakTabs" style="margin:0 12px 0 0"><button type="button" class="stab' + (kfKaynak === "kontrol" ? " active" : "") + '" data-kfkaynak="kontrol">Kaynak: Kontrol Form Giriş</button>' +
+          '<button type="button" class="stab' + (kfKaynak === "sorunlu" ? " active" : "") + '" data-kfkaynak="sorunlu">Kaynak: Sorunlu Formlar</button></div>'
+        : "") +
       '<div class="subtabs" id="kfModTabs" style="margin:0">' +
         '<button type="button" class="stab' + (kfMod === "evet_hayir" ? " active" : "") + '" data-kfmod="evet_hayir">Evet / Hayır</button>' +
         '<button type="button" class="stab' + (kfMod === "sayi" ? " active" : "") + '" data-kfmod="sayi">Sayı (Adet)</button>' +
@@ -1020,6 +1041,8 @@ function renderKalFormGiris() {
     '</div>' +
     tableHtml;
 
+  body.querySelectorAll("[data-kfkaynak]").forEach(b => b.onclick = () => { kfKaynak = b.dataset.kfkaynak; renderKalFormGiris(); });
+  if (kfKaynak === "sorunlu") body.insertAdjacentHTML("afterbegin", '<div class="dil-note" style="background:#fff7e6;border-color:#f3d9a4;color:#6b4a00"><b>Kaynak: Sorunlu Formlar</b> — Sorunlu Formlar dosyasında ekip, gün ve form bazında en az bir soru-cevap kaydı varsa form <b>doldurulmuş</b>, hiç kaydı yoksa <b>doldurulmamış</b> sayılır. Sayı, formun doldurulduğu gün sayısıdır.</div>');
   body.querySelector("#kfSearchInp").addEventListener("input", ev => {
     kfSearch = ev.target.value;
     const pos = ev.target.selectionStart;
@@ -1031,7 +1054,7 @@ function renderKalFormGiris() {
   body.querySelector("#kfChkKuvoz").addEventListener("change", ev => { kfShowKuvoz = ev.target.checked; renderKalFormGiris(); });
   body.querySelector("#btnKfEkibeGonder").onclick = () => acEkipGonderModal("kontrol_form");
   body.querySelector("#btnKfCopy").onclick = () => { if (aoa.length) kopyalaRenkliAoa(aoa, $("#kfMsg")); };
-  body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
+  body.querySelector("#btnKfXlsx").onclick = () => { if (aoa.length) excelAoa(aoa, "KONTROL_FORM_GIRIS_" + (kfKaynak === "sorunlu" ? "SORUNLU_KAYNAKLI_" : "") + (kfMod === "evet_hayir" ? "EVET_HAYIR" : "SAYI"), "RAPOR"); };
 }
 
 function resetKaliteData(silent) {
@@ -1146,6 +1169,7 @@ async function handleSorFile(file) {
     setSorStatus(sorRecords.length.toLocaleString("tr-TR") + " sorunlu kayıt okundu (" + file.name + " · " + sheetName + ").");
     renderSorSummary();
     renderSorPivot();
+    renderKalFormGiris();
   } catch (e) {
     setSorStatus("Dosya okunamadı: " + e.message, true);
   }
@@ -1331,6 +1355,8 @@ function resetSorunluData(silent) {
   $("#sorSummary").style.display = "none"; $("#sorSummary").innerHTML = "";
   $("#sorPivotSec").style.display = "none"; $("#sorBody").innerHTML = "";
   setSorStatus(silent ? "" : "Sorunlu Formlar verileri temizlendi.");
+  kfKaynak = "kontrol";
+  renderKalFormGiris();
 }
 
 /* ===== KLİNİK DANIŞMANLIK: Genel Vaka Araştırma Raporu (KKM Açıklama: KDV -> BJ ICD10 1. Seviye İlk Kod) ===== */
@@ -2520,10 +2546,10 @@ function acEkipGonderModal(tur) {
   msg.style.color = "var(--mut)";
 
   if (tur === "kontrol_form") {
-    if (!kalRecords.length) { alert("Önce Kontrol Formları Excel dosyasını yükleyin."); return; }
+    if (!kfKayitlar().length) { alert("Önce Kontrol Formları (ya da Sorunlu Formlar) Excel dosyasını yükleyin."); return; }
     baslik.textContent = "🚑 Kontrol Form Giriş — Ekibe Gönder";
     aciklama.textContent = "Yalnızca eksik kontrol formu olan ekipler gönderilir; ekip portalında eksik formları görürler. Aynı gün içinde tekrar gönderilirse kayıt güncellenir.";
-    const ilkTarih = kalRecords.map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
+    const ilkTarih = kfKayitlar().map(r => trTarihToIso(r.tarih)).find(Boolean) || bugunIso();
     tarihInp.value = ilkTarih;
     const mx = buildKalMatrix();
     hedefSel.innerHTML = '<option value="__ALL__">Tüm Ekipler (' + mx.ekipler.length + ' ekip)</option>' +
@@ -2650,7 +2676,7 @@ $("#egOnay").onclick = async () => {
         p_satirlar: satirlar,
         p_gonderen: u.id,
         p_gonderen_ad: u.adsoyad || "",
-        p_dosya: egAktifTur === "kontrol_form" ? kalFileName : sorFileName
+        p_dosya: egAktifTur === "kontrol_form" ? (kfKaynak === "sorunlu" ? sorFileName : kalFileName) : sorFileName
       });
       if (rpcErr) throw rpcErr;
       if (Number(gonNo) > 1) guncellenen++;
