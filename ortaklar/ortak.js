@@ -26,7 +26,7 @@
   // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
   // (Bu yalnızca arayüz denetimidir; veri güvenliği Supabase RLS politikalarıyla sağlanır.)
   const {BK,birimde,YETKI,BIRIM_KEYS}=window.Yetki;
-  const ALT='Çanakkale İASB © 2026 • Agonya V2.6.11';
+  const ALT='Çanakkale İASB © 2026 • Agonya V2.7.01';
   const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
   const $=id=>document.getElementById(id);
   const SB_URL=window.VT.URL;
