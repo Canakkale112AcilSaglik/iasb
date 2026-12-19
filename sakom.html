@@ -13,40 +13,22 @@
 <meta name="apple-mobile-web-app-title" content="112 İASB">
 <meta name="theme-color" content="#1e2f4f">
 <title>SAKOM · Çanakkale 112 İASB</title>
+<link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
-  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
-  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-  header h1{margin:0;font-size:18px;font-weight:600}
-  header p{margin:0;color:#b9c6dc;font-size:12px}
-  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
-  .hdr-btn.on{background:#fff;color:#12233f}
-  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  .hide{display:none!important}
-  #app{display:flex;flex-direction:column;min-height:100vh}
-  main{max-width:1480px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
-  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
-  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  
+
+  
+
+  
+  
   button.warnbtn{background:#b45309;border-color:#b45309;color:#fff;font-weight:600}
-  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
-  button.danger:hover{background:var(--warnbg)}
-  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
-  button.hdr-btn:hover{background:#27467a}
-  button:disabled{opacity:.45;cursor:default}
 
-  .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-  .stab{background:#fff;border:1.5px solid #cbd7ec;color:#283956;border-radius:11px;padding:8px 15px;font-size:13px;font-weight:700;transition:.15s}
-  .stab:hover{border-color:var(--acc);color:var(--acc);background:#eef4ff}
-  .stab.active{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(30,47,79,.22)}
+  
 
-  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
-  .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:14px 16px}
-  .d-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  
+
+  
 
   .bn-section{background:#f8fafd;border:1px solid #dce5f4;border-radius:12px;padding:12px 14px;margin-top:10px}
   .bn-section-title{font-size:12.5px;font-weight:700;color:#14213b;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
@@ -70,7 +52,7 @@
   @media(max-width:760px){.dyn-row{grid-template-columns:1fr}}
 
   .chk-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed #d3dff2}
-  .chk-item{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#1e2f4f;cursor:pointer;user-select:none}
+  
   .chk-item input{width:15px;height:15px;accent-color:#1d5fd1;cursor:pointer}
 
   .bn-notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
@@ -80,9 +62,6 @@
   .bn-card-title{font-size:13.5px;font-weight:700;color:#12233f;display:flex;flex-direction:column;gap:2px}
   .bn-card-sub{font-size:11px;font-weight:500;color:#5a6b85}
   .bn-text{width:100%;min-height:310px;padding:11px 13px;border:1px solid #cfd9ea;border-radius:10px;background:#fff;color:#1c2430;font:12.8px/1.55 "Segoe UI",system-ui,Arial,sans-serif;resize:vertical}
-
-  .note{color:var(--mut);font-size:12px}
-  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
 
   /* ===== TEMA (portal görünümü) ===== */
   @media screen{
@@ -116,7 +95,10 @@
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="sakom"></div>
-<script src="ortak.js?v=10"></script>
+<script src="ortaklar/veritabani.js?v=1"></script>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <section class="panel-box">
     <div class="d-head">
@@ -431,7 +413,6 @@
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
 <div id="toast" class="hide"></div>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -993,14 +974,12 @@ renderOutputTexts();
 
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
-  const db = window.supabase.createClient("https://adylgqlzumwnzgehqjwf.supabase.co", "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4");
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.href = "index.html"; return; }
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;
   document.getElementById("app").classList.remove("hide");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
 </body>

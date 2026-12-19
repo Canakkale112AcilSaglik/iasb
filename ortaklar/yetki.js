@@ -1,0 +1,25 @@
+/* yetki.js — Kim hangi birim sayfasını görebilir? (rol + birim kuralları TEK yerde)
+   ortak.js bu dosyayı kullanır; sayfalarda ortak.js'ten ÖNCE yüklenir:
+     <script src="ortaklar/yetki.js?v=1"></script>
+   Yeni birim eklemek / yetkiyi değiştirmek için sadece bu dosya düzenlenir. */
+(function(){
+  const BK=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
+  const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
+  const YETKI={
+    ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
+    asos:p=>p.rol==='admin',
+    ayniyat:p=>p.rol==='admin'||birimde(p,'AYNİYAT BİRİMİ'),
+    bilgi_sistemleri:p=>p.rol==='admin'||birimde(p,'BİLGİ SİSTEMLERİ BİRİMİ'),
+    depo:p=>p.rol==='admin'||birimde(p,'DEPO BİRİMİ'),
+    disiplin:p=>p.rol==='admin'||birimde(p,'DİSİPLİN BİRİMİ'),
+    egitim:p=>p.rol==='admin'||birimde(p,'EĞİTİM BİRİMİ'),
+    kalite:p=>p.rol==='admin'||birimde(p,'KALİTE BİRİMİ'),
+    personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
+    tibbi_cihaz:p=>p.rol==='admin'||birimde(p,'TIBBİ CİHAZ BİRİMİ'),
+    arsiv:p=>p.rol==='admin'||birimde(p,'ARŞİV BİRİMİ'),
+    skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
+    sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
+  };
+  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+  window.Yetki={BK:BK,birimde:birimde,YETKI:YETKI,BIRIM_KEYS:BIRIM_KEYS};
+})();

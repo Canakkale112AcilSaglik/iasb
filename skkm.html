@@ -13,73 +13,44 @@
 <meta name="apple-mobile-web-app-title" content="112 İASB">
 <meta name="theme-color" content="#1e2f4f">
 <title>SKKM · Çanakkale 112 İASB</title>
+<link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
-  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
-  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-  header h1{margin:0;font-size:18px;font-weight:600}
-  header p{margin:0;color:#b9c6dc;font-size:12px}
-  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
-  .hdr-btn.on{background:#fff;color:#12233f}
-  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  .hide{display:none!important}
-  #app{display:flex;flex-direction:column;min-height:100vh}
-  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1;min-width:0}
 
-  .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
-  .kal-drop{background:var(--card);border:2px dashed #aab6c9;border-radius:10px;padding:14px 18px;text-align:center;cursor:pointer;transition:.15s;flex:1 1 380px;min-width:0}
-  .kal-drop.compact{padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-  .kal-drop.compact strong{font-size:13.5px}
-  .kal-drop.compact span{margin-top:0;font-size:12px}
-  .kal-drop.over{border-color:var(--acc);background:#eef4ff}
-  .kal-drop strong{font-size:15px}
-  .kal-drop span{display:block;color:var(--mut);margin-top:2px;font-size:12px}
-  .kal-warn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto;background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:8px;padding:7px 12px;display:none;font-size:12px}
-  .kal-warn.ok{background:var(--okbg);border-color:#b9e3c9;color:#14693a}
+  
 
-  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
-  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
-  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
-  button.danger:hover{background:var(--warnbg)}
-  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
-  button.hdr-btn:hover{background:#27467a}
-  button:disabled{opacity:.45;cursor:default}
+  
 
-  .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 10px;align-items:center}
-  .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
-  .mtab:hover{border-color:var(--acc);color:var(--acc)}
-  .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
-  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  .stab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:10px;padding:6px 13px;font-size:12.5px;font-weight:600}
-  .stab:hover{border-color:var(--acc);color:var(--acc);background:#eef4ff}
-  .stab.active{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(30,47,79,.22)}
+  
 
-  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;transition:.15s;box-shadow:0 4px 12px rgba(30,47,79,.06)}
-  .card:hover{border-color:var(--acc);transform:translateY(-1px);box-shadow:0 8px 18px rgba(30,47,79,.12)}
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
   .card.ngb-stat{cursor:default}
   .card.ngb-stat:hover{border-color:var(--line);transform:none;box-shadow:0 4px 12px rgba(30,47,79,.06)}
   .card.ngb-sel{border:2px solid #1d5fd1!important;background:linear-gradient(135deg,#eef4ff,#e2ecff)!important;box-shadow:0 0 0 3px rgba(29,95,209,.22),0 8px 18px rgba(30,47,79,.14)!important;transform:translateY(-1px)}
   .card.ngb-sel .t{color:#12233f;font-weight:700}
-  .card .t{font-weight:600;font-size:12px;line-height:1.3}
-  .card .n{font-size:18px;font-weight:700;flex-shrink:0}
-  .card.ok .n{color:var(--ok)} .card.bad .n{color:var(--warn)} .card.blk .n{color:var(--mut)}
 
-  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
-  .panel-box{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px;max-width:100%;overflow:hidden}
-  .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
-  input[type="search"],input[type="text"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
-  .tw{overflow:auto;max-width:100%;max-height:62vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
-  table{border-collapse:collapse;width:100%;font-size:12.5px}
-  th,td{padding:5px 8px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
-  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
-  tr:hover td{background:#f7faff}
-  td.rn{color:var(--mut)}
+    
+
+  
+
+  
+
+  
+  
   .wrap-cell{white-space:normal;min-width:180px;max-width:340px}
   .ngb-tbl th.sticky-col,.ngb-tbl td.sticky-col{position:sticky;left:0;z-index:2;background:#fff;border-right:2px solid #cbd5e1}
   .ngb-tbl thead th.sticky-col{z-index:4;background:#e6edf9}
@@ -98,15 +69,13 @@
   .ngb-ozet-wrap{max-width:680px}
   .ngb-tc-badge{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px solid #f0d9a0;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11.5px;font-variant-numeric:tabular-nums}
   .ngb-tc-badge.hi{background:#fdecec;color:#b42318;border-color:#f5c2c0}
-  .dil-note{background:#eef4ff;border:1px solid #c5d6f2;color:#12233f;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:6px 0;line-height:1.5}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-  .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#12233f}
+
+  
   .chip.warn{background:#fff4d6;border-color:#f0d9a0;color:#8a5a00}
   .chip.bad{background:#fdecec;border-color:#f5c2c0;color:#b42318}
   .chip.ok{background:#e6f6ec;border-color:#b5e2c6;color:#146c3a}
-  .note{color:var(--mut);font-size:12px}
-  .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
-  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;z-index:99}
+
+  
 
   /* ===== TEMA (portal görünümü) ===== */
   @media screen{
@@ -144,7 +113,11 @@
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="skkm"></div>
-<script src="ortak.js?v=10"></script>
+<script src="ortaklar/veritabani.js?v=1"></script>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <div id="wrapSkkm">
     <div class="main-tabs" id="skkmMainTabs">
@@ -170,13 +143,10 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-<script src="disa-aktar.js?v=2"></script>
+<script src="ortaklar/disa-aktar.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
-const $ = s => document.querySelector(s);
-const tr = s => String(s ?? "").toLocaleUpperCase("tr-TR");
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hkey = s => tr(String(s ?? "")).replace(/[^\p{L}\p{N}]/gu, "");
 const normAd = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
 const normKeyTr = s => normAd(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
@@ -187,34 +157,7 @@ const normTc = s => {
 };
 const kisaHastane = h => String(h ?? "").replace(/^T\.?\s*C\.?\s+SA[ĞG]LIK\s+BAKANLI[ĞG][Iİ]\s+/i, "").trim();
 
-function cellText(c) {
-  if (!c) return "";
-  if (typeof c !== "object") return String(c);
-  if (c.t === "n" && c.z && XLSX.SSF.is_date(c.z)) {
-    const p = XLSX.SSF.parse_date_code(c.v), pd = n => String(n).padStart(2, "0");
-    if (p) {
-      if (c.v < 1) return pd(p.H) + ":" + pd(p.M) + ":" + pd(p.S);
-      let s = pd(p.d) + "." + pd(p.m) + "." + p.y;
-      if (p.H || p.M || p.S) s += " " + pd(p.H) + ":" + pd(p.M) + (p.S ? ":" + pd(p.S) : "");
-      return s;
-    }
-  }
-  if (c.w !== undefined && c.w !== null) return String(c.w);
-  return c.v === undefined || c.v === null ? "" : String(c.v);
-}
 
-const tsv = aoa => aoa.map(r => r.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
-async function kopyalaAoa(aoa, msgEl) {
-  const text = tsv(aoa);
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; }
-  catch (e) {
-    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand("copy"); } catch (e2) {}
-    ta.remove();
-  }
-  if (msgEl) msgEl.textContent = ok ? "Kopyalandı ✓ – Excel'e yapıştırabilirsiniz." : "Kopyalanamadı.";
-}
 
 function aoaToStyledHtml(aoa, twoRowHdr) {
   if (!aoa || !aoa.length) return "";
@@ -247,7 +190,7 @@ function aoaToStyledHtml(aoa, twoRowHdr) {
 }
 
 async function kopyalaRenkliAoa(aoa, msgEl, twoRowHdr) {
-  const text = tsv(aoa);
+  const text = DisaAktar.tsv(aoa);
   const html = aoaToStyledHtml(aoa, twoRowHdr);
   let ok = false;
   if (navigator.clipboard && window.ClipboardItem) {
@@ -278,43 +221,10 @@ async function kopyalaRenkliAoa(aoa, msgEl, twoRowHdr) {
     } catch (e2) {}
     div.remove();
   }
-  if (!ok) return kopyalaAoa(aoa, msgEl);
+  if (!ok) return DisaAktar.kopyala(aoa, msgEl);
   if (msgEl) msgEl.textContent = "Renkli kopyalandı ✓ – Excel'e yapıştırabilirsiniz.";
 }
 
-function xlsxStilUygula(ws, aoa, merges) {
-  if (!ws || !aoa || !aoa.length) return;
-  const maxC = Math.max(1, ...aoa.map(r => r.length));
-  const bd = { style: "thin", color: { rgb: "CBD5E1" } };
-  const border = { top: bd, bottom: bd, left: bd, right: bd };
-  const bdTopMed = { top: { style: "medium", color: { rgb: "1E2F4F" } }, bottom: bd, left: bd, right: bd };
-  const sHdr = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
-  const sSum = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DDE8FA" } }, alignment: { vertical: "center" }, border: bdTopMed };
-  const ikiSatirHdr = Array.isArray(merges) && merges.some(m => m.s && m.e && m.s.r === 0 && m.e.r === 1);
-  const rowsMeta = [];
-  for (let R = 0; R < aoa.length; R++) {
-    const row = aoa[R] || [];
-    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
-    const isHdr = R === 0 || (ikiSatirHdr && R === 1);
-    const isSum = !isHdr && (ilk === "TOPLAM" || ilk === "GENEL TOPLAM");
-    rowsMeta.push({ hpt: isHdr ? 28 : isSum ? 21 : 18 });
-    for (let C = 0; C < maxC; C++) {
-      const addr = XLSX.utils.encode_cell({ r: R, c: C });
-      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
-      const cell = ws[addr], raw = cell.v, txt = String(raw ?? "").trim();
-      const isNum = typeof raw === "number" || (C > 0 && /^%?\d[\d.,]*$/.test(txt));
-      if (isHdr) { cell.s = sHdr; continue; }
-      if (isSum) { cell.s = { ...sSum, alignment: { vertical: "center", horizontal: isNum ? "right" : "left" } }; continue; }
-      cell.s = {
-        font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 16, color: { rgb: "1C2430" } },
-        fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
-        border
-      };
-    }
-  }
-  ws["!rows"] = rowsMeta;
-}
 
 /* ==================== NAKİL GÖRÜŞME BİLGİLERİ (NGB) ALANLARI ==================== */
 const NGB_FIELDS = {
@@ -354,7 +264,7 @@ function mapNgbHeaders(rows) {
     const row = rows[R]; if (!row) continue;
     const pos = {};
     for (let c = 0; c < row.length; c++) {
-      const t = cellText(row[c]).trim(); if (!t) continue;
+      const t = Yardimci.hucreMetni(row[c]).trim(); if (!t) continue;
       (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
     }
     const hits = keys.filter(k => pos[hkey(NGB_FIELDS[k])]).length;
@@ -448,7 +358,7 @@ function mapNvtHeaders(rows) {
     const row = rows[R]; if (!row) continue;
     const pos = {}, posFold = {};
     for (let c = 0; c < row.length; c++) {
-      const t = cellText(row[c]).trim(); if (!t) continue;
+      const t = Yardimci.hucreMetni(row[c]).trim(); if (!t) continue;
       (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
       (posFold[hkFold(t)] = posFold[hkFold(t)] || []).push(c);
     }
@@ -592,11 +502,11 @@ async function handleSkkmFile(id, file) {
       if (eksik) throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
 
       const hdrRow = rawRows[map.hdrRow] || [];
-      const headers = hdrRow.map(c => cellText(c).trim());
+      const headers = hdrRow.map(c => Yardimci.hucreMetni(c).trim());
       const records = [];
       for (let R = map.hdrRow + 1; R < rawRows.length; R++) {
         const row = rawRows[R]; if (!row) continue;
-        const get = k => map.idx[k] >= 0 ? cellText(row[map.idx[k]]).trim() : "";
+        const get = k => map.idx[k] >= 0 ? Yardimci.hucreMetni(row[map.idx[k]]).trim() : "";
         const sevkIl = get("sevkIl");
         const sevkHastane = get("sevkHastane");
         const gorusulenKkm = get("gorusulenKkm");
@@ -660,11 +570,11 @@ async function handleSkkmFile(id, file) {
       if (eksik) throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
 
       const hdrRow = rawRows[map.hdrRow] || [];
-      const headers = hdrRow.map(c => cellText(c).trim());
+      const headers = hdrRow.map(c => Yardimci.hucreMetni(c).trim());
       const records = [];
       for (let R = map.hdrRow + 1; R < rawRows.length; R++) {
         const row = rawRows[R]; if (!row) continue;
-        const get = k => map.idx[k] >= 0 ? cellText(row[map.idx[k]]).trim() : "";
+        const get = k => map.idx[k] >= 0 ? Yardimci.hucreMetni(row[map.idx[k]]).trim() : "";
         const il = get("il");
         const talepHastane = get("talepHastane");
         const nakilDurumu = get("nakilDurumu");
@@ -919,7 +829,7 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
     const aoa = buildNgbPivotAoa(piv, true);
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStilUygula(ws, aoa);
+    DisaAktar.stilUygula(ws, aoa);
     for (let R = 1; R < aoa.length; R++) {
       for (let C = 2; C < maxC - 1; C++) {
         const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
@@ -936,14 +846,14 @@ function exportNgbExcel(filteredRecords, tcStats, mode) {
       ? buildNgbDetailAoa(tcStats.satirlar, tcStats.tcCountMap)
       : buildNgbTekrarOzetAoa(tcStats);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStilUygula(ws, aoa);
+    DisaAktar.stilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
 
   const ekleDetay = (recs, sayfaAd) => {
     const aoa = buildNgbDetailAoa(recs, tcStats.tcCountMap);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStilUygula(ws, aoa);
+    DisaAktar.stilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
 
@@ -1563,7 +1473,7 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
     const aoa = buildNvtPivotAoa(piv, firstCol, subCol, true);
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStilUygula(ws, aoa);
+    DisaAktar.stilUygula(ws, aoa);
     const startNum = subCol ? 2 : 1;
     for (let R = 1; R < aoa.length; R++) {
       for (let C = startNum; C < maxC - 1; C++) {
@@ -1581,7 +1491,7 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
     const maxC = aoa[0].length;
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!merges"] = merges;
-    xlsxStilUygula(ws, aoa, merges);
+    DisaAktar.stilUygula(ws, aoa, merges);
     for (let R = 2; R < aoa.length; R++) {
       for (let C = 2; C < maxC - 1; C++) {
         const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
@@ -1595,7 +1505,7 @@ function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mod
 
   const ekleList = (aoa, sayfaAd) => {
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    xlsxStilUygula(ws, aoa);
+    DisaAktar.stilUygula(ws, aoa);
     XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
   };
 
@@ -2060,7 +1970,6 @@ document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try 
 
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
-  const db = window.supabase.createClient("https://adylgqlzumwnzgehqjwf.supabase.co", "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4");
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.href = "index.html"; return; }
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
@@ -2068,7 +1977,6 @@ document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try 
   if (!ortakKullanici(p)) return;           // yetki (admin / SKKM Birimi) ortak.js içinde denetlenir
   $("#app").classList.remove("hide");
   switchSkkmTab("ngb");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
 </body>

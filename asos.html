@@ -13,23 +13,14 @@
 <meta name="apple-mobile-web-app-title" content="112 İASB">
 <meta name="theme-color" content="#1e2f4f">
 <title>ASOS · Çanakkale 112 İASB</title>
+<link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
-  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
-  header{background:#12233f;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-  header h1{margin:0;font-size:18px;font-weight:600}
-  header p{margin:0;color:#b9c6dc;font-size:12px}
-  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .hdr-admin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
-  .hdr-btn.on{background:#fff;color:#12233f}
-  .role-badge{background:#1d355e;border:1px solid #35548a;color:#dce8ff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
-  .hide{display:none!important}
-  #app{display:flex;flex-direction:column;min-height:100vh}
-  main{max-width:1400px;width:100%;margin:0 auto;padding:12px 20px 40px;flex:1}
 
-  .upl-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+  
+
+  
+
+  
   .upl-row #drop,.upl-row #bltDrop{flex:1 1 380px;min-width:0}
   .upl-row #dropAylik,.upl-row #bltDrop{flex:1 1 380px;min-width:0}
   .upl-row #warn,.upl-row #bltWarn{flex:1 1 380px;min-width:0;margin:0;max-height:210px;overflow:auto}
@@ -61,152 +52,99 @@
   #warn details,#bltWarn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
   #warnAylik details,#bltWarn details{margin-top:6px;padding:6px 10px;background:#fff;color:var(--ink);border-radius:6px}
 
-  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
-  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-  button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
-  button.danger{background:#fff;border-color:#e5b3a3;color:var(--warn);font-weight:600}
-  button.danger:hover{background:var(--warnbg)}
-  button.hdr-btn{background:#1d355e;border-color:#35548a;color:#fff;font-size:12px;padding:4px 10px}
-  button.hdr-btn:hover{background:#27467a}
-  button:disabled{opacity:.45;cursor:default}
+  
 
   /* Ana üst mod sekmeleri (Kontrol vs Hatalı Kayıtlar) */
-  .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 10px;align-items:center}
-  .mtab{background:#fff;border:1.5px solid #c5d1e6;color:#12233f;border-radius:9px;padding:7px 16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}
-  .mtab:hover{border-color:var(--acc);color:var(--acc)}
-  .mtab.active{background:#12233f;border-color:#12233f;color:#fff}
-  .mtab .cnt-pill{background:rgba(255,255,255,.18);padding:1px 7px;border-radius:999px;font-size:11.5px}
-  .mtab:not(.active) .cnt-pill{background:#eef2f8;color:#33415a}
-  #mTabAylik{margin-left:28px}
-  #mTabVeri{margin-left:auto}
+
+  
+
+  
 
   /* Alt sekmeler (Kontrol sekmesi içi) */
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
-  .tab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600}
-  .tab:hover{border-color:var(--acc);color:var(--acc)}
-  .tab.active{background:var(--acc);border-color:var(--acc);color:#fff}
-  .tab.krit-tab{margin-left:auto;border-color:#b8c7e0;background:#f4f7fc}
-  .tab.krit-tab.active{background:#12233f;border-color:#12233f;color:#fff}
 
-  .sec{margin:0 2px 6px;font-size:12.5px;font-weight:600;color:#33415a}
-  .grp{background:#eaf0fa;border:1px solid #cdd9ee;border-radius:10px;padding:8px 10px 10px;margin-top:8px}
-  .grp.yd-grp{background:#eef7f2;border-color:#c6e4d3}
-  .grp.ada-grp{background:#fdf4ea;border-color:#eed7b8}
+  
 
-  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:7px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
-  .card:hover{border-color:var(--acc)}
-  .card.sel{border-color:var(--acc);box-shadow:0 0 0 2px #cfe0ff;background:#f8fbff}
-  .card .t{font-weight:600;font-size:12px;line-height:1.25}
-  .card .n{font-size:17px;font-weight:700;flex-shrink:0}
-  .card.ok .n{color:var(--ok)} .card.bad .n{color:var(--warn)} .card.blk .n{color:var(--mut)}
+  
 
-  .panel-box,#detail,#secKriterler{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:13px 15px}
-  #detail,#secKriterler{display:none}
-  .d-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
-  #detail h2{margin:0;font-size:15.5px;color:#12233f}
-  #detail .d{color:var(--mut);font-size:12.5px;margin-bottom:8px}
-  .d-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  input[type="search"],input[type="text"],input[type="password"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
-  #q{min-width:240px}
-  .tw{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:8px;margin-top:8px}
-  table{border-collapse:collapse;width:100%;font-size:12.5px}
-  th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
-  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
-  tr:hover td{background:#f7faff}
-  td.rn{color:var(--mut)}
-  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-  .stab{background:#fff;border:1px solid var(--line);color:#33415a;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600}
-  .stab.active{background:var(--acc);border-color:var(--acc);color:#fff}
-  .stab .c{opacity:.8;margin-left:4px}
-  .stat-gruplar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding-bottom:8px;border-bottom:2px solid var(--line)}
-  .sgrp{font-weight:800;font-size:13.5px;letter-spacing:.06em;padding:7px 22px;color:#12233f;border:1.5px solid #c5d1e6}
-  .sgrp.active{background:#12233f;border-color:#12233f;color:#fff}
-  .dil-note{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:6px 0;line-height:1.5}
-  a.lnk-btn{display:inline-block;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;color:#fff;margin-right:4px}
-  a.lnk-btn.wa{background:#1a9a52;border-color:#1a9a52}
-  a.lnk-btn.tg{background:#2a8bd0;border-color:#2a8bd0}
-  .pgrp{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;background:#fafbfd}
-  .pgrp h4{margin:0 0 2px;font-size:13.5px;color:#12233f}
-  .pgrp .todo{color:var(--mut);font-size:12px;margin-bottom:6px}
-  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-  .chip{background:#eef4ff;border:1px solid #cdd9ee;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  
+
+  
+
+  
+
+    
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+  
   .wrap-cell{white-space:normal;min-width:240px;max-width:440px}
-  .empty{padding:16px;text-align:center;color:var(--ok);background:var(--okbg);border-radius:8px;font-weight:600;font-size:13px}
 
-  .cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;margin-top:10px}
-  .cg{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:#fafbfd}
-  .cg h4{margin:0 0 8px;font-size:14px;color:#12233f;border-bottom:1px solid #e5eaf2;padding-bottom:5px}
-  .rule-box{background:#eef4ff;border-left:3px solid var(--acc);padding:7px 10px;border-radius:6px;margin-bottom:10px;font-size:12px;color:#1c2b45;line-height:1.45}
-  .rule-box div{margin-bottom:3px}
-  .rule-box div:last-child{margin-bottom:0}
-  .cf{margin-bottom:10px}
-  .cf:last-child{margin-bottom:0}
-  .cl{display:flex;align-items:center;gap:8px}
-  .cl label{font-size:12.5px;font-weight:600}
-  .ch{color:var(--mut);font-size:11.5px;margin:2px 0 4px}
-  .cn{color:var(--mut);font-size:11px;margin-top:2px}
-  .chg{background:#fff4d6;color:#8a5a00;border-radius:10px;padding:1px 7px;font-size:10.5px}
-  .mini{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:6px;color:var(--mut)}
-  .cfg textarea,.cfg input{width:100%;font:12px/1.35 inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
-  .cfg textarea{resize:vertical}
-  .note{color:var(--mut);font-size:12px}
+  
+
+  
+
+  
+
+  
+
+  
+
+  
 
   /* Supabase & Login bileşenleri */
-  .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
-  .sb-grid label{display:block;font-size:12px;font-weight:600;margin-bottom:3px}
-  .sb-grid input{width:100%}
-  .kvkk-box{background:#eef7f2;border:1px solid #c6e4d3;color:#14532d;border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
-  .chk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0}
-  .chk-item{display:flex;align-items:center;gap:8px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12.5px}
-  .pill-ok{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
-  .pill-wait{background:var(--warnbg);color:var(--warn);padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
-  .not-inp{min-width:170px;padding:4px 7px;font-size:12px}
-  .pill-info{background:#fff4d6;color:#8a5a00;padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+
+  
+
+  
+
+  
+  
   .wrap-cell{white-space:normal;min-width:260px;max-width:380px}
-  .adm-note{color:#8a5a00;font-size:12px;white-space:normal;min-width:170px}
 
   /* Bilgi popup'ı */
-  a.info-lnk{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
-  a.info-lnk:hover{text-decoration:underline}
-  .info-sum{background:#fff4d6;border:1px solid #f0d9a0;color:#6b4700;border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0;line-height:1.5}
-  .info-modal h4.info-h{margin:14px 0 4px;font-size:13.5px;color:#12233f}
-  .info-modal ol{margin:4px 0 8px 20px;padding:0;line-height:1.55;font-size:13px}
-  .info-modal li{margin-bottom:6px}
-  .hosp-list{margin-top:4px;padding:6px 10px;background:#f8fafd;border:1px solid var(--line);border-radius:7px;font-size:12px;line-height:1.6}
-  textarea.dil-ornek{width:100%;font:13px/1.55 Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fffef8;resize:vertical}
 
-  .prot details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#f8fafd}
-  .prot summary{cursor:pointer;font-weight:600;padding:8px 12px;font-size:13px}
-  .prot details[open] summary{border-bottom:1px solid var(--line);background:#eef4ff}
-  .prot ul{margin:8px 0;padding:0 14px 0 30px;line-height:1.55;font-size:13px}
-  .prot li{margin-bottom:4px}
-  .prot p{margin:8px 0;font-size:13px;line-height:1.5}
-  .prot .stop{background:var(--warnbg);border:1px solid #f0c5ad;color:#7a2d08;border-radius:7px;padding:6px 10px;margin:6px 0;font-weight:600;font-size:13px}
+  
+
+  
+
+  
+
+  
+
+  
 
   /* Soru-cevap dalı */
-  tr.dal-row td{white-space:normal;background:#f6f9fe;padding:6px 14px 10px 40px;border-bottom:1px solid var(--line)}
-  tr.dal-row:hover td{background:#f6f9fe}
-  tr.dal-row.bos{display:none}
-  tr.dal-row.bos.acik{display:table-row}
-  .dal-item{border-left:3px solid #9db6e0;padding:2px 0 2px 10px;margin:6px 0}
-  .dal-q,.dal-a{font-size:12.5px;line-height:1.5}
-  .dal-a{margin:4px 0 0 18px;border-left:3px solid #8fd1ab;padding-left:10px}
-  .dal-a.dal-bekle{border-left-color:#e0c27a;color:#8a5a00}
-  .dal-meta{color:var(--mut);font-size:11px;margin-left:6px}
-  .soru-form{display:none;margin-top:6px}
-  tr.dal-row.acik .soru-form{display:block}
-  .soru-form textarea{width:100%;font:13px/1.4 inherit;border:1px solid var(--line);border-radius:7px;padding:6px 9px}
 
-  .tw td input.not-inp{width:100%;min-width:110px}
-  tr.veri-add td{background:#f3f8ff}
+  
+
+  
+
+  
+
+  
+
+  
 
   /* Modal */
-  .modal-bg{position:fixed;inset:0;background:rgba(18,35,63,.52);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-  .modal-bg.open{display:flex}
-  .modal{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
-  .modal h3{margin:0 0 6px;font-size:16px;color:#12233f}
+
+  
 
   /* ===== TEMA (portal görünümü) ===== */
   @media screen{
@@ -273,42 +211,29 @@
   }
 
   /* Üst Mod Seçici (Rehber / Vaka Kontrol) */
-  .top-modes{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
-  .top-modes .mtab{padding:9px 20px;font-size:14px}
 
   /* Rehber (Yan Menü + İçerik) - Portal Temasıyla Uyumlu */
-  .rh-wrap{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
-  .rh-side{background:var(--card);border:1px solid #dbe4f3;border-radius:18px;padding:12px;box-shadow:0 10px 28px rgba(30,47,79,.09);position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
-  .rh-side input{width:100%;margin-bottom:8px}
-  .rh-nav{display:flex;flex-direction:column;gap:2px}
-  .rh-btn{border:0;background:transparent;color:var(--ink);text-align:left;padding:7px 10px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.3}
-  .rh-btn:hover{background:#e8eef8;color:#12233f}
-  .rh-btn.on{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;font-weight:700}
-  .rh-btn.d0{font-weight:700;color:#12233f;margin-top:4px}
-  .rh-btn.d0.on{color:#fff}
-  .rh-btn.d1{padding-left:20px;font-size:12.5px}
-  .rh-btn.d2{padding-left:32px;font-size:12px}
-  .rh-btn.d3{padding-left:44px;font-size:12px}
-  .rh-btn.d4{padding-left:56px;font-size:11.5px}
-  .rh-body{background:var(--card);border:1px solid #dbe4f3;border-radius:18px;padding:20px 24px;box-shadow:0 10px 28px rgba(30,47,79,.09);min-width:0}
-  .rh-yol{font-size:12px;color:var(--mut);margin:0 0 4px}
-  .rh-body h2{margin:0 0 6px;font-size:19px;color:#12233f}
-  .rh-body h3{margin:18px 0 8px;font-size:14px;color:#12233f;border-bottom:1px solid #e5eaf2;padding-bottom:4px}
-  .rh-meta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
-  .rh-tag{display:inline-block;font-size:12px;background:#eef4ff;color:#12233f;border:1px solid #cdd9ee;border-radius:8px;padding:3px 10px}
-  .rh-ozet{color:#33415a;margin:8px 0 10px;line-height:1.55}
-  .rh-adim{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:7px}
-  .rh-adim li{background:#f8fafd;border:1px solid var(--line);border-radius:9px;padding:8px 12px;line-height:1.5}
-  .rh-oge{display:flex;flex-direction:column;gap:7px}
-  .rh-oge div{background:#f8fafd;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:9px;padding:8px 12px}
-  .rh-oge b{display:block;color:#12233f;margin-bottom:2px}
-  .rh-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-  .rh-cards button{border:1px solid var(--line);background:#f8fafd;border-radius:10px;padding:10px 12px;text-align:left;font-weight:600;color:#12233f}
-  .rh-cards button:hover{border-color:var(--acc);background:#eef4ff}
-  .rh-sonuc{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;max-height:240px;overflow:auto}
-  .rh-sonuc button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf0f4;border-radius:0;padding:7px 10px;font-size:12.5px}
-  .rh-sonuc button:hover{background:#eef4ff}
-  .rh-sonuc small{display:block;color:var(--mut);font-size:11px}
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
   @media(max-width:820px){.rh-wrap{grid-template-columns:1fr}.rh-side{position:static;max-height:none}}
 
   @media print{header,.ort-alt,#authBox{display:none!important}}
@@ -317,7 +242,12 @@
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="asos"></div>
-<script src="ortak.js?v=10"></script>
+<script src="ortaklar/veritabani.js?v=1"></script>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/ekibe-gonder.js?v=1"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <!-- Üst Bölüm Seçici -->
   <div class="main-tabs top-modes" id="topModes">
@@ -577,12 +507,10 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-<script src="disa-aktar.js?v=2"></script>
+<script src="ortaklar/disa-aktar.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
-const $ = s => document.querySelector(s);
-const tr = s => String(s).toLocaleUpperCase("tr-TR");
 const eq = (a, b) => tr(a) === tr(b);
 const inList = (list, v) => v !== "" && list.some(x => eq(x, v));
 const L = s => [...s].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
@@ -590,7 +518,6 @@ const L = s => [...s].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
 const BEKLENEN = { CQ: "CW", AJ: "CN", BA: "BB", BI: "BL" };
 const beklenen = k => BEKLENEN[k] === null ? "—" : (BEKLENEN[k] || k);
 const degisti = k => X[k] > 0 && BEKLENEN[k] !== null && X[k] !== L(beklenen(k));
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const containsAny = (list, v) => v !== "" && list.some(x => tr(v).includes(tr(x)));
 const notBlankZero = v => v !== "-" && v !== "" && v !== "0";
 const isZero = v => v === "" || (v.trim() !== "" && Number(v) === 0);
@@ -634,7 +561,7 @@ function mapHeaders(rows) {
   for (let R = 0; R < Math.min(rows.length, 10); R++) {
     const row = rows[R]; if (!row) continue;
     const pos = {};
-    for (let c = 0; c < row.length; c++) { const t = cellText(row[c]); if (t === "") continue; (pos[hkey(t)] = pos[hkey(t)] || []).push(c + 1); }
+    for (let c = 0; c < row.length; c++) { const t = Yardimci.hucreMetni(row[c]); if (t === "") continue; (pos[hkey(t)] = pos[hkey(t)] || []).push(c + 1); }
     const hits = keys.filter(k => pos[hkey(FIELDS[k])]).length;
     if (hits > best.hits) best = { hdrRow: R, hits, pos };
   }
@@ -1075,20 +1002,6 @@ let activeMainTab = "kontrol";
 const setStatus = (t, err) => { ["#status", "#bltStatus"].forEach(id => { const s = $(id); if (s) { s.textContent = t; s.className = err ? "err" : ""; } }); };
 const tick = () => new Promise(r => setTimeout(r, 30));
 
-function cellText(c) {
-  if (!c) return "";
-  if (c.t === "n" && c.z && XLSX.SSF.is_date(c.z)) {
-    const p = XLSX.SSF.parse_date_code(c.v), pd = n => String(n).padStart(2, "0");
-    if (p) {
-      if (c.v < 1) return pd(p.H) + ":" + pd(p.M) + ":" + pd(p.S);
-      let s = pd(p.d) + "." + pd(p.m) + "." + p.y;
-      if (p.H || p.M || p.S) s += " " + pd(p.H) + ":" + pd(p.M) + (p.S ? ":" + pd(p.S) : "");
-      return s;
-    }
-  }
-  if (c.w !== undefined && c.w !== null) return String(c.w);
-  return c.v === undefined || c.v === null ? "" : String(c.v);
-}
 
 async function handleFile(file) {
   try {
@@ -1107,13 +1020,13 @@ async function handleFile(file) {
     showMapping(map);
     const idx = Object.values(X).filter(n => n > 0);
     dinBasliklar = [];
-    (rows[map.hdrRow] || []).forEach((c, i) => { const ad = cellText(c).replace(/\s+/g, " ").trim(), k = hkey(ad); if (k && !DIN_GIZLI.some(g => k.includes(hkey(g))) && !dinBasliklar.some(b => hkey(b.ad) === k)) dinBasliklar.push({ ad, c: i }); });
+    (rows[map.hdrRow] || []).forEach((c, i) => { const ad = Yardimci.hucreMetni(c).replace(/\s+/g, " ").trim(), k = hkey(ad); if (k && !DIN_GIZLI.some(g => k.includes(hkey(g))) && !dinBasliklar.some(b => hkey(b.ad) === k)) dinBasliklar.push({ ad, c: i }); });
     records = []; statRecords = []; statBasliklar = [];
     if ($("#aktarMsg")) $("#aktarMsg").textContent = "";
     for (let R = map.hdrRow + 1; R < rows.length; R++) {
       const row = rows[R]; if (!row) continue;
       const rec = new Array(MAXC + 1).fill("");
-      for (const n of idx) rec[n] = cellText(row[n - 1]);
+      for (const n of idx) rec[n] = Yardimci.hucreMetni(row[n - 1]);
       if (rec[X.E] === "" && rec[X.AT] === "" && rec[X.J] === "") continue;
       rec._row = R + 1;
       rec._ham = row;      /* dinamik rapor tüm sütunlara buradan erişir (yalnızca bellekte) */
@@ -1243,8 +1156,8 @@ function showDetail() {
     rows.slice(0, LIM).map(r => '<tr><td class="rn">' + r._row + "</td>" + ch.cols.map(k => "<td>" + esc(detVal(k, r)) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
   const aoa = [ch.head].concat(rows.map(r => ch.cols.map(k => detVal(k, r))));
   $("#detMsg").textContent = "";
-  $("#btnDetCopy").onclick = () => kopyalaAoa(aoa, $("#detMsg"));
-  $("#btnDetXlsx").onclick = () => excelAoa(aoa, "KONTROL_" + ch.sheet.replace(/[^\p{L}\p{N}]+/gu, "_").toUpperCase(), ch.sheet);
+  $("#btnDetCopy").onclick = () => DisaAktar.kopyala(aoa, $("#detMsg"));
+  $("#btnDetXlsx").onclick = () => DisaAktar.excelAoa(aoa, "KONTROL_" + ch.sheet.replace(/[^\p{L}\p{N}]+/gu, "_").toUpperCase(), ch.sheet);
 }
 
 function resetLocalData() {
@@ -1321,89 +1234,15 @@ function switchMainTab(tabName) {
 }
 
 /* ==================== ORTAK: KOPYALA / EXCEL'E AKTAR ==================== */
-const tsv = aoa => aoa.map(r => r.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
-async function kopyalaAoa(aoa, msgEl) {
-  const text = tsv(aoa);
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; }
-  catch (e) {
-    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
-    try { ok = document.execCommand("copy"); } catch (e2) {}
-    ta.remove();
-  }
-  if (msgEl) msgEl.textContent = ok ? "Kopyalandı ✓ – Excel'e yapıştırabilirsiniz." : "Kopyalanamadı.";
-}
 
-function xlsxStilUygula(ws, aoa, merges) {
-  if (!ws || !aoa || !aoa.length) return;
-  const maxC = Math.max(1, ...aoa.map(r => r.length));
-  const bd = { style: "thin", color: { rgb: "CBD5E1" } };
-  const border = { top: bd, bottom: bd, left: bd, right: bd };
-  const bdTopMed = { top: { style: "medium", color: { rgb: "1E2F4F" } }, bottom: bd, left: bd, right: bd };
-  const sHdr = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
-  const sBanner = { font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DCE6F1" } }, alignment: { vertical: "center", horizontal: "left" }, border };
-  const sSum = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "12233F" } }, fill: { fgColor: { rgb: "DDE8FA" } }, alignment: { vertical: "center" }, border: bdTopMed };
-  const sOrt = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F4EC" } }, alignment: { vertical: "center" }, border };
-  const sGun = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center" }, border };
-  const sOk = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "146C3A" } }, fill: { fgColor: { rgb: "E6F6EC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
-  const sBad = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B42318" } }, fill: { fgColor: { rgb: "FDECEC" } }, alignment: { vertical: "center", horizontal: "center" }, border };
-  const sWarn = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "8A5A00" } }, fill: { fgColor: { rgb: "FFF4D6" } }, alignment: { vertical: "center", horizontal: "center" }, border };
-  const ikiSatirHdr = Array.isArray(merges) && merges.some(m => m.s && m.e && m.s.r === 0 && m.e.r === 1);
-  const rowsMeta = [];
-  let sonrakiHdr = false;
-  for (let R = 0; R < aoa.length; R++) {
-    const row = aoa[R] || [];
-    const dolu = row.filter(v => String(v ?? "").trim() !== "").length;
-    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
-    if (dolu === 0) { rowsMeta.push({ hpt: 12 }); sonrakiHdr = false; continue; }
-    const isBanner = maxC > 2 && dolu === 1 && String(row[0] ?? "").trim() !== "" && R < aoa.length - 1 && (aoa[R + 1] || []).filter(v => String(v ?? "").trim() !== "").length > 1;
-    const isHdr = (!isBanner && (R === 0 || (ikiSatirHdr && R === 1) || sonrakiHdr));
-    sonrakiHdr = isBanner;
-    const isOrt = !isHdr && ilk.startsWith("VAKA BAŞI");
-    const isGun = !isHdr && (ilk.startsWith("GÜNLÜK ORTALAMA") || ilk.startsWith("İSTASYON BAŞI"));
-    const isSum = !isHdr && !isOrt && !isGun && (ilk === "TOPLAM" || ilk.includes("TOPLAM") || ilk.startsWith("12 TEMEL FORM"));
-    rowsMeta.push({ hpt: isHdr ? 26 : isBanner ? 22 : (isSum || isOrt || isGun) ? 20 : 18 });
-    for (let C = 0; C < maxC; C++) {
-      const addr = XLSX.utils.encode_cell({ r: R, c: C });
-      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
-      const cell = ws[addr], raw = cell.v, txt = String(raw ?? "").trim(), up = txt.toLocaleUpperCase("tr-TR");
-      const isNum = typeof raw === "number" || (C > 0 && /^%?\d[\d.,]*$/.test(txt));
-      if (isBanner) { cell.s = sBanner; continue; }
-      if (isHdr) { cell.s = sHdr; continue; }
-      if (isOrt) { cell.s = { ...sOrt, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
-      if (isGun) { cell.s = { ...sGun, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
-      if (isSum) { cell.s = { ...sSum, alignment: { vertical: "center", horizontal: C === 0 ? "left" : "right" } }; continue; }
-      if (up === "EVET" || up === "FAAL") { cell.s = sOk; continue; }
-      if (up === "HAYIR" || up === "GAYRİ FAAL" || up === "ARIZALI" || up === "BOZUK" || up === "HASARLI") { cell.s = sBad; continue; }
-      if (up.includes("EKSİK") || up.includes("YETERSİZ") || up.includes("KIRIK")) { cell.s = sWarn; continue; }
-      cell.s = {
-        font: { name: "Calibri", sz: 10, bold: C === 0 && maxC <= 14, color: { rgb: "1C2430" } },
-        fill: R % 2 === 0 ? { fgColor: { rgb: "F8FAFD" } } : { fgColor: { rgb: "FFFFFF" } },
-        alignment: { vertical: "center", horizontal: isNum ? "right" : "left", wrapText: true },
-        border
-      };
-    }
-  }
-  ws["!rows"] = rowsMeta;
-}
 
-function excelAoa(aoa, ad, sayfa, merges) {
-  const maxC = Math.max(1, ...aoa.map(r => r.length));
-  const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
-  const ws = XLSX.utils.aoa_to_sheet(duz);
-  if (merges) ws["!merges"] = merges;
-  xlsxStilUygula(ws, duz, merges);
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sayfa.slice(0, 31));
-  const d = new Date(), pd = n => String(n).padStart(2, "0");
-  XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
-}
 function sayfaEkle(wb, sayfaAdi, aoa, merges, usedNames) {
   if (!aoa || !aoa.length) return;
   const maxC = Math.max(1, ...aoa.map(r => r.length));
   const duz = aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
   const ws = XLSX.utils.aoa_to_sheet(duz);
   if (merges && merges.length) ws["!merges"] = merges;
-  xlsxStilUygula(ws, duz, merges);
+  DisaAktar.stilUygula(ws, duz, merges);
   let base = String(sayfaAdi || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || "Sayfa";
   let ad = base, n = 2;
   while (usedNames.has(tr(ad))) {
@@ -1664,8 +1503,8 @@ function renderAshiRapor(def, body, hazir, ts) {
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f"><b>ASHİ toplam:</b> ' + pv.tA.toLocaleString("tr-TR") + " (" + pv.nA + " ekip) &nbsp;·&nbsp; <b>ÖAS toplam:</b> " + pv.tO.toLocaleString("tr-TR") + " (" + pv.nO + " ekip) &nbsp;·&nbsp; <b>Genel toplam:</b> " + pv.tG.toLocaleString("tr-TR") + "</div>" + yokNot(pv) +
     '<div class="tw"><table><thead>' + rows[0] + "</thead><tbody>" + rows.slice(1).join("") + "</tbody></table></div>" +
     '<div class="note" style="margin-top:6px">Sıralama: ASHİ ekipleri → Merkez 10 Nolu (3 ekip) → Merkez 6 Nolu (1706, H-ASKERİ) → Gökçeada 2 Nolu (Deniz, 3 ekip) → ASHİ ara toplam → ÖAS (Veri sekmesinde ÖAS olarak kayıtlı ekipler listedeki sıraya göre, ardından listede olmayanlar) → genel toplam.</div>';
-  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
 }
 
 
@@ -1744,8 +1583,8 @@ function renderNakilRapor(def, body, hazir, ts) {
   body.innerHTML = snapNot(ts) + '<div class="bar"><button type="button" class="okbtn" id="btnStatCopy" style="margin-left:auto">Kopyala</button><span class="dx-grp"><button type="button" id="btnStatXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="statMsg"></span></div>' +
     '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">Vaka sonucu <b>Nakil - hastaneler arası</b> (veya <b>Nakil - Diğer</b> + <b>Deniz / Helikopter / Askeri Helikopterle Nakil</b>) ve <b>Nakil - Tıbbi Tetkik İçin</b> olan kayıtlar. Sütunlar <b>Sevk Eden Hastane</b> (hastanın alındığı hastane) baz alınarak gruplanır: Çanakkale hastaneleri listesindeki hastaneler, <b>DİĞERLERİ</b> (sevk edilen il boş / “-” / Çanakkale olup hastane listede olmayan) ve <b>İL DIŞI</b> (sevk edilen il “-” veya Çanakkale olmayıp, yani başka bir il yazılı ve hastane listede olmayan kayıtların toplamı). Satırlar rapor 1 ile aynı düzendedir.</div>' +
     yokNot(pv) + pv.blocks.map(tablo).join("");
-  $("#btnStatCopy").onclick = () => kopyalaAoa(tum, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(tum, "ISTATISTIK_EKIP_NAKIL", def.title);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(tum, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(tum, "ISTATISTIK_EKIP_NAKIL", def.title);
 }
 
 
@@ -1927,8 +1766,8 @@ function renderSureRapor(def, body, hazir, ts) {
     sat(pv.gunluk, "background:#fff7e6;font-weight:700", "ort") +
     sat(pv.istasyonGunluk, "background:#fdeee6;font-weight:700;border-bottom:2px solid #b8c7e0", "ort") +
     pv.satirlar.map(r => sat(r, "", "top")).join("") + "</tbody></table></div>";
-  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_ASHI_SURE", def.title, pv.merges);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(pv.aoa, "ISTATISTIK_ASHI_SURE", def.title, pv.merges);
 }
 
 /* Rapor 5: Ekip Sunu (Ekip Vaka İstatistik) — Solda ekip kodları, üstte ASHİ Toplam, altta Özeller Toplam ve Genel Toplam */
@@ -2006,8 +1845,8 @@ function renderEkipSunuRapor(def, body, hazir, ts) {
   body.innerHTML = snapNot(ts) +
     '<div class="bar"><button type="button" class="pri" id="btnSunuEkibe" style="margin-left:auto">🚑 Ekibe Gönder</button><button type="button" class="okbtn" id="btnStatCopy">Kopyala</button><span class="dx-grp"><button type="button" id="btnStatXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="statMsg"></span></div>' +
     '<div class="tw"><table><thead><tr>' + ths + '</tr></thead><tbody>' + ashiTopRow + bodyRows + oasRow + topRow + '</tbody></table></div>';
-  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "EKIP_VAKA_ISTATISTIK_SUNU", "Ekip Sunu");
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(pv.aoa, "EKIP_VAKA_ISTATISTIK_SUNU", "Ekip Sunu");
   $("#btnSunuEkibe").onclick = () => sunuEkibeGonder(pv);
 }
 
@@ -2035,9 +1874,7 @@ async function sunuEkibeGonder(pv) {
   const btn = $("#btnSunuEkibe"), msg = $("#statMsg");
   btn.disabled = true;
   msg.textContent = "Gönderiliyor…";
-  const { error } = await asosDb.from("ekip_sunu").upsert({
-    id: 1,
-    veri: {
+  const { error } = await EkibeGonder.sunuGonder(asosDb, {
       yil: pv.yil,
       ay: sunuAyMetni(),
       sutunlar: SUNU_COLS,
@@ -2045,10 +1882,7 @@ async function sunuEkibeGonder(pv) {
       ekipler: pv.ashi.map(g => ({ ekip: g.ekip, c: g.c })),
       oas: pv.oas,
       toplam: pv.genelTop
-    },
-    gonderen_ad: asosProfile.adsoyad || "",
-    gonderim_zamani: new Date().toISOString()
-  });
+    }, asosProfile);
   btn.disabled = false;
   msg.textContent = error ? "Gönderim hatası: " + error.message : "✓ Ekiplere gönderildi.";
 }
@@ -2243,8 +2077,8 @@ function renderHastaneRapor(def, body, hazir, ts) {
     (pv.ozet.length ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f;margin-top:12px">' + pv.ozet.map(o => esc(o[0]) + ": <b>" + o[1].toLocaleString("tr-TR") + "</b>").join("<br>") + "</div>" : "");
   const genis = Math.max(...aoa.map(r => r.length));
   const duz = aoa.map(r => r.concat(Array(genis - r.length).fill("")));
-  $("#btnStatCopy").onclick = () => kopyalaAoa(duz, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(duz, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(duz, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(duz, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
 }
 
 /* ==================== DİNAMİK RAPOR: özet (say, topla) + listeleme + koşullar ==================== */
@@ -2280,7 +2114,7 @@ const dinNorm = d => {
 let din = (() => { try { const d = JSON.parse(localStorage.getItem(DIN_KEY)); if (d && Array.isArray(d.kosullar)) return dinNorm(d); } catch (e) {} return dinVarsayilan(); })();
 const dinSakla = () => { try { localStorage.setItem(DIN_KEY, JSON.stringify(din)); } catch (e) {} };
 const dinCol = ad => { const b = statBasliklar.find(x => hkey(x.ad) === hkey(ad)); return b ? b.c : -1; };
-const dinDeger = (r, c) => cellText(r._ham[c]).trim();
+const dinDeger = (r, c) => Yardimci.hucreMetni(r._ham[c]).trim();
 /* sayı ya da saat:dakika:saniye (saniyeye çevrilir) */
 const dinSayi = v => { if (v === "" || v === "-") return null; if (v.includes(":")) return sureSaniye(v); const t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v) ? v.replace(/\./g, "") : v; return sureSayi(t); };
 
@@ -2481,8 +2315,8 @@ function renderDinamik(body, def, yer = "istatistik") {
       '<div class="tw"><table><thead><tr>' + pv.sutunAd.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
       pv.rows.slice(0, LIM).map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>" +
       (pv.n > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + " kayıt gösteriliyor; kopyalama, Excel ve PDF tüm " + pv.n.toLocaleString("tr-TR") + " kaydı içerir.</div>" : "");
-    body.querySelector("#btnDinCopy").onclick = () => kopyalaAoa(aoa, body.querySelector("#dinMsg"));
-    body.querySelector("#btnDinXlsx").onclick = () => excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK_LISTE", def.title.replace(/[\\\/?*\[\]:]/g, " "));
+    body.querySelector("#btnDinCopy").onclick = () => DisaAktar.kopyala(aoa, body.querySelector("#dinMsg"));
+    body.querySelector("#btnDinXlsx").onclick = () => DisaAktar.excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK_LISTE", def.title.replace(/[\\\/?*\[\]:]/g, " "));
     return;
   }
 
@@ -2509,8 +2343,8 @@ function renderDinamik(body, def, yer = "istatistik") {
   const usts = !pv.sutunlu ? pv.satirAd.concat(pv.adlar) : pv.satirAd.concat(pv.gruplar.flatMap(g => [g].concat(bos(k - 1))));
   const aoa = [usts].concat(iki ? [bos(nS).concat(pv.gruplar.flatMap(() => pv.adlar))] : [], pv.govde, [pv.toplam]);
   const merges = iki ? pv.satirAd.map((_, i) => ({ s: { r: 0, c: i }, e: { r: 1, c: i } })).concat(pv.gruplar.map((_, i) => ({ s: { r: 0, c: nS + i * k }, e: { r: 0, c: nS + i * k + k - 1 } }))) : null;
-  body.querySelector("#btnDinCopy").onclick = () => kopyalaAoa(aoa, body.querySelector("#dinMsg"));
-  body.querySelector("#btnDinXlsx").onclick = () => excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK", def.title.replace(/[\\\/?*\[\]:]/g, " "), merges);
+  body.querySelector("#btnDinCopy").onclick = () => DisaAktar.kopyala(aoa, body.querySelector("#dinMsg"));
+  body.querySelector("#btnDinXlsx").onclick = () => DisaAktar.excelAoa(aoa, (yer === "aylik" ? "AYLIK_" : "ISTATISTIK_") + "DINAMIK", def.title.replace(/[\\\/?*\[\]:]/g, " "), merges);
 }
 
 function dinChangeHandler(ev) {
@@ -2593,8 +2427,8 @@ function renderIlDisiStat(def, body) {
         rows.map(g => '<tr><td><b>' + esc(g.il) + '</b></td><td>' + esc(g.bolge) + '</td><td style="text-align:right">' + (g.ashi ? g.ashi.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right">' + (g.oas ? g.oas.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td><td style="text-align:right;font-weight:700">' + g.top.toLocaleString("tr-TR") + '</td></tr>').join("") +
         '</tbody><tfoot><tr style="background:#eef4ff;font-weight:700"><td>TOPLAM</td><td></td><td style="text-align:right">' + tAshi.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + tOas.toLocaleString("tr-TR") + '</td><td style="text-align:right">' + grand.toLocaleString("tr-TR") + '</td></tr></tfoot></table></div>'
         : '<div class="empty">İl dışı nakil kaydı yok ✓</div>');
-    $("#btnStatCopy").onclick = () => kopyalaAoa(aoa, $("#statMsg"));
-    $("#btnStatXlsx").onclick = () => excelAoa(aoa, "ISTATISTIK_ILDISI_ILLER", "İl Dışı İller");
+    $("#btnStatCopy").onclick = () => DisaAktar.kopyala(aoa, $("#statMsg"));
+    $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(aoa, "ISTATISTIK_ILDISI_ILLER", "İl Dışı İller");
     return;
   }
 
@@ -2651,8 +2485,8 @@ function renderIlDisiStat(def, body) {
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
-  $("#btnStatCopy").onclick = () => kopyalaAoa(aoa, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(aoa, "ISTATISTIK_" + def.id.toUpperCase() + dosyaEk, def.title);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(aoa, "ISTATISTIK_" + def.id.toUpperCase() + dosyaEk, def.title);
 }
 
 function renderIstatistik() {
@@ -2688,8 +2522,8 @@ function renderIstatistik() {
     '<div class="tw"><table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' style="text-align:right"' : '') + '>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
     rest.map(r => '<tr>' + r.map((v, i) => i === 0 ? '<td><b>' + esc(v) + '</b></td>' : '<td style="text-align:right' + (i === r.length - 1 ? ';font-weight:700' : '') + '">' + (v ? v.toLocaleString("tr-TR") : '<span class="note">·</span>') + '</td>').join("") + '</tr>').join("") +
     '</tbody><tfoot><tr>' + foot.map((v, i) => '<td style="' + (i ? 'text-align:right;' : '') + 'font-weight:700;background:#eef4ff">' + (i ? v.toLocaleString("tr-TR") : esc(v)) + '</td>').join("") + '</tr></tfoot></table></div>';
-  $("#btnStatCopy").onclick = () => kopyalaAoa(pv.aoa, $("#statMsg"));
-  $("#btnStatXlsx").onclick = () => excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
+  $("#btnStatCopy").onclick = () => DisaAktar.kopyala(pv.aoa, $("#statMsg"));
+  $("#btnStatXlsx").onclick = () => DisaAktar.excelAoa(pv.aoa, "ISTATISTIK_" + def.id.toUpperCase(), def.title);
 }
 
 
@@ -2854,8 +2688,8 @@ function renderAylik() {
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
-  $("#btnAylikCopy").onclick = () => kopyalaAoa(aoa, $("#aylikMsg"));
-  $("#btnAylikXlsx").onclick = () => excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
+  $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
+  $("#btnAylikXlsx").onclick = () => DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
 }
 $("#aylikTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
@@ -2901,8 +2735,6 @@ const VERI_BASLIK = { ekipler: "Ekip Listesi", hastaneler: "Hastane Listesi", bo
 const veriBuyuk = v => String(v ?? "").trim().toLocaleUpperCase("tr-TR");
 
 const VERI_KEY = "asos_veri_local";
-const GB_SB_URL = "https://adylgqlzumwnzgehqjwf.supabase.co";
-const GB_SB_KEY = "sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4";
 let ekipKaynakNot = "Varsayılan liste";
 
 /* Hastane ve bölge illerini tarayıcı yerel depolamasından okur */
@@ -2930,7 +2762,7 @@ async function veriKaydet() {
 async function ekiplerYukle(dbClient) {
   if (!window.supabase && !dbClient) { ekipKaynakNot = "Varsayılan liste (Supabase yüklenemedi)"; return; }
   try {
-    const db = dbClient || window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
+    const db = dbClient || window.db;
     const { data, error } = await db.from("gb_istasyonlar").select("kod,tur,kurum,istasyon,aktif").order("id").limit(5000);
     if (error) throw error;
     const liste = (data || [])
@@ -3010,7 +2842,7 @@ $("#veriBody").addEventListener("click", ev => {
   const cp = ev.target.closest("[data-vcopy]");
   if (cp) {
     const l = cp.dataset.vcopy;
-    kopyalaAoa([VERI_ALANLAR[l]].concat(VERI[l]), $('[data-vmsg="' + l + '"]'));
+    DisaAktar.kopyala([VERI_ALANLAR[l]].concat(VERI[l]), $('[data-vmsg="' + l + '"]'));
     return;
   }
   const tr_ = ev.target.closest("tr"); if (!tr_) return;
@@ -3302,17 +3134,10 @@ $("#vkOnay").addEventListener("click", async () => {
   btn.disabled = true;
   msg.style.color = "#1d5fd1"; msg.textContent = "Gönderiliyor…";
   let tamam = 0, hata = null;
-  for (const [ekip, liste] of hedefler) {
-    const { error } = await asosDb.rpc("kalite_vaka_gonder", {
-      p_ekip: ekip,
-      p_satirlar: liste,
-      p_gonderen: asosProfile.id,
-      p_gonderen_ad: asosProfile.adsoyad || "",
-      p_dosya: "Vaka Kontrol"
-    });
-    if (error) { hata = error.message; break; }
-    tamam++;
-  }
+  try {
+    const sonuc = await EkibeGonder.gonder({ db: asosDb, rpc: "kalite_vaka_gonder", kayitlar: hedefler.map(([ekip, satirlar]) => ({ ekip, satirlar })), kullanici: asosProfile, dosya: "Vaka Kontrol", gonderenId: true });
+    tamam = sonuc.gonderilen;
+  } catch (e) { hata = e.message || String(e); tamam = e.giden || 0; }
   btn.disabled = false;
   if (hata) {
     msg.style.color = "#b42318";
@@ -3367,11 +3192,11 @@ $("#rapFilterEkip").addEventListener("change", renderRaporla);
 $("#rapSearch").addEventListener("input", renderRaporla);
 $("#btnRapCopy").addEventListener("click", () => {
   if (!rapRows.length) { $("#rapMsg").textContent = "Kopyalanacak kayıt yok."; return; }
-  kopyalaAoa(raporlaAoa(), $("#rapMsg"));
+  DisaAktar.kopyala(raporlaAoa(), $("#rapMsg"));
 });
 $("#btnRapXlsx").addEventListener("click", () => {
   if (!rapRows.length) { alert("Aktarılacak kayıt yok."); return; }
-  excelAoa(raporlaAoa(), "VAKA_KONTROL_SONUC", "SONUÇ");
+  DisaAktar.excelAoa(raporlaAoa(), "VAKA_KONTROL_SONUC", "SONUÇ");
 });
 $("#rapTableWrap").addEventListener("click", async ev => {
   const cp = ev.target.closest(".btn-copy");
@@ -3442,7 +3267,6 @@ applyTabVisibility();
 let asosDb = null, asosProfile = null;
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
-  const db = window.supabase.createClient(GB_SB_URL, GB_SB_KEY);
   asosDb = db;
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.href = "index.html"; return; }
@@ -3454,7 +3278,6 @@ let asosDb = null, asosProfile = null;
   switchMainTab("kontrol");      // sayfa her açıldığında / yenilendiğinde ilk sekmeden başlar
   switchTopMode("rehber");
   ekiplerYukle(db);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 
 /* ==================== REHBER (İÇERİK + YAN MENÜ) ==================== */
@@ -3835,10 +3658,10 @@ function renderBulten() {
     ctip_iptal: [["C Tip (Görev İptali)", "Bu Hafta"], ...d.cTipIptal]
   };
   body.querySelectorAll("button[data-bcopy]").forEach(btn => {
-    btn.onclick = () => kopyalaAoa(mapAoa[btn.dataset.bcopy], $("#bltMsg"));
+    btn.onclick = () => DisaAktar.kopyala(mapAoa[btn.dataset.bcopy], $("#bltMsg"));
   });
-  $("#btnBltCopyAll").onclick = () => kopyalaAoa(allAoa, $("#bltMsg"));
-  $("#btnBltXlsx").onclick = () => excelAoa(allAoa, "BULTEN_VAKA_SAYILARI", "Bülten Vaka");
+  $("#btnBltCopyAll").onclick = () => DisaAktar.kopyala(allAoa, $("#bltMsg"));
+  $("#btnBltXlsx").onclick = () => DisaAktar.excelAoa(allAoa, "BULTEN_VAKA_SAYILARI", "Bülten Vaka");
   $("#btnBltGonder").onclick = () => bulteneGonder(d);
 }
 
@@ -3856,27 +3679,19 @@ async function bulteneGonder(d) {
   btn.disabled = true;
   msg.textContent = "Aktif bülten dönemi kontrol ediliyor…";
   try {
-    const { data: cfgRow } = await asosDb.from("bulten_kayit").select("data").eq("week", "_config").eq("unit", "_meta").maybeSingle();
-    const week = (cfgRow && cfgRow.data && cfgRow.data.week) ? cfgRow.data.week : bltIsoWeek();
-    const rangeTxt = (cfgRow && cfgRow.data && cfgRow.data.range) ? " (" + cfgRow.data.range + ")" : "";
+    const { week, rangeTxt } = await EkibeGonder.bultenHaftasi(asosDb, bltIsoWeek());
     if (!confirm("Hesaplanan vaka sayıları Bülten → Bilgi Sistemleri Birimi (" + week + rangeTxt + ") “Bu Hafta” sütununa gönderilsin mi?\n(Diğer slayt ve metin notları korunur.)")) {
       btn.disabled = false; msg.textContent = ""; return;
     }
-    const unit = "Bilgi Sistemleri Birimi";
-    const { data: curRow, error: errGet } = await asosDb.from("bulten_kayit").select("*").eq("week", week).eq("unit", unit).maybeSingle();
-    if (errGet) throw errGet;
-    const merged = Object.assign({}, (curRow && curRow.data) || {});
-    /* Slayt 13: Tablo 0 = C Tip (Vaka), Tablo 1 = Vaka, Tablo 2 = C Tip (Görev İptali); Sütun 2 = Bu Hafta */
-    d.cTipVaka.forEach(([, val], i) => { merged["13|0|" + (i + 1) + "|2"] = String(val); });
-    d.vaka.forEach(([, val], i) => { merged["13|1|" + (i + 1) + "|2"] = String(val); });
-    d.cTipIptal.forEach(([, val], i) => { merged["13|2|" + (i + 1) + "|2"] = String(val); });
-    const now = new Date().toISOString();
-    merged._by = (asosProfile && asosProfile.adsoyad) || "ASOS";
-    merged._at = now;
-    if (!merged._cby) { merged._cby = merged._by; merged._cat = now; }
-    const payload = { week, unit, data: merged, status: (curRow && curRow.status) || "draft", updated_at: now };
-    const { error: errUp } = await asosDb.from("bulten_kayit").upsert(payload, { onConflict: "week,unit" });
-    if (errUp) throw errUp;
+    await EkibeGonder.bultenYaz(asosDb, {
+      week, unit: "Bilgi Sistemleri Birimi", ad: (asosProfile && asosProfile.adsoyad) || "ASOS",
+      doldur: merged => {
+        /* Slayt 13: Tablo 0 = C Tip (Vaka), Tablo 1 = Vaka, Tablo 2 = C Tip (Görev İptali); Sütun 2 = Bu Hafta */
+        d.cTipVaka.forEach(([, val], i) => { merged["13|0|" + (i + 1) + "|2"] = String(val); });
+        d.vaka.forEach(([, val], i) => { merged["13|1|" + (i + 1) + "|2"] = String(val); });
+        d.cTipIptal.forEach(([, val], i) => { merged["13|2|" + (i + 1) + "|2"] = String(val); });
+      }
+    });
     msg.innerHTML = '<b style="color:var(--ok)">Bültene gönderildi ✓</b> (' + esc(week) + esc(rangeTxt) + ' — <a href="bulten.html" style="color:var(--acc);font-weight:600">Bülteni Aç</a>)';
   } catch (e) {
     msg.innerHTML = '<b style="color:var(--warn)">Gönderilemedi:</b> ' + esc(e.message || e);

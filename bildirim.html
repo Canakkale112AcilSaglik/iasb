@@ -72,7 +72,11 @@ textarea:focus,select:focus,input:focus{outline:3px solid rgba(42,120,214,.3)}
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="bildirim"></div>
-<script src="ortak.js?v=10"></script>
+<script src="ortaklar/veritabani.js?v=1"></script>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <div class="bilgi-kutu">
     💡 <b>Yardım / Bildirim:</b> Sisteme eklenmesini istediğiniz yeni çalışmaları, geliştirme taleplerinizi, hata bildirimlerinizi veya sorularınızı lütfen buradan yazıp bildirin.
@@ -86,15 +90,8 @@ textarea:focus,select:focus,input:focus{outline:3px solid rgba(42,120,214,.3)}
 <div id="toast"></div>
 
 <script>
-const SB_URL='https://adylgqlzumwnzgehqjwf.supabase.co';
-const SB_KEY='sb_publishable_6FJPyl7rxOdLsjhqEWM4hA_6Ez9g2i4';
-const db=supabase.createClient(SB_URL,SB_KEY);
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tr=s=>String(s??'').toLocaleUpperCase('tr-TR');
 const zaman=t=>{const x=new Date(t);return isNaN(x)?'':x.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 const kisalt=(s,n=90)=>s.length>n?s.slice(0,n)+'…':s;
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)};
 const DURUM={yeni:'🕓 Yeni',okundu:'👁 Okundu',devam:'↻ Devam edilsin',ek_bilgi:'➕ Ek bilgi bekleniyor',kapali:'🔒 Kapatıldı'};
 const EYLEM={kapat:'🔒 Kapattı',devam:'↻ Devam etsin',ek_bilgi:'➕ Ek bilgi istedi'};
 
@@ -110,10 +107,10 @@ async function yukle(zorla){
     db.from('bildirim_yanit').select('*').order('olusturma',{ascending:true}).limit(2000)]);
   if(b.error){
     kurulumYok=/PGRST205|42P01/.test((b.error.code||'')+(b.error.message||''))||/does not exist|could not find the table/i.test(b.error.message||'');
-    if(!kurulumYok)$('hata').innerHTML='<div class="hata">Bildirimler yüklenemedi: '+esc(b.error.message)+'</div>';
+    if(!kurulumYok)$('#hata').innerHTML='<div class="hata">Bildirimler yüklenemedi: '+esc(b.error.message)+'</div>';
     ciz();return;
   }
-  $('hata').innerHTML='';kurulumYok=false;yanitYok=!!y.error;
+  $('#hata').innerHTML='';kurulumYok=false;yanitYok=!!y.error;
   const yl=y.error?[]:y.data,s=JSON.stringify([b.data,yl]);
   if(s===imza&&!zorla)return;
   if(bilinen){
@@ -129,7 +126,7 @@ async function yukle(zorla){
   bilinen=new Set(b.data.map(x=>x.id));bilinenY=new Set(yl.map(x=>x.id));
   imza=s;liste=b.data;yanit={};yl.forEach(r=>(yanit[r.bildirim_id]??=[]).push(r));
   const a=document.activeElement;
-  if(!zorla&&a&&(a.tagName==='TEXTAREA'||a.id==='fq')&&$('panel').contains(a)){imza='';return}
+  if(!zorla&&a&&(a.tagName==='TEXTAREA'||a.id==='fq')&&$('#panel').contains(a)){imza='';return}
   ciz();
 }
 
@@ -137,9 +134,9 @@ function sekmeler(){
   if(yon()){
     if(!['gelen','yaz'].includes(sekme))sekme='gelen';
     const t=[['gelen','📥 Gelen bildirimler',yeniSayi()],['yaz','✍️ Bildirim yaz',0]];
-    $('tabs').innerHTML=t.map(([k,ad,n])=>`<button class="tab${sekme===k?' on':''}" data-t="${esc(k)}">${esc(ad)}${n?`<i>${n}</i>`:''}</button>`).join('');
+    $('#tabs').innerHTML=t.map(([k,ad,n])=>`<button class="tab${sekme===k?' on':''}" data-t="${esc(k)}">${esc(ad)}${n?`<i>${n}</i>`:''}</button>`).join('');
   }else{
-    $('tabs').innerHTML='';
+    $('#tabs').innerHTML='';
   }
   document.title=(yon()&&yeniSayi()?'('+yeniSayi()+') ':'')+'Yardım/Bildirim · Çanakkale 112 İASB';
 }
@@ -176,9 +173,9 @@ const yazKutusu=()=>`<div class="card"><h3>✍️ Yeni Yardım / Bildirim (${esc
 
 function ciz(){
   sekmeler();
-  if(kurulumYok){$('panel').innerHTML='<div class="hata"><b>Kurulum gerekiyor.</b> Veritabanında <code>bildirim</code> tablosu yok. Kurulum SQL dosyasını Supabase &gt; SQL Editor\'da çalıştırın, sonra sayfayı yenileyin.</div>';return}
+  if(kurulumYok){$('#panel').innerHTML='<div class="hata"><b>Kurulum gerekiyor.</b> Veritabanında <code>bildirim</code> tablosu yok. Kurulum SQL dosyasını Supabase &gt; SQL Editor\'da çalıştırın, sonra sayfayı yenileyin.</div>';return}
   const uy=yanitYok?'<div class="uyari">Yanıt özelliği için veritabanında <code>bildirim_yanit</code> tablosu/politikaları kurulmalıdır.</div>':'';
-  if(yon()&&sekme==='yaz'){$('panel').innerHTML=uy+yazKutusu();return}
+  if(yon()&&sekme==='yaz'){$('#panel').innerHTML=uy+yazKutusu();return}
   if(yon()){
     let l=liste;
     const kisiler=[...new Set(liste.map(x=>x.ekleyen_ad).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
@@ -188,7 +185,7 @@ function ciz(){
     const q=tr(fAra.trim());
     if(q)l=l.filter(x=>tr((x.ekleyen_ad||'')+' '+(x.birim||'')+' '+(x.metin||'')).includes(q));
     const yn=l.filter(x=>x.durum==='yeni').length;
-    $('panel').innerHTML=uy+`<div class="card"><h3>📥 Gelen Yardım / Bildirimler</h3>
+    $('#panel').innerHTML=uy+`<div class="card"><h3>📥 Gelen Yardım / Bildirimler</h3>
       <div class="fil">
         <div><label>Gönderen Kişi</label><select id="fk"><option value="">Tüm kişiler (${kisiler.length})</option>${kisiler.map(k=>`<option${k===fKisi?' selected':''}>${esc(k)}</option>`).join('')}</select></div>
         <div><label>Durum</label><select id="fd">${[['acik','Açık olanlar'],['yeni','Yeni / yanıt bekleyenler'],['hepsi','Tümü (kapatılanlar dahil)']].map(([k,t])=>`<option value="${k}"${fDurum===k?' selected':''}>${t}</option>`).join('')}</select></div>
@@ -200,20 +197,20 @@ function ciz(){
   }
   const l=liste.filter(x=>x.ekleyen===me.id);
   const ekSay=ekBilgiSayi();
-  $('panel').innerHTML=uy+yazKutusu()+`<div class="card"><h3>📋 Gönderdiğim Bildirimler (${l.length})${ekSay?` · <span style="color:#6d28d9">${ekSay} ek bilgi bekleniyor</span>`:''}</h3>${l.length?l.slice(0,60).map(bildirimHtml).join(''):'<div class="yok">Henüz bildirim göndermediniz.</div>'}</div>`;
+  $('#panel').innerHTML=uy+yazKutusu()+`<div class="card"><h3>📋 Gönderdiğim Bildirimler (${l.length})${ekSay?` · <span style="color:#6d28d9">${ekSay} ek bilgi bekleniyor</span>`:''}</h3>${l.length?l.slice(0,60).map(bildirimHtml).join(''):'<div class="yok">Henüz bildirim göndermediniz.</div>'}</div>`;
 }
 
 async function gonder(){
-  const m=($('metin').value||'').trim();
+  const m=($('#metin').value||'').trim();
   if(!m){toast('Bildirim metni boş olamaz.');return}
-  $('gonder').disabled=true;
+  $('#gonder').disabled=true;
   const birimBilgi=(Array.isArray(me.birimler)&&me.birimler.length)?me.birimler.join(', '):'Kişisel';
   const{error}=await db.from('bildirim').insert({birim:birimBilgi,metin:m});
-  if(error){$('gonder').disabled=false;toast('Gönderilemedi: '+error.message);return}
+  if(error){$('#gonder').disabled=false;toast('Gönderilemedi: '+error.message);return}
   taslMetin='';toast('✔ Bildiriminiz gönderildi.');await yukle(true);
 }
 async function yanitla(id,eylem){
-  const k=$('panel').querySelector(`[data-r="${id}"]`);let m=(k?.value||'').trim();
+  const k=$('#panel').querySelector(`[data-r="${id}"]`);let m=(k?.value||'').trim();
   if(!m&&eylem==='kapat')m='Tamam, kapatıldı.';
   if(!m){toast('Lütfen bir yanıt yazın.');return}
   const{error}=await db.from('bildirim_yanit').insert({bildirim_id:id,metin:m,eylem});
@@ -226,8 +223,8 @@ async function durumDegis(ids,durum){
   await yukle(true);
 }
 
-$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){sekme=t.dataset.t;ciz()}});
-$('panel').addEventListener('click',e=>{
+$('#tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){sekme=t.dataset.t;ciz()}});
+$('#panel').addEventListener('click',e=>{
   const art=e.target.closest('[data-bid]'),id=art?Number(art.dataset.bid):0;
   if(e.target.closest('[data-th]')){acik.has(id)?acik.delete(id):acik.add(id);ciz();return}
   const a=e.target.closest('[data-a]');if(a){durumDegis([id],a.dataset.a);return}
@@ -240,12 +237,12 @@ $('panel').addEventListener('click',e=>{
     durumDegis(l.map(x=>x.id),'okundu');
   }
 });
-$('panel').addEventListener('change',e=>{if(e.target.id==='fk'){fKisi=e.target.value;ciz()}if(e.target.id==='fd'){fDurum=e.target.value;ciz()}});
-$('panel').addEventListener('input',e=>{
-  if(e.target.id==='metin'){taslMetin=e.target.value;$('say').textContent=taslMetin.length+' / 2000'}
+$('#panel').addEventListener('change',e=>{if(e.target.id==='fk'){fKisi=e.target.value;ciz()}if(e.target.id==='fd'){fDurum=e.target.value;ciz()}});
+$('#panel').addEventListener('input',e=>{
+  if(e.target.id==='metin'){taslMetin=e.target.value;$('#say').textContent=taslMetin.length+' / 2000'}
   if(e.target.id==='fq'){
     fAra=e.target.value;const pos=e.target.selectionStart;ciz();
-    const inp=$('fq');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e2){}}
+    const inp=$('#fq');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e2){}}
   }
   const r=e.target.closest('[data-r]');if(r)tasl[Number(r.closest('[data-bid]').dataset.bid)]=r.value;
 });
@@ -256,14 +253,13 @@ $('panel').addEventListener('input',e=>{
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(!p||!p.aktif){location.href='index.html';return}
   if(!ortakKullanici(p))return;
-  me=p;$('app').classList.remove('hide');
+  me=p;$('#app').classList.remove('hide');
   await yukle(true);
   try{db.channel('bildirim-panel')
     .on('postgres_changes',{event:'*',schema:'public',table:'bildirim'},()=>yukle())
     .on('postgres_changes',{event:'*',schema:'public',table:'bildirim_yanit'},()=>yukle()).subscribe()}catch(e){}
   setInterval(()=>{if(!document.hidden&&!kurulumYok)yukle()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!kurulumYok)yukle()});
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
 </body>
