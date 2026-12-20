@@ -115,8 +115,8 @@
 <div id="ortak-ust" data-sayfa="skkm"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <div id="wrapSkkm">
@@ -147,7 +147,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
-const hkey = s => tr(String(s ?? "")).replace(/[^\p{L}\p{N}]/gu, "");
 const normAd = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
 const normKeyTr = s => normAd(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
 const normTc = s => {
@@ -762,7 +761,6 @@ function buildNgbTcTekrar(records) {
 
 function buildNgbPivotAoa(piv, forXlsx) {
   const hdr = ["Görüşülen KKM", "KKM İli", ...piv.cols.map(c => c.ad), "TOPLAM", "ORAN (%)"];
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const body = piv.rows.map(r => [
     r.kkm,
@@ -782,7 +780,6 @@ function buildNgbPivotAoa(piv, forXlsx) {
 }
 
 function buildNgbOzetAoa(piv, baslikAd, forXlsx) {
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return [
     [baslikAd, "Adet", "Oran (%)"],
@@ -1308,7 +1305,6 @@ function buildNvtDurumBirlesik(records) {
 }
 
 function buildNvtBirlesikAoa(bpiv, forXlsx) {
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const hdr1 = ["Nakil Talep Eden Hastane", "İl"];
   const hdr2 = ["", ""];
@@ -1353,7 +1349,6 @@ function buildNvtBirlesikAoa(bpiv, forXlsx) {
 }
 
 function buildNvtBirlesikOzetAoa(bpiv, forXlsx) {
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return [
     ["Durum", "Nakil Durumu", "Adet", "Oran (%)"],
@@ -1431,7 +1426,6 @@ function renderNvtBirlesikBlocks(bpiv, fmtOran) {
 }
 
 function buildNvtPivotAoa(piv, firstColLabel, subColLabel, forXlsx) {
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const hdr = subColLabel
     ? [firstColLabel, subColLabel, ...piv.cols.map(c => c.ad), "TOPLAM", "ORAN (%)"]
@@ -1446,7 +1440,6 @@ function buildNvtPivotAoa(piv, firstColLabel, subColLabel, forXlsx) {
 }
 
 function buildNvtOzetAoa(piv, baslikAd, forXlsx) {
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return [
     [baslikAd, "Adet", "Oran (%)"],

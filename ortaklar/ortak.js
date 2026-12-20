@@ -1,6 +1,6 @@
 /* Tüm sayfaların ortak üst bölümü, sayfa menüsü, alt bilgisi, çıkış ve ilk şifre kuralı.
    Kullanım: <div id="ortak-ust" data-sayfa="ajanda"></div>
-   <script src="ortaklar/veritabani.js?v=1"></script><script src="ortaklar/yetki.js?v=1"></script><script src="ortaklar/ortak.js?v=1"></script> */
+   <script src="ortaklar/veritabani.js?v=1"></script><script src="ortaklar/yetki.js?v=1"></script><script src="ortaklar/ortak.js?v=3"></script> */
 (function(){
   const SAYFALAR={
     index:['index.html','🏠 Ana Sayfa','Dashboard'],
@@ -20,7 +20,7 @@
     arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
-    gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // GÖREV-TANIMLARI-GEÇİCİ
+    gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // menüde YOK; gorev-tanimlari.html doğrudan açılırsa başlığı çizilsin diye tanım duruyor
     ekip:['ekip.html','📋 Ekip Portalı','Ekip Portalı'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
@@ -50,6 +50,7 @@
 .ort-b:hover{background:rgba(0,0,0,.32)}
 .ort-b.ort-am{background:#a16207;border-color:#a16207}.ort-b.ort-am:hover{background:#854d0e}
 .ort-menu{background:#fff;border-bottom:1px solid #e2e8f0;position:relative;z-index:30}
+.ort-menu.hide,.ort-b.hide{display:none}
 .ort-menu .ort-ic{justify-content:flex-start;flex-wrap:wrap;gap:6px;padding:0 16px;overflow:visible}
 .ort-menu a,.ort-dd-btn{padding:12px 16px;font-weight:600;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer;font:600 13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif;display:inline-flex;align-items:center;gap:5px}
 .ort-menu a:hover,.ort-dd-btn:hover{color:#1e293b}
@@ -114,11 +115,11 @@ dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 <h1><i class="ort-amblem"><img src="logo-baslik.png" alt="İl Ambulans Servisi Başhekimliği Çanakkale" width="64" height="64"></i><span>Çanakkale İASB / ${SAYFALAR[aktif][2]}<small>İl Ambulans Servisi Başhekimliği</small></span></h1>
 <div class="ort-kul"><span id="clk"></span><b id="who"></b>
 ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
-${dugme('pwbtn','sifre','','🔑 Şifre')}
+${dugme('pwbtn','sifre',aktif==='ekip'?'hide':'','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
-<div class="ort-menu"><div class="ort-ic">${(()=>{
+<div class="ort-menu${aktif==='ekip'?' hide':''}"><div class="ort-ic">${(()=>{
       const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
-    const ust=['index','ajanda','bulten','gorev'/*GÖREV-TANIMLARI-GEÇİCİ*/].map(k=>link(k,SAYFALAR[k])).join('');
+    const ust=['index','ajanda','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
     return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
@@ -167,6 +168,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
       try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:false,ortak:false}))}catch(e){}
       return true;
     }
+    document.querySelector('.ort-menu')?.classList.remove('hide');   // ekip sayfasında başta gizlidir; yönetici önizlemesinde açılır
     const ortak=!!p.ortak||p.rol==='skkm';
     if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});

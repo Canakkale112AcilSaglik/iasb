@@ -159,8 +159,8 @@ body{background:#fff;display:block;min-height:0}
 <div id="ortak-ust" data-sayfa="ajanda"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
   <nav><div id="tabs" role="tablist"></div></nav>
   <main>
@@ -258,8 +258,6 @@ const tabsOf=p=>{
 let me=null,tab='bashekim',rows=[];
 let bugun=[],tickH=null,yenH=null;const alarm=new Set();
 
-const A='İIıÇçĞğÖöŞşÜü',B='iiiccggoossuu';
-const sade=s=>s.replace(/[İIıÇçĞğÖöŞşÜü]/g,c=>B[A.indexOf(c)]).toLowerCase();
 
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};

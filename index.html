@@ -151,9 +151,9 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="ortak-ust" data-sayfa="index"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
  <main>
   <div class="kp ozet">
    <div class="card"><b id="k1">–</b><span>Bugün planlanan</span></div>
@@ -303,8 +303,6 @@ const tabsOf=p=>{
   const m=p.birimler.some(b=>MESAI.includes(b)),n=p.birimler.some(b=>NOBET.includes(b)||b===SKM);
   return['bashekim',...(m||!n?['birim']:[]),...(n?['nobet']:[]),'kisisel'];
 };
-const A='İIıÇçĞğÖöŞşÜü',B='iiiccggoossuu';
-const sade=s=>s.replace(/[İIıÇçĞğÖöŞşÜü]/g,c=>B[A.indexOf(c)]).toLowerCase();
 const kimlik=ad=>sade(ad.trim()).replace(/\s+/g,'.')+'@'+DOMAIN;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -588,7 +586,7 @@ function ekipListeCiz(){
   const q=($('#ekAra').value||'').trim().toLocaleLowerCase('tr');
   const liste=ekipHesaplari.filter(u=>!q||u.adsoyad.toLocaleLowerCase('tr').includes(q)||(ekipIstasyon[u.adsoyad]||'').toLocaleLowerCase('tr').includes(q))
     .sort((a,b)=>a.adsoyad.localeCompare(b.adsoyad,'tr',{numeric:true}));
-  $('#elist').innerHTML=liste.length?liste.map(u=>`<div class="ur"><div><b>${esc(u.adsoyad)}</b> ${u.aktif?'':'<span class="chip pas">Pasif</span>'}<small>${esc(ekipIstasyon[u.adsoyad]||'İstasyon adı yok')}${u.sifre_degisti?'':' · ilk şifre bekleniyor'}</small></div><div class="ua"><a class="b g" href="ekip.html?kod=${esc(u.adsoyad)}" target="_blank" rel="noopener">👁️ Ekip gözü</a><button class="b am" data-es="${u.id}">Şifre sıfırla</button><button class="b ${u.aktif?'ro':'em'}" data-ea="${u.id}">${u.aktif?'Pasife al':'Aktife al'}</button></div></div>`).join(''):'<div style="font-size:12px;color:#64748b">Ekip hesabı bulunamadı</div>';
+  $('#elist').innerHTML=liste.length?liste.map(u=>`<div class="ur"><div><b>${esc(u.adsoyad)}</b> ${u.aktif?'':'<span class="chip pas">Pasif</span>'}<small>${esc(ekipIstasyon[u.adsoyad]||'İstasyon adı yok')}${u.sifre_degisti?'':' · ilk şifre bekleniyor'}</small></div><div class="ua"><a class="b g" href="ekip.html?kod=${esc(u.adsoyad)}">👁️ Ekip gözü</a><button class="b am" data-es="${u.id}">Şifre sıfırla</button><button class="b ${u.aktif?'ro':'em'}" data-ea="${u.id}">${u.aktif?'Pasife al':'Aktife al'}</button></div></div>`).join(''):'<div style="font-size:12px;color:#64748b">Ekip hesabı bulunamadı</div>';
 }
 $('#ekAra').oninput=ekipListeCiz;
 $('#ekKod').oninput=()=>{$('#ekSif').value=ekipSifreVarsayilan($('#ekKod').value)};

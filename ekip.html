@@ -11,7 +11,7 @@
 <title>İstasyon Ekip Portalı · Çanakkale 112 İASB</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script src="ortaklar/veritabani.js?v=1"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -338,7 +338,8 @@ button.okbtn:hover{filter:brightness(1.12)}
 <body>
 <div id="ortak-ust" data-sayfa="ekip"></div>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
 
 <div id="login" class="hide"></div>
 
@@ -979,8 +980,17 @@ async function baslat() {
   const pb = $("#pwbtn");                       // ortak başlıktaki Şifre düğmesi ekip şifre penceresini açar
   if (pb) { pb.removeAttribute("href"); pb.onclick = () => $("#btnSifre").click(); }
   if (!ekip.ekipHesabi) {                        // yönetici önizlemesi: kendi şifresine dokunmaz, oturumu kapatmaz
-    if (pb) pb.classList.add("hide");
+    if (pb) pb.style.display = "none";           // (sınıf değil: ortak.js sınıfı yeniden açabilir)
     $("#out").onclick = () => location.replace("index.html");
+    const bar = document.createElement("div");   // aynı pencerede açıldığı için yönetime dönüş çubuğu
+    bar.style.cssText = "background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:12px;padding:8px 14px;margin:10px auto;max-width:1400px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;font:600 13px system-ui,sans-serif";
+    const ad = document.createElement("span");
+    ad.textContent = "👁️ Yönetici önizlemesi — Ekip " + kod;
+    const geri = document.createElement("a");
+    geri.href = "index.html?yonetim=1"; geri.textContent = "← Yönetim paneline dön";
+    geri.style.cssText = "color:#1e2f4f;font-weight:700;text-decoration:none";
+    bar.append(ad, geri);
+    $("#app").insertBefore(bar, $("#app").firstChild);
   }
   await oturumAc();
   if (ekip.ekipHesabi && !p.sifre_degisti) {   // ilk girişte şifre değişikliği zorunlu

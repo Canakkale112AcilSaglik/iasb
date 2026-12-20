@@ -96,8 +96,8 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="ortak-ust" data-sayfa="genel"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
  <main>
   <div class="atab noprint" id="stab">
@@ -128,8 +128,6 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="toast" class="hide"></div>
 
 <script>
-const A='İIıÇçĞğÖöŞşÜü',B='iiiccggoossuu';
-const sade=s=>String(s??'').replace(/[İIıÇçĞğÖöŞşÜü]/g,c=>B[A.indexOf(c)]).toLowerCase();
 const fmt = Yardimci.tarihTR;
 const yil=new Date().getFullYear();
 const CFG={

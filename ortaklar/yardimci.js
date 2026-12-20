@@ -86,7 +86,10 @@
    tr(s)                       : boşluksuz, Türkçe büyük harf (karşılaştırma anahtarı)
    toast("mesaj")              : <div id="toast"> içinde kısa bildirim (class "hide" / "on" ile)
    Yardimci.tarihTR("2026-12-31") -> "31.12.2026"
-   Yardimci.hucreMetni(hucre)  : okunan Excel hücresini (tarih/saat dahil) metne çevirir */
+   Yardimci.hucreMetni(hucre)  : okunan Excel hücresini (tarih/saat dahil) metne çevirir
+   sade(s)                     : Türkçe karakterleri sadeleştirip küçültür (ş→s, İ/ı→i …); arama ve kimlik üretimi için
+   r2(n)                       : 2 ondalığa yuvarlar
+   hkey(s)                     : başlık eşleştirme anahtarı (büyük harf, yalnızca harf/rakam) */
 (function () {
   "use strict";
   var Y = window.Yardimci;
@@ -118,6 +121,11 @@
     clearTimeout(Y.toast.h);
     Y.toast.h = setTimeout(function () { t.classList.add("hide"); t.classList.remove("on"); }, 4000);
   };
+  var TR_A = "İIıÇçĞğÖöŞşÜü", TR_B = "iiiccggoossuu";
+  Y.sade = function (s) { return String(s == null ? "" : s).replace(/[İIıÇçĞğÖöŞşÜü]/g, function (c) { return TR_B[TR_A.indexOf(c)]; }).toLowerCase(); };
+  Y.r2 = function (n) { return Math.round(n * 100) / 100; };
+  Y.hkey = function (s) { return Y.tr(s).replace(/[^\p{L}\p{N}]/gu, ""); };
   window.$ = function (s) { return document.querySelector(s); };
   window.esc = Y.esc; window.tr = Y.tr; window.toast = Y.toast;
+  window.sade = Y.sade; window.r2 = Y.r2; window.hkey = Y.hkey;
 })();

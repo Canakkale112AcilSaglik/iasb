@@ -261,8 +261,8 @@
 <div id="ortak-ust" data-sayfa="kalite"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=2"></script>
-<script src="ortaklar/yardimci.js?v=2"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
 <script src="ortaklar/ekibe-gonder.js?v=1"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
@@ -403,7 +403,6 @@ const cmp = (a, b) => {
 
 
 
-const hkey = s => tr(String(s)).replace(/[^\p{L}\p{N}]/gu, "");
 
 const tick = () => new Promise(r => setTimeout(r, 30));
 
@@ -1868,7 +1867,6 @@ function buildUlAoa(res, mod, forXlsx) {
     isKent ? "KENTS. TOPLAM" : "KIRSAL TOPLAM",
     isKent ? "KENTSEL ORANI" : "KIRSAL ORANI"
   ];
-  const r2 = n => Math.round(n * 100) / 100;
   const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const toRow = s => [
     s.istasyon,
