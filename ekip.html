@@ -330,49 +330,26 @@ button.okbtn:hover{filter:brightness(1.12)}
 .xls-btn:hover{background:#dcfce7}
 
 .ekip-foot-in{margin-top:16px;text-align:center;font-size:11.5px;color:#64748b;letter-spacing:.02em}
+.ek-ust{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;max-width:1400px;margin:14px auto 0;padding:0 16px}
+.ek-bilgi{font-weight:700;color:#14213b}
+.ek-ara{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
+<div id="ortak-ust" data-sayfa="ekip"></div>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=2"></script>
 
-<div id="login">
-  <div class="gkart">
-    <div class="gmarka">
-      <div class="gic"><img src="logo-baslik.png" alt="Çanakkale 112 İASB"></div>
-      <h1>İstasyon Ekip Girişi</h1>
-      <p>Çanakkale İl Ambulans Servisi</p>
-      <svg class="nabiz" viewBox="0 0 320 60" aria-hidden="true"><path pathLength="100" d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>
-      <div class="g112"><b>112</b><span>Acil Sağlık<br>Hizmetleri</span></div>
-    </div>
-    <form id="lf">
-      <h2>Ekip Girişi</h2>
-      <p>İstasyon / ekip kodunuzu seçin ve şifrenizi girin.</p>
-      <label for="ekipSel">İstasyon / Ekip Kodu</label>
-      <select id="ekipSel" required><option value="">Yükleniyor...</option></select>
-      <label for="ekipPw">Şifre</label>
-      <input id="ekipPw" type="password" autocomplete="current-password" required placeholder="Ekip şifrenizi giriniz">
-      <div class="err hide" id="lerr" role="alert"></div>
-      <button class="b" id="lbtn" style="width:100%;justify-content:center;margin-top:18px;padding:13px">🔓 Ekip Girişi Yap</button>
-      <div class="ekip-foot-in">Çanakkale İASB © 2026 • Agonya V2.7.01</div>
-    </form>
-  </div>
-</div>
+<div id="login" class="hide"></div>
 
 <div id="app" class="hide">
-  <header>
-    <div class="hd-l">
-      <img src="logo-baslik.png" alt="112 İASB">
-      <div>
-        <h1 id="hdIstasyon">İstasyon Ekip Portalı</h1>
-        <small id="hdAlt">Çanakkale İl Ambulans Servisi Başhekimliği</small>
-      </div>
+  <div class="ek-ust">
+    <div id="ekipBilgi" class="ek-bilgi"></div>
+    <div class="ek-ara">
+      <button type="button" class="b g" id="btnYenile">🔄 Yenile</button>
+      <button type="button" id="btnSifre" class="hide">Şifre Değiştir</button>
     </div>
-    <div class="hd-r">
-      <span class="badge" id="hdKod"></span>
-      <button type="button" class="b g" id="btnYenile" style="padding:6px 11px;font-size:12px">🔄 Yenile</button>
-      <button type="button" class="b g" id="btnSifre" style="padding:6px 11px;font-size:12px">🔑 Şifre Değiştir</button>
-      <button type="button" class="b" id="btnCikis" style="padding:6px 11px;font-size:12px;background:#e11d48">Çıkış</button>
-    </div>
-  </header>
+  </div>
 
   <main>
     <div class="tabs" id="mainTabs">
@@ -467,7 +444,6 @@ button.okbtn:hover{filter:brightness(1.12)}
     </section>
   </main>
 
-  <footer>Çanakkale İASB © 2026 • Agonya V2.7.01</footer>
 </div>
 
 <div class="modal-bg" id="infoModal"><div class="modal info-modal"><h3 id="infoTitle"></h3><div id="infoBody"></div><div style="text-align:right;margin-top:12px"><button type="button" class="b g" id="btnCloseInfo">Kapat</button></div></div></div>
@@ -507,43 +483,10 @@ let expKontrol = [], expSorunlu = [], expNobet = { tarih: "", satirlar: [] }, ex
 let aktifTab = "dashboard";
 let nobetHatalari = [], nobetHataMesaji = "";
 
-async function ekipListesiYukle() {
-  const sel = $("#ekipSel");
-  const { data, error } = await db.rpc("ekip_giris_listesi");
-  if (error || !Array.isArray(data) || !data.length) {
-    sel.innerHTML = '<option value="">Ekip listesi yüklenemedi</option>';
-    return;
-  }
-  sel.innerHTML = '<option value="" disabled selected>İstasyon / ekip seçiniz...</option>' +
-    data.map(x => `<option value="${esc(x.kod)}">${esc(x.kod)} — ${esc(x.istasyon)}</option>`).join("");
-}
-
-$("#lf").addEventListener("submit", async e => {
-  e.preventDefault();
-  const kod = $("#ekipSel").value;
-  const sifre = $("#ekipPw").value;
-  const errEl = $("#lerr"), btn = $("#lbtn");
-  errEl.classList.add("hide");
-  if (!kod) { errEl.textContent = "Lütfen istasyon seçin."; errEl.classList.remove("hide"); return; }
-  btn.disabled = true;
-  const { data, error } = await db.rpc("ekip_giris_yap", { p_kod: kod, p_sifre: sifre });
-  btn.disabled = false;
-  if (error || !Array.isArray(data) || !data.length) {
-    errEl.textContent = "Ekip kodu veya şifre hatalı.";
-    errEl.classList.remove("hide");
-    return;
-  }
-  ekip = { ...data[0], _sifre: sifre };
-  try { sessionStorage.setItem("iasb_ekip", JSON.stringify(ekip)); } catch (e2) {}
-  await oturumAc();
-});
-
 async function oturumAc() {
   $("#login").classList.add("hide");
   $("#app").classList.remove("hide");
-  $("#hdIstasyon").textContent = ekip.istasyon;
-  $("#hdAlt").textContent = "İl Ambulans Servisi Başhekimliği";
-  $("#hdKod").textContent = "Ekip Kodu: " + ekip.kod;
+  $("#ekipBilgi").textContent = (ekip.ekipHesabi ? "" : "👁️ Yönetici önizlemesi · ") + ekip.istasyon + " · Ekip kodu: " + ekip.kod;
   await verileriGetir();
 }
 
@@ -609,7 +552,7 @@ function gonderimleriDonustur(p) {
 /* ASOS'tan gönderilen son Ekip Sunu tablosu */
 let sunu = null, sunuMesaji = "";
 async function sunuGetir() {
-  const { data, error } = await db.rpc("ekip_sunu_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  const { data, error } = await db.rpc("ekip_sunu_getir", { p_kod: ekip.kod });
   sunu = !error && data ? data : null;
   sunuMesaji = error ? "Aylık vaka sayıları alınamadı: " + error.message : "";
 }
@@ -639,7 +582,7 @@ function renderSunu() {
 }
 
 async function nobetHatalariGetir() {
-  const { data, error } = await db.rpc("ekip_nobet_hata_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  const { data, error } = await db.rpc("ekip_nobet_hata_getir", { p_kod: ekip.kod });
   nobetHatalari = !error && Array.isArray(data) ? data : [];
   nobetHataMesaji = error ? "Nöbet hataları alınamadı: " + error.message : "";
 }
@@ -670,7 +613,7 @@ async function verileriGetir() {
   renderHata();
   await sunuGetir();
   renderSunu();
-  const { data, error } = await db.rpc("ekip_panel_getir", { p_kod: ekip.kod, p_sifre: ekip._sifre });
+  const { data, error } = await db.rpc("ekip_panel_getir", { p_kod: ekip.kod });
   if (error || !data) {
     $("#kfListe").innerHTML = '<div class="empty">Veriler alınamadı: ' + esc(error?.message || "Bilinmeyen hata") + '</div>';
     return;
@@ -996,15 +939,6 @@ $("#kfAra").oninput = renderAktif;
 $("#sorAra").oninput = renderAktif;
 $("#btnYenile").onclick = verileriGetir;
 
-$("#btnCikis").onclick = () => {
-  ekip = null;
-  nobetHatalari = [];
-  sunu = null;
-  try { sessionStorage.removeItem("iasb_ekip"); } catch (e) {}
-  $("#app").classList.add("hide");
-  $("#login").classList.remove("hide");
-  $("#ekipPw").value = "";
-};
 
 $("#btnSifre").onclick = () => {
   $("#pwForm").reset();
@@ -1017,36 +951,48 @@ $("#pwForm").addEventListener("submit", async e => {
   const p1 = $("#pwYeni1").value, p2 = $("#pwYeni2").value, err = $("#pwErr");
   err.classList.add("hide");
   if (p1 !== p2) { err.textContent = "Şifreler eşleşmiyor."; err.classList.remove("hide"); return; }
-  const { data, error } = await db.rpc("ekip_sifre_degistir", {
-    p_kod: ekip.kod,
-    p_eski_sifre: ekip._sifre,
-    p_yeni_sifre: p1
-  });
-  if (error || !data) {
-    err.textContent = "Şifre güncellenemedi: " + (error?.message || "Mevcut oturum doğrulanamadı.");
-    err.classList.remove("hide");
-    return;
-  }
-  ekip._sifre = p1;
+  const kod = String(ekip.kod);
+  if (p1.length < 8) { err.textContent = "Şifre en az 8 karakter olmalı."; err.classList.remove("hide"); return; }
+  if ([kod + "112", kod.slice(0, 2) + "112"].includes(p1)) { err.textContent = "Başlangıç şifresini kullanamazsınız. Farklı bir şifre seçin."; err.classList.remove("hide"); return; }
+  const { error } = await db.auth.updateUser({ password: p1 });
+  if (error) { err.textContent = "Şifre güncellenemedi: " + error.message; err.classList.remove("hide"); return; }
+  await db.rpc("ilk_sifre_tamam");
   ekip.sifre_degisti = true;
-  try { sessionStorage.setItem("iasb_ekip", JSON.stringify(ekip)); } catch (e2) {}
+  $("#pwIptal").classList.remove("hide");
   $("#pwDlg").close();
   alert("Ekip şifreniz güncellendi.");
 });
 
-(async () => {
-  await ekipListesiYukle();
-  try {
-    const kayitli = JSON.parse(sessionStorage.getItem("iasb_ekip") || "null");
-    if (kayitli && kayitli.kod && kayitli._sifre) {
-      const { data } = await db.rpc("ekip_giris_yap", { p_kod: kayitli.kod, p_sifre: kayitli._sifre });
-      if (Array.isArray(data) && data.length) {
-        ekip = { ...data[0], _sifre: kayitli._sifre };
-        await oturumAc();
-      }
-    }
-  } catch (e) {}
-})();
+/* Ekip hesabı (profiles.rol = 'ekipler') ana giriş sayfasından girer ve doğrudan bu sayfaya gelir.
+   Hesap adı ekip kodudur; yalnızca kendi ekibinin verisini görür. Yönetici önizleme için ekip.html?kod=1701 kullanır. */
+async function baslat() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { location.replace("index.html"); return; }
+  const { data: p } = await db.from("profiles").select("id,adsoyad,rol,aktif,sifre_degisti").eq("id", session.user.id).maybeSingle();
+  if (!p || !p.aktif) { await db.auth.signOut(); location.replace("index.html"); return; }
+  const kod = p.rol === "ekipler" ? p.adsoyad : p.rol === "admin" ? new URLSearchParams(location.search).get("kod") : null;
+  if (!kod) { location.replace("index.html"); return; }
+  const { data, error } = await db.rpc("ekip_ben", { p_kod: kod });
+  if (error || !Array.isArray(data) || !data.length) { alert("Ekip bilgisi alınamadı."); location.replace("index.html"); return; }
+  ekip = { ...data[0], ekipHesabi: p.rol === "ekipler", sifre_degisti: !!p.sifre_degisti };
+  if (!window.ortakKullanici(p)) return;
+  const pb = $("#pwbtn");                       // ortak başlıktaki Şifre düğmesi ekip şifre penceresini açar
+  if (pb) { pb.removeAttribute("href"); pb.onclick = () => $("#btnSifre").click(); }
+  if (!ekip.ekipHesabi) {                        // yönetici önizlemesi: kendi şifresine dokunmaz, oturumu kapatmaz
+    if (pb) pb.classList.add("hide");
+    $("#out").onclick = () => location.replace("index.html");
+  }
+  await oturumAc();
+  if (ekip.ekipHesabi && !p.sifre_degisti) {   // ilk girişte şifre değişikliği zorunlu
+    $("#pwForm").reset();
+    $("#pwErr").classList.add("hide");
+    $("#pwIptal").classList.add("hide");
+    $("#pwDlg").addEventListener("cancel", ev => { if (!ekip.sifre_degisti) ev.preventDefault(); });
+    $("#pwDlg").showModal();
+  }
+}
+baslat();
 </script>
+<div class="ort-alt" data-ort-alt></div>
 </body>
 </html>

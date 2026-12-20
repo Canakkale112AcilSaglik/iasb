@@ -4,7 +4,7 @@
      EkibeGonder.gonder({ db, rpc, kayitlar:[{ekip, satirlar}], kullanici, dosya, tarih?, gonderenId?, profilKontrol?, sifirAtlanir? })
         -> { gonderilen, guncellenen, atlanan:[] }    (her ekip için bir RPC çağrısı; hata olursa error.giden = o ana kadar gönderilen)
      EkibeGonder.basariMetni(sonuc)                   -> "✓ Başarıyla gönderildi (x yeni, y gün içi güncelleme). Atlanan …"
-     EkibeGonder.kayitliKodlar(db)                    -> Set (ekip_profil tablosundaki ekip kodları)
+     EkibeGonder.kayitliKodlar(db)                    -> Set (ekip hesaplarının kodları)
      EkibeGonder.sunuGonder(db, veri, kullanici)      -> {error}   (ekip_sunu tek satır, yenisi eskinin yerine geçer)
      EkibeGonder.bultenHaftasi(db, yedekHafta)        -> {week, rangeTxt}   (aktif bülten dönemi)
      EkibeGonder.bultenYaz(db, {week, unit, ad, doldur(merged)})   (bülten kaydına yalnızca ilgili hücreleri yazar)
@@ -14,18 +14,18 @@
   var EG = {};
 
   EG.kayitliKodlar = async function (db) {
-    var r = await db.from("ekip_profil").select("ekip_kodu");
+    var r = await db.rpc("ekip_listesi");   // ekip hesapları (profiles, rol = 'ekipler')
     if (r.error) throw r.error;
-    return new Set((r.data || []).map(function (x) { return String(x.ekip_kodu).trim(); }));
+    return new Set((r.data || []).map(function (x) { return String(x.kod).trim(); }));
   };
 
   EG.gonder = async function (o) {
     var kayitlar = (o.kayitlar || []).map(function (k) { return { ekip: String(k.ekip).trim(), satirlar: k.satirlar }; });
     var atlanan = [];
     if (o.profilKontrol) {
-      var kod = await EG.kayitliKodlar(o.db);   // ekip_profil'de olmayan kod FK hatası verir; yalnızca kayıtlılar gönderilir
+      var kod = await EG.kayitliKodlar(o.db);   // hesabı olmayan ekibe gönderilmez
       kayitlar = kayitlar.filter(function (k) { if (kod.has(k.ekip)) return true; atlanan.push(k.ekip); return false; });
-      if (!kayitlar.length) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip_profil'de olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
+      if (!kayitlar.length) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip hesabı olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
     }
     var kul = o.kullanici || {}, gonderilen = 0, guncellenen = 0;
     for (var i = 0; i < kayitlar.length; i++) {
@@ -40,13 +40,13 @@
       gonderilen++;
       if (Number(r.data) > 1) guncellenen++;
     }
-    if (o.sifirAtlanir && !gonderilen) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip_profil'de olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
+    if (o.sifirAtlanir && !gonderilen) throw new Error("Gönderilecek kayıtlı ekip bulunamadı" + (atlanan.length ? " (ekip hesabı olmayan kodlar: " + atlanan.join(", ") + ")" : "") + ".");
     return { gonderilen: gonderilen, guncellenen: guncellenen, atlanan: atlanan };
   };
 
   EG.basariMetni = function (s) {
     return "✓ Başarıyla gönderildi (" + (s.gonderilen - s.guncellenen) + " yeni, " + s.guncellenen + " gün içi güncelleme)." +
-      (s.atlanan.length ? " Atlanan (ekip_profil'de yok): " + s.atlanan.join(", ") : "");
+      (s.atlanan.length ? " Atlanan (ekip hesabı yok): " + s.atlanan.join(", ") : "");
   };
 
   EG.sunuGonder = function (db, veri, kullanici) {

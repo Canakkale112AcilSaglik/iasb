@@ -244,7 +244,7 @@
 <div id="ortak-ust" data-sayfa="asos"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=2"></script>
 <script src="ortaklar/yardimci.js?v=2"></script>
 <script src="ortaklar/ekibe-gonder.js?v=1"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
@@ -3099,16 +3099,16 @@ function vkOzetGuncelle() {
   const liste = h === "__ALL__" ? [...vkHazir.gruplar.values()].flat() : (vkHazir.gruplar.get(h) || []);
   const ekipSay = h === "__ALL__" ? vkHazir.gruplar.size : 1;
   $("#vkOzetKutu").innerHTML = "<b>Kapsam:</b> " + ekipSay + " ekip · " + liste.length + " vaka kaydı" +
-    (vkHazir.atlanan.size ? "<br><b>Atlanan (ekip_profil'de yok):</b> " + esc([...vkHazir.atlanan].join(", ")) : "") +
+    (vkHazir.atlanan.size ? "<br><b>Atlanan (ekip hesabı yok):</b> " + esc([...vkHazir.atlanan].join(", ")) : "") +
     (vkHazir.eksikKayit ? "<br><b>Tarih, protokol veya başlık eksik olduğu için atlanan:</b> " + vkHazir.eksikKayit : "");
 }
 
 async function vkModalAc() {
   if (!rapRows.length) { alert("Gönderilecek kayıt yok."); return; }
   if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
-  const { data: pk, error } = await asosDb.from("ekip_profil").select("ekip_kodu");
+  const { data: pk, error } = await asosDb.rpc("ekip_listesi");
   if (error) { alert("Ekip listesi alınamadı: " + error.message); return; }
-  const kayitli = new Set((pk || []).map(x => String(x.ekip_kodu).trim()));
+  const kayitli = new Set((pk || []).map(x => String(x.kod).trim()));
   vkHazir = vkGrupla(rapRows, kayitli);
   const ekipler = [...vkHazir.gruplar.keys()].sort((x, y) => x.localeCompare(y, "tr", { numeric: true }));
   $("#vkHedef").innerHTML = '<option value="__ALL__">Tüm Ekipler (' + ekipler.length + ' ekip · ' + vkHazir.toplam + ' kayıt)</option>' +

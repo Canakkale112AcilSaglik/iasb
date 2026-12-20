@@ -122,6 +122,7 @@ main{max-width:1400px;width:100%;flex:1}
 #lf .ort-giris{margin-top:24px}
 @media(max-width:760px){.gkart{grid-template-columns:1fr;max-width:440px}.gmarka{padding:28px 20px}.gic{width:88px;height:88px;margin-bottom:22px}.gic svg{width:58px;height:39px}.gmarka h1{font-size:25px}.gmarka p{font-size:11px}.nabiz{height:40px;margin:12px 0}#lf{padding:28px 24px}}
 @media(prefers-reduced-motion:reduce){.nabiz path{animation:none}}
+.gsek{display:flex;gap:6px;margin:0 0 14px}.gsek button{flex:1;padding:9px 8px;border:1px solid #cbd5e1;background:#fff;border-radius:10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#475569}.gsek button.on{background:#12233f;color:#fff;border-color:#12233f}
 </style>
 </head>
 <body>
@@ -136,13 +137,11 @@ main{max-width:1400px;width:100%;flex:1}
   </div>
   <form id="lf">
    <h2>Hoş geldiniz</h2>
-   <p>Adınızı seçin ve şifrenizi girin.</p>
-   <label for="lu">Kullanıcı seçin</label><select id="lu"></select>
-   <div id="mw" class="hide"><label for="ad">Ad soyad</label><input id="ad"></div>
+   <p>Personel ad soyadınızı, ekipler ekip kodunu yazıp şifrenizi girin.</p>
+   <label for="ad">Ad soyad veya ekip kodu</label><input id="ad" autocomplete="username" required placeholder="Örn. Ayşe Yılmaz veya 1701">
    <label for="pw">Şifre</label><input id="pw" type="password" autocomplete="current-password" required placeholder="Şifrenizi giriniz">
    <div class="err hide" id="lerr" role="alert"></div>
    <button class="b" id="lbtn">🔓 Giriş yap</button>
-   <a class="b g" href="ekip.html" style="width:100%;margin-top:10px;padding:12px 14px;font-size:13px;text-align:center;border:1px solid #cbd5e1">🚑 İstasyon Ekip Girişi</a>
    <div class="ort-giris" data-ort-alt></div>
   </form>
  </div>
@@ -152,7 +151,7 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="ortak-ust" data-sayfa="index"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=2"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
 <script src="ortaklar/yardimci.js?v=2"></script>
  <main>
@@ -228,7 +227,7 @@ main{max-width:1400px;width:100%;flex:1}
 
 <dialog id="adm">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2>🛡️ Yönetici, personel ve yetki yönetimi</h2><button class="b g" id="admx">Kapat</button></div>
-  <div class="atab" id="atab"><button type="button" data-a="ap1" class="on">👥 Kullanıcı yönetimi</button><button type="button" data-a="ap2">🗄️ Veri yönetimi</button></div>
+  <div class="atab" id="atab"><button type="button" data-a="ap1" class="on">👥 Kullanıcı yönetimi</button><button type="button" data-a="ap3">🏥 Ekipler</button><button type="button" data-a="ap2">🗄️ Veri yönetimi</button></div>
   <div id="ap1">
   <form id="uf" class="pn" style="margin-top:12px">
     <h3 id="uft" style="margin-top:0">Yeni personel tanımla</h3>
@@ -245,6 +244,19 @@ main{max-width:1400px;width:100%;flex:1}
   </form>
   <h3>Kayıtlı personel</h3>
   <div id="ulist" style="max-height:300px;overflow:auto"></div>
+  </div>
+  <div id="ap3" class="hide">
+  <h3 style="margin-top:0">Ekip hesapları</h3>
+  <p style="font-size:11px;color:#64748b;margin:0 0 8px">Hesap adı ekip kodudur. Ekipler yalnızca ekip sayfasını görür. Başlangıç şifresi “kod112” biçimindedir; ekip ilk girişte şifresini kendisi değiştirir.</p>
+  <form id="ef" class="pn">
+    <div class="row">
+      <div><label for="ekKod">Ekip kodu</label><input id="ekKod" inputmode="numeric" pattern="[0-9]{3,6}" required placeholder="ör. 1701"></div>
+      <div><label for="ekSif">Başlangıç şifresi</label><input id="ekSif" readonly></div>
+    </div>
+    <div class="btns"><button class="b em" id="esv">Ekip hesabı oluştur</button></div>
+  </form>
+  <input id="ekAra" placeholder="Ekip kodu veya istasyon ara…" style="margin:10px 0 6px">
+  <div id="elist" style="max-height:300px;overflow:auto"></div>
   </div>
   <div id="ap2" class="hide">
   <h3 style="margin-top:0">Yedekleme ve veri temizliği</h3>
@@ -278,7 +290,7 @@ main{max-width:1400px;width:100%;flex:1}
 <div id="toast" class="hide"></div>
 
 <script>
-const DOMAIN='ajanda.example.com';
+const DOMAIN='iasb.local';
 const BIRIMLER=['Bilgi Sistemleri Birimi','Personel Birimi','Kalite Birimi','Eğitim Birimi','Disiplin Birimi','Teknik Birim','Depo Birimi','Tıbbi Cihaz Birimi','Ayniyat Birimi','Ambulans Bakım Birimi','Arşiv Birimi','SKKM Birimi','SAKOM Birimi'];
 const NOBET=['SAKOM Birimi','Teknik Birim'];
 const MESAI=BIRIMLER.filter(b=>!NOBET.includes(b));
@@ -310,19 +322,12 @@ const canWrite=t=>t==='bashekim'?isMgr():t==='birim'?(isMgr()||myB().some(b=>MES
 const birimSecenek=t=>t==='nobet'?[...(skkmYetkili()?['SKKM']:[]),...(isMgr()?NOBET:myB().filter(b=>NOBET.includes(b)))]:(isMgr()?MESAI:myB().filter(b=>MESAI.includes(b)));
 
 function showLogin(msg){me=null;document.title='Çanakkale İASB';clearInterval(yenH);$('#app').classList.add('hide');$('#login').classList.remove('hide');
-  $('#lerr').textContent=msg||'';$('#lerr').classList.toggle('hide',!msg);$('#pw').value='';loadLoginList()}
-async function loadLoginList(){
-  const{data,error}=await db.rpc('giris_listesi');
-  const n=(!error&&Array.isArray(data)?data:[]).filter(x=>x&&x.adsoyad);
-  $('#lu').innerHTML='<option value="" disabled selected>Kullanıcı seçin...</option>'+n.map(x=>`<option value="${esc(x.adsoyad)}">${esc(x.adsoyad)}${x.birim?' ('+esc(x.birim)+')':''}</option>`).join('')+(n.length?'':'<option value="__elle">Liste yüklenemedi, adımı yazacağım</option>');
-  if(!n.length)$('#lu').value='__elle';
-  $('#lu').onchange();
-}
-$('#lu').onchange=()=>{const m=$('#lu').value==='__elle';$('#mw').classList.toggle('hide',!m);if(m)$('#ad').focus()};
+  $('#lerr').textContent=msg||'';$('#lerr').classList.toggle('hide',!msg);$('#pw').value='';showLoginAlan()}
+function showLoginAlan(){$('#ad').focus()}
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault();const b=$('#lbtn');b.disabled=true;$('#lerr').classList.add('hide');
-  const ad=$('#lu').value==='__elle'?$('#ad').value:$('#lu').value;
-  if(!ad.trim()){b.disabled=false;$('#lerr').textContent='Kullanıcı seçin veya adınızı yazın.';$('#lerr').classList.remove('hide');return}
+  const ad=$('#ad').value;
+  if(!ad.trim()){b.disabled=false;$('#lerr').textContent='Ad soyad veya ekip kodunu yazın.';$('#lerr').classList.remove('hide');return}
   const{error}=await db.auth.signInWithPassword({email:kimlik(ad),password:$('#pw').value});
   b.disabled=false;
   if(error){$('#lerr').textContent='Ad soyad veya şifre hatalı.';$('#lerr').classList.remove('hide');return}
@@ -333,6 +338,7 @@ async function enter(){
   const{data:{user}}=await db.auth.getUser();
   if(!user)return showLogin();
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(p&&p.aktif&&p.rol==='ekipler'){location.replace('ekip.html');return}   // ekip hesapları yalnızca ekip sayfasını görür
   if(!p||!p.aktif||!tabsOf(p)){await db.auth.signOut();return showLogin('Hesap pasif veya yetkisiz.')}
   me=p;document.title='Çanakkale İASB / Dashboard';
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
@@ -565,11 +571,50 @@ function editUser(u){
 async function loadUsers(){
   const{data,error}=await db.from('profiles').select('*').order('adsoyad');
   if(error)return toast('Personel listesi alınamadı.');
-  users=data;
+  users=data.filter(u=>u.rol!=='ekipler');
+  ekipHesaplari=data.filter(u=>u.rol==='ekipler');
+  await ekipIstasyonlariGetir();
+  ekipListeCiz();
   $('#ulist').innerHTML=users.map(u=>`<div class="ur"><div><b>${esc(u.adsoyad)}</b> ${u.aktif?'':'<span class="chip pas">Pasif</span>'}<small>${esc(ROL_AD[u.rol]||u.rol)}${u.ortak?' · ortak hesap':''} · ${esc(u.birimler.join(', ')||'Birim yok')}</small></div><div class="ua"><button class="b g" data-ue="${u.id}">Düzenle</button><button class="b am" data-ur="${u.id}">Şifre sıfırla</button></div></div>`).join('');
 }
+// ---- Ekip hesapları (ayrı sekme; personel listesinden ayrıdır) ----
+let ekipHesaplari=[],ekipIstasyon={};
+const ekipSifreVarsayilan=kod=>String(kod).trim()+'112';
+async function ekipIstasyonlariGetir(){
+  const{data}=await db.rpc('ekip_listesi');
+  ekipIstasyon=Object.fromEntries((data||[]).map(x=>[String(x.kod).trim(),x.istasyon||'']));
+}
+function ekipListeCiz(){
+  const q=($('#ekAra').value||'').trim().toLocaleLowerCase('tr');
+  const liste=ekipHesaplari.filter(u=>!q||u.adsoyad.toLocaleLowerCase('tr').includes(q)||(ekipIstasyon[u.adsoyad]||'').toLocaleLowerCase('tr').includes(q))
+    .sort((a,b)=>a.adsoyad.localeCompare(b.adsoyad,'tr',{numeric:true}));
+  $('#elist').innerHTML=liste.length?liste.map(u=>`<div class="ur"><div><b>${esc(u.adsoyad)}</b> ${u.aktif?'':'<span class="chip pas">Pasif</span>'}<small>${esc(ekipIstasyon[u.adsoyad]||'İstasyon adı yok')}${u.sifre_degisti?'':' · ilk şifre bekleniyor'}</small></div><div class="ua"><a class="b g" href="ekip.html?kod=${esc(u.adsoyad)}" target="_blank" rel="noopener">👁️ Ekip gözü</a><button class="b am" data-es="${u.id}">Şifre sıfırla</button><button class="b ${u.aktif?'ro':'em'}" data-ea="${u.id}">${u.aktif?'Pasife al':'Aktife al'}</button></div></div>`).join(''):'<div style="font-size:12px;color:#64748b">Ekip hesabı bulunamadı</div>';
+}
+$('#ekAra').oninput=ekipListeCiz;
+$('#ekKod').oninput=()=>{$('#ekSif').value=ekipSifreVarsayilan($('#ekKod').value)};
+$('#ef').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#esv');b.disabled=true;
+  const kod=$('#ekKod').value.trim(),sif=ekipSifreVarsayilan(kod);
+  const{error}=await db.rpc('admin_kullanici_ekle',{p_ad:kod,p_rol:'ekipler',p_birimler:[],p_sifre:sif});
+  b.disabled=false;
+  if(error)return toast('Hata: '+error.message);
+  toast('Ekip hesabı oluşturuldu. Giriş: '+kod+' / '+sif);
+  $('#ef').reset();$('#ekSif').value='';loadUsers();
+});
+$('#elist').onclick=async e=>{
+  const es=e.target.closest('[data-es]'),ea=e.target.closest('[data-ea]');
+  if(es){const u=ekipHesaplari.find(x=>x.id===es.dataset.es);
+    const pw=prompt(u.adsoyad+' ekip şifresi (ekip ilk girişte değiştirecek):',ekipSifreVarsayilan(u.adsoyad));
+    if(!pw)return;
+    const{error}=await db.rpc('admin_sifre_sifirla',{p_id:u.id,p_sifre:pw});
+    toast(error?'Hata: '+error.message:'Şifre sıfırlandı. Yeni şifre: '+pw);loadUsers()}
+  if(ea){const u=ekipHesaplari.find(x=>x.id===ea.dataset.ea);
+    if(!confirm(u.adsoyad+' ekibi '+(u.aktif?'pasife':'aktife')+' alınsın mı?'))return;
+    const{error}=await db.rpc('admin_profil_guncelle',{p_id:u.id,p_rol:'ekipler',p_birimler:[],p_aktif:!u.aktif});
+    toast(error?'Hata: '+error.message:'Güncellendi.');loadUsers()}
+};
 $('#adminbtn').onclick=()=>{resetUser();loadUsers();document.querySelector('#atab button').click();$('#adm').showModal()};
-$('#atab').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;document.querySelectorAll('#atab button').forEach(x=>x.classList.toggle('on',x===b));$('#ap1').classList.toggle('hide',b.dataset.a!=='ap1');$('#ap2').classList.toggle('hide',b.dataset.a!=='ap2')};
+$('#atab').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;document.querySelectorAll('#atab button').forEach(x=>x.classList.toggle('on',x===b));$('#ap1').classList.toggle('hide',b.dataset.a!=='ap1');$('#ap2').classList.toggle('hide',b.dataset.a!=='ap2');$('#ap3').classList.toggle('hide',b.dataset.a!=='ap3')};
 $('#admx').onclick=()=>$('#adm').close();$('#ucn').onclick=resetUser;
 $('#un').oninput=()=>{if(!$('#uid').value&&!$('#up').dataset.t)$('#up').value=ilkSifre($('#un').value)};
 $('#up').oninput=()=>{$('#up').dataset.t='1'};

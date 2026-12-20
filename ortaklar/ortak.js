@@ -21,12 +21,13 @@
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
     gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // GÖREV-TANIMLARI-GEÇİCİ
+    ekip:['ekip.html','📋 Ekip Portalı','Ekip Portalı'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
   // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
   // (Bu yalnızca arayüz denetimidir; veri güvenliği Supabase RLS politikalarıyla sağlanır.)
   const {BK,birimde,YETKI,BIRIM_KEYS}=window.Yetki;
-  const ALT='Çanakkale İASB © 2026 • Agonya V2.7.01';
+  const ALT='Çanakkale İASB © 2026 • Agonya V2.7.5';
   const NABIZ='<svg class="ort-nabiz" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 32H86l10-8 10 8h18l8 10 12-38 13 50 10-22h22l12-12 13 12h106"/></svg>';
   const $=id=>document.getElementById(id);
   const SB_URL=window.VT.URL;
@@ -157,6 +158,15 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
   // Her sayfa profili bu fonksiyona verir. false dönerse sayfa veri yüklemeden durmalıdır:
   // ilk şifresini belirlememiş kullanıcı yalnızca ana sayfadaki şifre ekranını kullanabilir.
   window.ortakKullanici=p=>{
+    if(p.rol==='ekipler'){
+      if(aktif!=='ekip'){location.replace('ekip.html');return false}   // ekip hesapları yalnızca ekip sayfasını görür
+      // Ekip hesabında personel menüsü ve yönetim düğmesi gösterilmez; şifre düğmesi ekip sayfasının kendi ekranını açar.
+      document.querySelector('.ort-menu')?.classList.add('hide');
+      $('adminbtn').classList.add('hide');
+      $('who').textContent='👤 Ekip '+p.adsoyad;
+      try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:false,ortak:false}))}catch(e){}
+      return true;
+    }
     const ortak=!!p.ortak||p.rol==='skkm';
     if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});

@@ -159,7 +159,7 @@ body{background:#fff;display:block;min-height:0}
 <div id="ortak-ust" data-sayfa="ajanda"></div>
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=2"></script>
 <script src="ortaklar/yardimci.js?v=2"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
   <nav><div id="tabs" role="tablist"></div></nav>
@@ -310,6 +310,7 @@ async function enter(){
   const{data:{user}}=await db.auth.getUser();
   if(!user)return showLogin();
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(p&&p.rol==='ekipler'){ortakKullanici(p);return}   // ekip hesabı: oturumu kapatmadan ekip sayfasına yönlendirilir
   if(!p||!p.aktif||!tabsOf(p)){await db.auth.signOut();return showLogin()}
   if(!ortakKullanici(p))return;
   me=p;{const q=new URLSearchParams(location.search).get('tab');tab=(q&&tabsOf(p).includes(q))?q:tabsOf(p)[0]}
