@@ -1160,7 +1160,7 @@ function showDetail() {
   $("#btnDetXlsx").onclick = () => DisaAktar.excelAoa(aoa, "KONTROL_" + ch.sheet.replace(/[^\p{L}\p{N}]+/gu, "_").toUpperCase(), ch.sheet);
 }
 
-function resetLocalData() {
+function resetLocalData(sessiz) {
   clearStatSnap();
   records = []; statRecords = []; statBasliklar = []; dinBasliklar = []; results = []; lastMap = null; sel = 0; activeTab = "hatali";
   if (typeof rapSelected !== "undefined") { rapSelected = null; rapRows = []; }
@@ -1177,7 +1177,7 @@ function resetLocalData() {
   if (typeof renderAylik === "function" && activeMainTab === "aylik") renderAylik();
   if (typeof renderIstatistik === "function" && isStatTab(activeMainTab)) renderIstatistik();
   if (typeof renderBulten === "function") renderBulten();
-  setStatus("Tüm yüklenen veriler temizlendi.");
+  setStatus(sessiz ? "" : "Tüm yüklenen veriler temizlendi.");
 }
 
 const same = k => JSON.stringify(cfg[k]) === JSON.stringify(DEF[k]);
@@ -3256,10 +3256,10 @@ $("#btnTumTemizle").addEventListener("click", () => {
 clearStatSnap();
 document.addEventListener("click", ev => {
   if (ev.target.closest("#out")) {
-    try { clearStatSnap(); resetLocalData(); } catch (e) {}
+    try { clearStatSnap(); resetLocalData(true); } catch (e) {}
   }
 }, true);
-window.addEventListener("pagehide", () => { try { clearStatSnap(); resetLocalData(); } catch (e) {} });
+window.addEventListener("pagehide", () => { try { clearStatSnap(); resetLocalData(true); } catch (e) {} });
 window.addEventListener("beforeunload", () => { try { clearStatSnap(); } catch (e) {} });
 
 buildCfg();
@@ -3786,7 +3786,7 @@ function snapDataMode(m) {
 function restoreDataMode(m) {
   const o = MODE_SNAP[m];
   if (!o) {
-    resetLocalData();
+    resetLocalData(true);
   } else {
     records = o.records; statRecords = o.statRecords; statBasliklar = o.statBasliklar; dinBasliklar = o.dinBasliklar;
     if (typeof lastMap !== "undefined") lastMap = o.lastMap;
