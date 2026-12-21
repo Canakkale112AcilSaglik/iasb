@@ -660,10 +660,7 @@ function renderKontrol(kayit, girilmeyenler) {
   const oz = kayit.ozet || {};
   meta.textContent = "Tarih: " + fmtTarih(kayit.tarih) + " · Son güncelleme: " + fmtZaman(kayit.updated_at);
 
-  kpi.innerHTML =
-    `<div class="kpi ${girilmeyenler.length === 0 ? "ok" : "bad"}"><span>Girilmeyen Form</span><b>${eksikMetni(girilmeyenler)}</b></div>` +
-    `<div class="kpi"><span>12 Temel Form</span><b>${oz.temel_girilen ?? 0} / ${oz.temel_toplam ?? 12}</b></div>` +
-    `<div class="kpi"><span>Gönderen Birim</span><b style="font-size:15px">${esc(kayit.gonderen_ad || "Kalite Birimi")}</b></div>`;
+  kpi.innerHTML = "";
 
   const q = tr($("#kfAra").value.trim());
   const filtreli = girilmeyenler.filter(f => !q || tr(f.form).includes(q));
@@ -692,10 +689,7 @@ function renderSorunlu(kayit) {
   const detay = kayit.detay;
   meta.textContent = "Tarih: " + fmtTarih(kayit.tarih) + " · Son güncelleme: " + fmtZaman(kayit.updated_at) + (kayit.guncelleme_sayisi > 1 ? " (" + kayit.guncelleme_sayisi + ". güncelleme)" : "");
 
-  kpi.innerHTML =
-    `<div class="kpi bad"><span>Farklı Sorun Başlığı</span><b>${oz.sorun_satir ?? detay.length}</b></div>` +
-    `<div class="kpi"><span>Toplam Tekrar Sayısı</span><b>${oz.toplam_tekrar ?? 0}</b></div>` +
-    `<div class="kpi"><span>Etkilenen Form Tipi</span><b>${oz.form_sayisi ?? 0}</b></div>`;
+  kpi.innerHTML = "";
 
   const q = tr($("#sorAra").value.trim());
   const filtreli = detay.filter(r => !q || tr([r.form, r.soru, r.cevap].join(" ")).includes(q));
