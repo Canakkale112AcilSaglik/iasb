@@ -50,12 +50,6 @@
 
   var PAL = ["#2a78d6", "#1baf7a", "#eda100", "#4a3aa7", "#e34948", "#e87ba4", "#eb6834", "#008300"];
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
-    });
-  }
-  function fmtTarih(iso) { return iso ? String(iso).split("-").reverse().join(".") : "—"; }
   function sayi(v) { return Number(v || 0).toLocaleString("tr-TR"); }
 
   function enSonTarih(rows, alan) {

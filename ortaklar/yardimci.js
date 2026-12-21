@@ -128,4 +128,5 @@
   window.$ = function (s) { return document.querySelector(s); };
   window.esc = Y.esc; window.tr = Y.tr; window.toast = Y.toast;
   window.sade = Y.sade; window.r2 = Y.r2; window.hkey = Y.hkey;
+  window.fmtTarih = function (iso) { return iso ? String(iso).split("-").reverse().join(".") : "—"; };
 })();

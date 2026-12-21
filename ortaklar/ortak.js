@@ -180,7 +180,6 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     }
     if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
     if(ekipHesabi){const mk=document.querySelector('.ort-menu a[data-mk="ekip"]');if(mk)mk.textContent='🧑‍⚕️ Ekip Menü'}   // ekip hesabında menü adı: Ekip Menü
-    if(ekipHesabi&&aktif!=='ekip')$('pwbtn').setAttribute('href','ekip.html?sifre=1');   // ekip şifresi ekip sayfasında değişir
     const ek=ekipHesabi?'':p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
     try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak,ekip:ekipHesabi}))}catch(e){}
     $('who').textContent=ekipHesabi?'👤 Ekip '+p.adsoyad:'👤 '+p.adsoyad+(ek?' ('+ek+')':'');

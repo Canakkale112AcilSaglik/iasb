@@ -20,12 +20,6 @@
     "Bugün hava çok sıcak. \"Evet, güneş ayakkabımı bile ısıtıyor.\""
   ];
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
   function birimMetni(p) {
     if (p.rol === "admin") return "Yönetici";
     if (p.rol === "baskekim") return "Başhekim";
