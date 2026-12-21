@@ -154,7 +154,16 @@ const normTc = s => {
   if (!t || t === "-" || /^0+$/.test(t)) return "";
   return t;
 };
-const kisaHastane = h => String(h ?? "").replace(/^T\.?\s*C\.?\s+SA[ĞG]LIK\s+BAKANLI[ĞG][Iİ]\s+/i, "").trim();
+let HAST_KISA = {};   /* hastaneveri tablosundan: TR-BÜYÜK ad -> kısa ad */
+const kisaHastane = h => { const t = String(h ?? "").trim(); return HAST_KISA[t.toLocaleUpperCase("tr-TR")] || t; };
+async function hastaneKisaYukle(dbClient) {
+  try {
+    const { data, error } = await dbClient.from("hastaneveri").select("ad,kisa_ad").eq("kategori", "hastane").eq("aktif", true);
+    if (error) throw error;
+    HAST_KISA = {};
+    (data || []).forEach(r => { if (String(r.kisa_ad || "").trim()) HAST_KISA[String(r.ad).trim().toLocaleUpperCase("tr-TR")] = String(r.kisa_ad).trim(); });
+  } catch (e) { console.warn("Hastane kısa adları okunamadı:", e.message); }
+}
 
 
 
@@ -1968,6 +1977,7 @@ document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try 
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
   if (!ortakKullanici(p)) return;           // yetki (admin / SKKM Birimi) ortak.js içinde denetlenir
+  await hastaneKisaYukle(db);
   $("#app").classList.remove("hide");
   switchSkkmTab("ngb");
 })();

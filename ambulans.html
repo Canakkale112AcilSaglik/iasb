@@ -441,7 +441,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
-const sade=s=>String(s??"").toLocaleLowerCase("tr-TR");
+const kucukHarf =s=>String(s??"").toLocaleLowerCase("tr-TR");
 const fmt = Yardimci.tarihTR;
 const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 /* gb_araclar'a eklenen sütunlar (arac_ek_sutunlar.sql). Yeni sütun için buraya bir satır eklemek yeterli. */
@@ -483,9 +483,9 @@ const konumGrupNo=v=>{
 };
 const konumCmp=(a,b)=>konumGrupNo(a)-konumGrupNo(b)||String(a??"").localeCompare(String(b??""),"tr",{numeric:true});
 function rows(){
-  const q=sade($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,kn=$("#fKon").value,s=$("#fSure").value;
+  const q=kucukHarf($("#q").value.trim()),k=$("#fKul").value,t=$("#fTur").value,kn=$("#fKon").value,s=$("#fSure").value;
   return D.filter(r=>(!k||r.kullanim===k)&&(!t||r.tur===t)&&(!kn||r.konum===kn)&&(!s||SURE.some(x=>dsr(r[x.k])===s))
-    &&(!q||sade([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum,r.konum_ekip].join(" ")).includes(q)))
+    &&(!q||kucukHarf([r.plaka,r.marka,r.model,r.tur,r.gorev,r.kullanim,r.konum,r.konum_ekip].join(" ")).includes(q)))
     .sort((a,b)=>kulSira(a.kullanim)-kulSira(b.kullanim)||String(a.kullanim??"").localeCompare(String(b.kullanim??""),"tr")||String(a.plaka??"").localeCompare(String(b.plaka??""),"tr"));
 }
 function draw(){
@@ -524,20 +524,20 @@ $("#btnXlsx").onclick=()=>{
 };
 const istAdOpts=()=>[...new Set(IST.map(i=>i.istasyon).filter(Boolean))].sort(konumCmp);
 const istEkipOpts=istAd=>{
-  const s=sade(String(istAd??"").trim());
+  const s=kucukHarf(String(istAd??"").trim());
   if(!s)return[];
-  return [...new Set(IST.filter(i=>sade(i.istasyon)===s).map(i=>i.kod).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  return [...new Set(IST.filter(i=>kucukHarf(i.istasyon)===s).map(i=>i.kod).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
 };
 function konumEkipBagla(selK,selE,mevK,mevE){
   const kList=istAdOpts();
-  if(mevK&&!kList.some(x=>sade(x)===sade(mevK)))kList.push(mevK);
+  if(mevK&&!kList.some(x=>kucukHarf(x)===kucukHarf(mevK)))kList.push(mevK);
   selK.innerHTML='<option value="">Seçiniz…</option>'+kList.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
-  if(mevK)selK.value=kList.find(x=>sade(x)===sade(mevK))||mevK;
+  if(mevK)selK.value=kList.find(x=>kucukHarf(x)===kucukHarf(mevK))||mevK;
   const doldur=ilk=>{
     const v=selK.value,ekipler=istEkipOpts(v);
-    if(ilk&&mevE&&!ekipler.some(x=>sade(x)===sade(mevE)))ekipler.push(mevE);
+    if(ilk&&mevE&&!ekipler.some(x=>kucukHarf(x)===kucukHarf(mevE)))ekipler.push(mevE);
     selE.innerHTML=(ekipler.length>1||!ekipler.length?'<option value="">Seçiniz…</option>':"")+ekipler.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
-    if(ilk&&mevE)selE.value=ekipler.find(x=>sade(x)===sade(mevE))||mevE;
+    if(ilk&&mevE)selE.value=ekipler.find(x=>kucukHarf(x)===kucukHarf(mevE))||mevE;
     else if(ekipler.length===1)selE.value=ekipler[0];
     else selE.value="";
   };
@@ -611,16 +611,16 @@ const AG=["Motor","Mekanik","Elektrik","Lastik","Klima","Kaporta","Siren/Lamba",
 const aracKonum=a=>{
   if(!a)return"";
   const k=String(a.konum??"").trim(),e=String(a.konum_ekip??"").trim();
-  return k&&e&&sade(k)!==sade(e)?k+" - "+e:(k||e);
+  return k&&e&&kucukHarf(k)!==kucukHarf(e)?k+" - "+e:(k||e);
 };
 const istEtiket=v=>{
   const t=String(v??"").trim();if(!t)return"";
-  const s=sade(t);
+  const s=kucukHarf(t);
   if(s==="teknik birim")return TEK;
-  if(IST.some(i=>i.istasyon&&i.kod&&sade(i.istasyon+" - "+i.kod)===s))return t;
-  const byKod=IST.find(i=>i.kod&&sade(i.kod)===s);
+  if(IST.some(i=>i.istasyon&&i.kod&&kucukHarf(i.istasyon+" - "+i.kod)===s))return t;
+  const byKod=IST.find(i=>i.kod&&kucukHarf(i.kod)===s);
   if(byKod)return byKod.istasyon?byKod.istasyon+" - "+byKod.kod:byKod.kod;
-  const byIst=IST.filter(i=>i.istasyon&&sade(i.istasyon)===s);
+  const byIst=IST.filter(i=>i.istasyon&&kucukHarf(i.istasyon)===s);
   if(byIst.length===1&&byIst[0].kod)return byIst[0].istasyon+" - "+byIst[0].kod;
   return t;
 };
@@ -641,9 +641,9 @@ async function arYukle(){
   AR=all;arHazir=true;arCiz();dash();
 }
 function arSatir(){
-  const q=sade($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id)),son=new Map();
+  const q=kucukHarf($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id)),son=new Map();
   AR.forEach(r=>{if(!son.has(r.arac_id))son.set(r.arac_id,r.id)});   // AR yeniden eskiye sıralı: ilk görülen = aracın son arızası
-  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!ad||(ad==="g"?!r.ariza_bitis_tarihi:!gf.has(r.arac_id)&&son.get(r.arac_id)===r.id))&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||sade([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
+  return AR.filter(r=>(!a||String(r.arac_id)===a)&&(!ad||(ad==="g"?!r.ariza_bitis_tarihi:!gf.has(r.arac_id)&&son.get(r.arac_id)===r.id))&&(!d||(d==="a")===!r.ariza_bitis_tarihi)&&(!q||kucukHarf([arPl(r.arac_id),r.ariza_grubu,r.ariza_tanimi,r.aciklama].join(" ")).includes(q)));
 }
 function arCiz(){
   const sel=$("#arAmb"),v=sel.value;
@@ -688,7 +688,7 @@ async function arDegisim(a,y,yeni,hedefK,hedefE){
     db.from("gb_araclar").update({konum:ky,konum_ekip:ey}).eq("id",y).select("id")
   ]);
   if(u.some(x=>x.error||!x.data||!x.data.length))return "Arıza kaydedildi ancak araç konumları güncellenemedi (yetki: arizalar_kurulum.sql BÖLÜM 3).";
-  const lbl=(k,e)=>k&&e&&sade(k)!==sade(e)?k+" - "+e:(k||e||"—");
+  const lbl=(k,e)=>k&&e&&kucukHarf(k)!==kucukHarf(e)?k+" - "+e:(k||e||"—");
   return yeni?`Kaydedildi. ${A.plaka} → ${lbl(ka,ea)}; ${Y.plaka} → ${lbl(ky,ey)} konumuna verildi.`:`Kaydedildi. ${A.plaka} → ${lbl(ka,ea)}; ${Y.plaka} → ${lbl(ky,ey)}.`;
 }
 $("#arForm").addEventListener("submit",async ev=>{
@@ -743,11 +743,11 @@ async function adYukle(){
 const adPlTxt=r=>r.arac_id?arPl(r.arac_id):"DIŞ KURUM";
 const adIstKey=r=>{
   const i=String(r.istasyon??"").trim(),e=String(r.ekip??"").trim();
-  return i&&e&&sade(i)!==sade(e)?i+" - "+e:(i||e);
+  return i&&e&&kucukHarf(i)!==kucukHarf(e)?i+" - "+e:(i||e);
 };
 function adSatir(){
-  const q=sade($("#adQ").value.trim()),a=$("#adAmb").value,ist=$("#adIst").value;
-  return AD.filter(r=>(!a||(a==="DIS_KURUM"?!r.arac_id:String(r.arac_id)===a))&&(!ist||adIstKey(r)===ist)&&(!q||sade([adPlTxt(r),r.istasyon,r.ekip,r.teslim_eden,r.teslim_alan,r.km,r.miktar].join(" ")).includes(q)));
+  const q=kucukHarf($("#adQ").value.trim()),a=$("#adAmb").value,ist=$("#adIst").value;
+  return AD.filter(r=>(!a||(a==="DIS_KURUM"?!r.arac_id:String(r.arac_id)===a))&&(!ist||adIstKey(r)===ist)&&(!q||kucukHarf([adPlTxt(r),r.istasyon,r.ekip,r.teslim_eden,r.teslim_alan,r.km,r.miktar].join(" ")).includes(q)));
 }
 function adCiz(){
   const sel=$("#adAmb"),v=sel.value;
@@ -866,15 +866,15 @@ async function okYukle(){
   OK=all;okHazir=true;okCiz();
 }
 function okSatir(){
-  const q=sade($("#okQ").value.trim()),e=$("#okEkip").value;
-  return OK.filter(r=>(!e||String(r.istasyon_id)===e||r.ekip===e)&&(!q||sade([r.ekip,r.istasyon,r.teslim_alan,r.teslim_eden,r.tarih].join(" ")).includes(q)));
+  const q=kucukHarf($("#okQ").value.trim()),e=$("#okEkip").value;
+  return OK.filter(r=>(!e||String(r.istasyon_id)===e||r.ekip===e)&&(!q||kucukHarf([r.ekip,r.istasyon,r.teslim_alan,r.teslim_eden,r.tarih].join(" ")).includes(q)));
 }
 const okIstAd=r=>{
   const i=istBul(r.istasyon_id);
   if(i&&i.istasyon)return i.istasyon;
   let t=String(r.istasyon??"").trim();
   const ek=String(r.ekip??"").trim();
-  if(t&&ek&&sade(t).endsWith(" - "+sade(ek)))t=t.slice(0,-(ek.length+3)).trim();
+  if(t&&ek&&kucukHarf(t).endsWith(" - "+kucukHarf(ek)))t=t.slice(0,-(ek.length+3)).trim();
   return t;
 };
 function okCiz(){
@@ -908,7 +908,7 @@ $("#okForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const istasyon=$("#ok_is").value.trim(),ekip=$("#ok_ek").value.trim(),tarih=$("#ok_tr").value,saat=$("#ok_sa").value;
   if(!istasyon||!ekip||!tarih||!saat){toast("İstasyon, ekip, tarih ve saat kutuları boş bırakılamaz!");return}
-  const istObj=IST.find(i=>sade(i.istasyon)===sade(istasyon)&&sade(i.kod)===sade(ekip))||IST.find(i=>sade(i.kod)===sade(ekip));
+  const istObj=IST.find(i=>kucukHarf(i.istasyon)===kucukHarf(istasyon)&&kucukHarf(i.kod)===kucukHarf(ekip))||IST.find(i=>kucukHarf(i.kod)===kucukHarf(ekip));
   const rec={
     istasyon_id:istObj?istObj.id:(okEd?.istasyon_id||null),
     ekip,
@@ -1144,10 +1144,10 @@ function renderKmReports(){
   $("#kmEksikNot").innerHTML=notlar.join("<br>");
 
   /* 2. Sağ Rapor: Plaka & Son KM Listesi */
-  const q=sade($("#kmQ").value.trim());
+  const q=kucukHarf($("#kmQ").value.trim());
   const fAralik=$("#kmAralikFiltre").value;
   const sirala=$("#kmSirala").value;
-  let liste=dahil.filter(x=>(fAralik===""||String(x.bucket)===fAralik)&&(!q||sade([x.plaka,x.markaModel,x.konum,x.tur,x.sonKm].join(" ")).includes(q)));
+  let liste=dahil.filter(x=>(fAralik===""||String(x.bucket)===fAralik)&&(!q||kucukHarf([x.plaka,x.markaModel,x.konum,x.tur,x.sonKm].join(" ")).includes(q)));
   if(sirala==="km_desc")liste.sort((a,b)=>b.sonKm-a.sonKm||a.plaka.localeCompare(b.plaka,"tr"));
   else if(sirala==="km_asc")liste.sort((a,b)=>a.sonKm-b.sonKm||a.plaka.localeCompare(b.plaka,"tr"));
   else liste.sort((a,b)=>a.plaka.localeCompare(b.plaka,"tr"));
@@ -1281,7 +1281,7 @@ $("#kdForm").addEventListener("submit",async ev=>{
     const r=await db.from("gb_araclar").update({konum:yeni,konum_ekip:ekip}).eq("id",id).select("id");
     b.disabled=false;
     if(r.error||!r.data||!r.data.length){toast("Güncellenemedi: "+(r.error?.message||"Yetkiniz olmayabilir."));return}
-    kdKapat();toast(`${arPl(id)} → ${yeni}${ekip&&sade(ekip)!==sade(yeni)?" - "+ekip:""} konumuna alındı.`);yukle();
+    kdKapat();toast(`${arPl(id)} → ${yeni}${ekip&&kucukHarf(ekip)!==kucukHarf(yeni)?" - "+ekip:""} konumuna alındı.`);yukle();
   }else{
     const id1=Number($("#kd_a1").value),id2=Number($("#kd_a2").value);
     if(!id1||!id2||id1===id2){toast("İki farklı araç seçiniz.");return}

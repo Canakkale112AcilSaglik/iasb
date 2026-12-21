@@ -129,4 +129,8 @@
   window.esc = Y.esc; window.tr = Y.tr; window.toast = Y.toast;
   window.sade = Y.sade; window.r2 = Y.r2; window.hkey = Y.hkey;
   window.fmtTarih = function (iso) { return iso ? String(iso).split("-").reverse().join(".") : "—"; };
+  window.fmtOran = function (n) { return window.r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  const DRE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:[ T]+(\d{1,2}):(\d{2}))?/;
+  window.dkey = function (s) { var m = DRE.exec(s); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : null; };
+  window.parse = function (s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 })();

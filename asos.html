@@ -237,6 +237,24 @@
   @media(max-width:820px){.rh-wrap{grid-template-columns:1fr}.rh-side{position:static;max-height:none}}
 
   @media print{header,.ort-alt,#authBox{display:none!important}}
+
+  #cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px;align-items:start}
+  #cfgMsg{position:sticky;top:6px;z-index:5;font-size:13px;font-weight:600;color:#14663b}
+  #cfgMsg:not(:empty){background:#e8f6ee;border:1px solid #bfe3cd;border-radius:8px;padding:7px 11px;margin-bottom:8px}
+  #cfgMsg.hata{color:#9b1c1c;background:#fdecec;border-color:#f3c2c2}
+  .kr-alan{margin-top:14px}
+  .kr-bas{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+  .kr-bas em{font-style:normal;color:#6b7a90;white-space:nowrap}
+  .kr-list{list-style:none;margin:6px 0;padding:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .kr-list li{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12.5px}
+  .kr-list li+li{border-top:1px solid #edf0f6}
+  .kr-list li>span,.kr-list li>input{flex:1;min-width:0;overflow-wrap:anywhere}
+  .kr-alan button{font-size:12px;padding:3px 9px;white-space:nowrap}
+  .kr-sil{color:#9b1c1c}
+  .kr-ekle{display:flex;gap:6px}
+  .kr-ekle input{flex:1;min-width:0}
+  .kr-in{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+  .kr-bos{margin:6px 0}
 </style>
 </head>
 <body>
@@ -255,7 +273,8 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
-    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabVeri" data-mtab="veri">Veri</button>
+    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabKriter" data-mtab="kriter">Kriterler</button>
+    <button type="button" class="mtab hide" style="margin-left:0" id="mTabVeri" data-mtab="veri">Veri</button>
     <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
     <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
     <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
@@ -297,7 +316,6 @@
     <div id="status"></div>
     <div class="tabs" id="tabs" style="display:none;margin:10px 0;flex-wrap:wrap;gap:6px">
       <button type="button" class="okbtn" id="btnTopluGoster" style="border-radius:12px;padding:5px 13px;font-size:12.5px">Kayıtları Toplu Göster</button>
-      <button type="button" class="tab" id="btnKrit" style="border:1px solid #b8c7e0;background:#f4f7fc">Kriterler</button>
       <button type="button" class="tab active" data-tab="hatali">Hastaneler</button>
       <button type="button" class="tab" data-tab="yenidogan">Yenidoğan Hataları</button>
       <button type="button" class="tab" data-tab="havadeniz">Hava/Deniz</button>
@@ -384,16 +402,6 @@
       <div id="rapTableWrap"></div>
     </section>
 
-    <section id="secKriterler">
-      <h3 class="sec" style="font-size:15px;margin-bottom:4px">Kontrol Kriterleri ve Hariç Tutulanlar</h3>
-      <p class="note" style="margin-bottom:8px">Her kontrol başlığının <b>hangi kayıtları aradığı</b> ve <b>hangi kayıtları hariç tuttuğu</b> aşağıda yer alır.</p>
-      <div class="cfg" id="cfg"></div>
-      <div class="bar" style="margin-top:12px">
-        <button type="button" class="pri" id="btnApply">Uygula</button>
-        <button type="button" id="btnReset">Tümünü varsayılana döndür</button>
-        <span class="note" id="cfgMsg"></span>
-      </div>
-    </section>
     </div>
   </div>
 
@@ -438,6 +446,14 @@
 
   </div>
   <!-- ==================== 5. VERİ (SADECE YÖNETİCİ): ekip / hastane / bölge illeri referans listeleri ==================== -->
+<div id="viewKriter" style="display:none">
+    <section id="secKriterler" style="display:block">
+      <h3 class="sec" style="font-size:15px;margin-bottom:4px">Vaka Kontrol Kriterleri</h3>
+      <p class="note" style="margin-bottom:8px">Ekleme, düzeltme ve silme işlemleri <b>hemen kaydedilir</b>.</p>
+      <div id="cfgMsg" role="status"></div>
+      <div id="cfg"></div>
+    </section>
+</div>
 <div id="viewVeri" style="display:none">
   <section class="panel-box">
     <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">Veri (Referans Listeler)</h3><span class="note" id="veriStats"></span></div>
@@ -604,19 +620,7 @@ const DEF = {
   gokceHas: "T.C. SAĞLIK BAKANLIĞI GÖKÇEADA DEVLET HASTANESİ",
   bozHas: "ÇANAKKALE BOZCAADA ENTEGRE SAĞLIK MERKEZİ"
 };
-const CFG_KEY = "gva_cfg_local";
-let cfg = (() => {
-  try {
-    const s = JSON.parse(localStorage.getItem(CFG_KEY));
-    if (s && typeof s === "object") {
-      const out = JSON.parse(JSON.stringify(DEF));
-      Object.keys(DEF).forEach(k => { if (k in s) out[k] = s[k]; });
-      return out;
-    }
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(DEF));
-})();
-const cfgSakla = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} };
+let cfg = JSON.parse(JSON.stringify(DEF));   /* güncel değerler vaka_kriter tablosundan yüklenir */
 
 const CFG_GROUPS = [
   {
@@ -992,7 +996,7 @@ function buildChecks() {
   ];
 }
 
-const DATA_MODES = { vaka: ["kontrol", "veri"], aylik: ["aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"] };
+const DATA_MODES = { vaka: ["kontrol", "veri", "kriter"], aylik: ["aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"] };
 const MODE_SNAP = {};
 let dataMode = null;
 let records = [], statRecords = [], statBasliklar = [], checks = buildChecks(), results = [], sel = 0, activeTab = "hatali";
@@ -1089,7 +1093,6 @@ function applyTabVisibility() {
     $("#ayMainTabs").style.display = hasData ? "" : "none";
     if (!hasData) { $("#viewAylik").style.display = "none"; $("#viewIstatistik").style.display = "none"; }
   }
-  $("#secKriterler").style.display = isKrit ? "block" : "none";
   $("#secRaporla").style.display = isRap ? "block" : "none";
   $("#listsArea").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
   $("#detail").style.display = (!isKrit && !isRap && hasData) ? "block" : "none";
@@ -1102,7 +1105,6 @@ function applyTabVisibility() {
     $("#secAdalar").style.display = (activeTab === "all" || activeTab === "adalar") ? "block" : "none";
   }
 
-  $("#btnKrit").classList.toggle("active", isKrit);
   document.querySelectorAll("#tabs .tab").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
   });
@@ -1179,30 +1181,88 @@ function resetLocalData(sessiz) {
   setStatus(sessiz ? "" : "Tüm yüklenen veriler temizlendi.");
 }
 
-const same = k => JSON.stringify(cfg[k]) === JSON.stringify(DEF[k]);
-function buildCfg() {
-  $("#cfg").innerHTML = CFG_GROUPS.map(g => {
-    const ruleHtml = '<div class="rule-box"><div><b>Kural ne arar?</b> ' + g.rule + '</div><div><b>Hariç tutulanlar:</b> ' + g.exclude + '</div></div>';
-    const fieldsHtml = g.fields.map(f => {
-      const v = cfg[f.k], arr = Array.isArray(v);
-      return '<div class="cf" data-f="' + f.k + '"><div class="cl"><label>' + esc(f.label) + '</label><span class="chg" ' + (same(f.k) ? "hidden" : "") + '>değiştirildi</span>' +
-        '<button type="button" class="mini" data-reset="' + f.k + '">varsayılana dön</button></div><div class="ch">' + esc(f.help) + "</div>" +
-        (arr ? '<textarea data-k="' + f.k + '" rows="' + Math.min(Math.max(v.length + 1, 3), 8) + '">' + esc(v.join("\n")) + '</textarea><div class="cn">' + v.length + " madde</div>"
-             : '<input data-k="' + f.k + '" value="' + esc(v) + '">') + "</div>";
-    }).join("");
-    return '<section class="cg"><h4>' + esc(g.title) + '</h4>' + ruleHtml + fieldsHtml + '</section>';
-  }).join("");
+let krDuzen = null;   /* düzeltilmekte olan satır: { k, i } */
+const krAyni = (a, b) => a.trim().toLocaleUpperCase("tr-TR") === b.trim().toLocaleUpperCase("tr-TR");
+
+function krSatir(k, i, v, liste) {
+  const d = ' data-k="' + k + '" data-i="' + i + '"';
+  if (krDuzen && krDuzen.k === k && krDuzen.i === i)
+    return '<li' + d + '><input class="kr-in" value="' + esc(v) + '" aria-label="Değeri düzelt"><button type="button" data-is="kaydet">Kaydet</button><button type="button" data-is="vazgec">Vazgeç</button></li>';
+  return '<li' + d + '><span>' + esc(v) + '</span><button type="button" data-is="duzelt">✏️ Düzelt</button>' +
+    (liste ? '<button type="button" class="kr-sil" data-is="sil">🗑️ Sil</button>' : "") + '</li>';
 }
 
-function applyCfg() {
-  document.querySelectorAll("#cfg [data-k]").forEach(el => {
-    const k = el.dataset.k;
-    cfg[k] = Array.isArray(DEF[k]) ? el.value.split("\n").map(s => s.trim()).filter(Boolean) : el.value.trim();
+function buildCfg() {
+  const kaydirma = [...document.querySelectorAll("#cfg .kr-list")].map(l => l.scrollTop);   /* uzun listede yer korunur */
+  $("#cfg").innerHTML = CFG_GROUPS.map(g => {
+    const alanlar = g.fields.map(f => {
+      const v = cfg[f.k], liste = Array.isArray(v), satirlar = liste ? v : [v];
+      return '<div class="kr-alan"><div class="kr-bas"><b>' + esc(f.label) + '</b>' + (liste ? '<em>' + v.length + ' madde</em>' : "") + '</div>' +
+        '<div class="note">' + esc(f.help) + '</div>' +
+        (satirlar.length ? '<ul class="kr-list">' + satirlar.map((x, i) => krSatir(f.k, i, x, liste)).join("") + '</ul>' : '<div class="note kr-bos">Henüz kayıt yok.</div>') +
+        (liste ? '<div class="kr-ekle"><input class="kr-in" data-yeni="' + f.k + '" placeholder="Yeni değer yazın…" aria-label="Yeni değer"><button type="button" class="pri" data-is="ekle" data-k="' + f.k + '">➕ Ekle</button></div>' : "") + '</div>';
+    }).join("");
+    return '<section class="cg kr-grup"><h4>' + esc(g.title) + '</h4><div class="rule-box"><div><b>Kural ne arar?</b> ' + g.rule + '</div><div><b>Hariç tutulanlar:</b> ' + g.exclude + '</div></div>' + alanlar + '</section>';
+  }).join("");
+  document.querySelectorAll("#cfg .kr-list").forEach((l, n) => { l.scrollTop = kaydirma[n] || 0; });
+}
+
+/* Kriterler Supabase vaka_kriter tablosunda tutulur; DEF içindeki liste yalnızca tabloya ulaşılamazsa kullanılır */
+const kriterMsg = (m, hata) => { const el = $("#cfgMsg"); el.textContent = m; el.className = hata ? "hata" : ""; };
+
+async function kriterleriYukle() {
+  const { data, error } = await db.from("vaka_kriter").select("anahtar,degerler").eq("aktif", true).order("sira");
+  if (error || !data || !data.length) {
+    kriterMsg("Kriterler tablodan okunamadı; sayfadaki yedek liste kullanılıyor." + (error ? " (" + error.message + ")" : ""));
+    return;
+  }
+  data.forEach(r => {
+    const k = r.anahtar, v = r.degerler;
+    if (k in DEF && (Array.isArray(DEF[k]) ? Array.isArray(v) : typeof v === "string")) DEF[k] = v;
   });
-  cfgSakla();
-  if (records.length) runChecks();
-  $("#cfgMsg").textContent = "Uygulandı ve tarayıcıya kaydedildi ✓";
+  cfg = JSON.parse(JSON.stringify(DEF));
   buildCfg();
+  if (records.length) runChecks();
+}
+
+let krMesgul = false;
+async function krKaydet(k, yeni, mesaj) {
+  if (krMesgul) return false;
+  krMesgul = true;
+  kriterMsg("Kaydediliyor…");
+  let sonuc;
+  try {
+    sonuc = await db.from("vaka_kriter").update({ degerler: yeni, updated_at: new Date().toISOString() }).eq("anahtar", k).select("anahtar");
+  } catch (e) { sonuc = { error: e }; }
+  krMesgul = false;
+  if (sonuc.error || !sonuc.data || !sonuc.data.length) {
+    kriterMsg("Kaydedilemedi" + (sonuc.error ? ": " + sonuc.error.message : " (tabloda bu kriter bulunamadı ya da yetki yok)."), true);
+    return false;
+  }
+  DEF[k] = yeni;
+  cfg = JSON.parse(JSON.stringify(DEF));
+  krDuzen = null;
+  buildCfg();
+  if (records.length) runChecks();
+  kriterMsg(mesaj);
+  return true;
+}
+
+async function krIslem(is, k, i) {
+  const liste = Array.isArray(cfg[k]);
+  if (is === "duzelt") { krDuzen = { k, i }; buildCfg(); $("#cfg li .kr-in").focus(); return; }
+  if (is === "vazgec") { krDuzen = null; buildCfg(); return; }
+  if (is === "sil") {
+    if (confirm('"' + cfg[k][i] + '" silinsin mi?')) await krKaydet(k, cfg[k].filter((_, n) => n !== i), "Silindi ✓");
+    return;
+  }
+  const kutu = is === "ekle" ? $('#cfg [data-yeni="' + k + '"]') : $("#cfg li .kr-in");
+  const v = kutu.value.trim();
+  if (!v) { kriterMsg("Boş değer kaydedilemez.", true); kutu.focus(); return; }
+  if (liste && cfg[k].some((x, n) => krAyni(x, v) && !(is === "kaydet" && n === i))) { kriterMsg('"' + v + '" zaten listede.', true); return; }
+  if (is === "ekle") {
+    if (await krKaydet(k, [...cfg[k], v], "Eklendi ✓")) $('#cfg [data-yeni="' + k + '"]').focus();
+  } else await krKaydet(k, liste ? cfg[k].map((x, n) => n === i ? v : x) : v, "Düzeltildi ✓");
 }
 
 /* ==================== SEKME GEÇİŞİ (YEREL MOD) ==================== */
@@ -1212,7 +1272,7 @@ const isStatTab = t => Object.prototype.hasOwnProperty.call(STAT_TAB_GRUP, t);
 
 function switchMainTab(tabName) {
   if (tabName === "istatistik") tabName = "stat_ekip";
-  if (!["kontrol", "aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri"].includes(tabName)) tabName = "kontrol";
+  if (!["kontrol", "aylik", "stat_ekip", "stat_hastane", "stat_ildisi", "dinamik", "veri", "kriter"].includes(tabName)) tabName = "kontrol";
   activeMainTab = tabName;
   try { localStorage.setItem("gva_main_tab", tabName); } catch (e) {}
   $("#mTabKontrol").classList.toggle("active", tabName === "kontrol");
@@ -1222,6 +1282,8 @@ function switchMainTab(tabName) {
   $("#mTabStatIldisi").classList.toggle("active", tabName === "stat_ildisi");
   $("#mTabDinamik").classList.toggle("active", tabName === "dinamik");
   $("#mTabVeri").classList.toggle("active", tabName === "veri");
+  $("#mTabKriter").classList.toggle("active", tabName === "kriter");
+  $("#viewKriter").style.display = tabName === "kriter" ? "block" : "none";
   const statMi = isStatTab(tabName);
   $("#viewKontrol").style.display = tabName === "kontrol" ? "block" : "none";
   $("#viewAylik").style.display = tabName === "aylik" ? "block" : "none";
@@ -3165,7 +3227,7 @@ $("#btnTopluGoster").addEventListener("click", () => {
 });
 
 $("#tabs").addEventListener("click", ev => {
-  const b = ev.target.closest(".tab"); if (!b || b.id === "btnKrit") return;
+  const b = ev.target.closest(".tab"); if (!b) return;
   activeTab = b.dataset.tab;
   if (activeTab !== "kriterler" && activeTab !== "raporla") {
     const vis = getVisibleIndices();
@@ -3218,24 +3280,16 @@ $("#rapTableWrap").addEventListener("click", async ev => {
 });
 
 $("#q").addEventListener("input", showDetail);
-$("#btnKrit").addEventListener("click", () => { activeTab = activeTab === "kriterler" ? "hatali" : "kriterler"; applyTabVisibility(); if (records.length && activeTab !== "kriterler") render(); });
-$("#btnApply").addEventListener("click", applyCfg);
-$("#btnReset").addEventListener("click", () => {
-  cfg = JSON.parse(JSON.stringify(DEF));
-  try { localStorage.removeItem(CFG_KEY); } catch (e) {}
-  buildCfg();
-  if (records.length) runChecks();
-  $("#cfgMsg").textContent = "Varsayılana döndürüldü ✓";
-});
 $("#cfg").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-reset]"); if (!b) return;
-  const k = b.dataset.reset;
-  if (!(k in DEF)) return;
-  cfg[k] = JSON.parse(JSON.stringify(DEF[k]));
-  cfgSakla();
-  buildCfg();
-  if (records.length) runChecks();
-  $("#cfgMsg").textContent = "Alan varsayılana döndürüldü ✓";
+  const b = ev.target.closest("[data-is]"); if (!b) return;
+  const li = b.closest("li");
+  krIslem(b.dataset.is, li ? li.dataset.k : b.dataset.k, li ? +li.dataset.i : -1);
+});
+$("#cfg").addEventListener("keydown", ev => {
+  const kutu = ev.target.closest(".kr-in"); if (!kutu) return;
+  const li = kutu.closest("li");
+  if (ev.key === "Enter") krIslem(li ? "kaydet" : "ekle", li ? li.dataset.k : kutu.dataset.yeni, li ? +li.dataset.i : -1);
+  else if (ev.key === "Escape" && li) krIslem("vazgec");
 });
 
 $("#btnTumIstatistikXlsx").addEventListener("click", exportTumIstatistikXlsx);
@@ -3276,6 +3330,7 @@ let asosDb = null, asosProfile = null;
   switchMainTab("kontrol");      // sayfa her açıldığında / yenilendiğinde ilk sekmeden başlar
   switchTopMode("rehber");
   ekiplerYukle(db);
+  kriterleriYukle();
 })();
 
 /* ==================== REHBER (İÇERİK + YAN MENÜ) ==================== */
@@ -3731,6 +3786,8 @@ function switchTopMode(mod) {
   $("#btnBltTemizle").classList.toggle("hide", mod !== "bulten");
   $("#mTabVeri").classList.toggle("hide", mod !== "vaka" && mod !== "aylik");
   $("#btnAyTemizle").classList.toggle("hide", mod !== "aylik");
+  $("#mTabKriter").classList.toggle("hide", mod !== "vaka");
+  $("#viewKriter").style.display = mod === "vaka" && activeMainTab === "kriter" ? "block" : "none";
   $("#viewVeri").style.display = (mod === "vaka" || mod === "aylik") && activeMainTab === "veri" ? "block" : "none";
   $("#btnTumTemizle").classList.toggle("hide", mod !== "vaka");
   if (mod === "rehber") renderRehber();
@@ -3740,7 +3797,7 @@ function switchTopMode(mod) {
 
 $("#topModes").addEventListener("click", ev => {
   const b = ev.target.closest(".mtab"); if (!b) return;
-  if (b.dataset.mtab === "veri") { switchMainTab(activeMainTab === "veri" ? (dataMode === "aylik" ? "aylik" : "kontrol") : "veri"); return; }
+  if (b.dataset.mtab === "veri" || b.dataset.mtab === "kriter") { switchMainTab(activeMainTab === b.dataset.mtab ? (dataMode === "aylik" ? "aylik" : "kontrol") : b.dataset.mtab); return; }
   switchTopMode(b.dataset.mod);
 });
 

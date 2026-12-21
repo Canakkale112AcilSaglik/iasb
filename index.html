@@ -14,7 +14,7 @@
 <title>Çanakkale İASB</title>
 <meta name="theme-color" content="#1e2f4f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
-<script src="ortaklar/birimler.js"></script>
+<script src="ortaklar/veri.js"></script>
 <script src="ortaklar/karsilama.js"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5}
@@ -231,7 +231,21 @@ main{max-width:1400px;width:100%;flex:1}
 
 <dialog id="adm">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2>🛡️ Yönetici, personel ve yetki yönetimi</h2><button class="b g" id="admx">Kapat</button></div>
-  <div class="atab" id="atab"><button type="button" data-a="ap1" class="on">👥 Kullanıcı yönetimi</button><button type="button" data-a="ap3">🏥 Ekipler</button><button type="button" data-a="ap2">🗄️ Veri yönetimi</button></div>
+  <div class="atab" id="atab"><button type="button" data-a="ap1" class="on">👥 Kullanıcı yönetimi</button><button type="button" data-a="ap3">🏥 Ekipler</button><button type="button" data-a="ap2">🗄️ Veri yönetimi</button><button type="button" data-a="ap4">🏷️ Birimler</button></div>
+  <div id="ap4" class="hide">
+    <div class="pn" style="margin-top:12px">
+      <h3 style="margin-top:0">Birim ekle</h3>
+      <div style="font-size:12px;color:#64748b;margin-bottom:8px">Birim adını değiştirirseniz personel birimleri, ajanda notları ve bildirimler de yeni ada geçer. SKKM birimi yalnızca bir tane olmalıdır.</div>
+      <div class="g3">
+        <div><label for="bnAd">Birim adı</label><input id="bnAd" placeholder="ör. Yeni Birim"></div>
+        <div><label class="ck" style="margin-top:22px"><input type="checkbox" id="bnNobet"> Nöbet birimi</label></div>
+        <div><label class="ck" style="margin-top:22px"><input type="checkbox" id="bnSkkm"> SKKM birimi</label></div>
+      </div>
+      <div class="btns"><button type="button" class="b em" id="bnEkle">Birim ekle</button></div>
+    </div>
+    <h3>Kayıtlı birimler</h3>
+    <div id="bnList" style="max-height:340px;overflow:auto"></div>
+  </div>
   <div id="ap1">
   <form id="uf" class="pn" style="margin-top:12px">
     <h3 id="uft" style="margin-top:0">Yeni personel tanımla</h3>
@@ -252,12 +266,12 @@ main{max-width:1400px;width:100%;flex:1}
   <div id="ap3" class="hide">
   <h3 style="margin-top:0">Ekip hesapları</h3>
   <p style="font-size:11px;color:#64748b;margin:0 0 8px">Hesap adı ekip kodudur. Ekipler Ajanda ve Bülten dışında herkese açık sayfaları ve Ekipler sayfasını görür. Başlangıç şifresi “kod112” biçimindedir; ekip ilk girişte şifresini kendisi değiştirir.</p>
-  <form id="ef" class="pn">
+  <form id="ekf" class="pn">
     <div class="row">
       <div><label for="ekKod">Ekip kodu</label><input id="ekKod" inputmode="numeric" pattern="[0-9]{3,6}" required placeholder="ör. 1701"></div>
       <div><label for="ekSif">Başlangıç şifresi</label><input id="ekSif" readonly></div>
     </div>
-    <div class="btns"><button class="b em" id="esv">Ekip hesabı oluştur</button></div>
+    <div class="btns"><button class="b em" id="ekesv">Ekip hesabı oluştur</button></div>
   </form>
   <input id="ekAra" placeholder="Ekip kodu veya istasyon ara…" style="margin:10px 0 6px">
   <div id="elist" style="max-height:300px;overflow:auto"></div>
@@ -338,6 +352,7 @@ async function enter(yeniGiris){
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
   const ekipHesabi=!!(p&&p.aktif&&p.rol==='ekipler');
   if(!p||!p.aktif||(!ekipHesabi&&!tabsOf(p))){await db.auth.signOut();return showLogin('Hesap pasif veya yetkisiz.')}
+  try{await birimVerisiYukle(db);ubxDoldur()}catch(e){toast('Birim listesi okunamadı: '+e.message)}
   me=p;document.title='Çanakkale İASB / Dashboard';
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   ortakKullanici(p);
@@ -561,8 +576,7 @@ $('#pf').addEventListener('submit',async e=>{
 // ---- Yönetici paneli ----
 const setRoles=x=>{const l=['birim_kullanicisi','admin'];if(x&&!l.includes(x))l.push(x);$('#ur').innerHTML=l.map(k=>`<option value="${k}">${ROL_AD[k]||k}</option>`).join('')};
 setRoles();
-const ALLB=[['Başhekimlik','Başhekimlik'],...BIRIMLER.map(b=>[b,b])];
-$('#ubx').innerHTML=ALLB.map(([v,t])=>`<label class="ck"><input type="checkbox" value="${esc(v)}"> ${esc(t)}</label>`).join('');
+function ubxDoldur(){$('#ubx').innerHTML=[['Başhekimlik','Başhekimlik'],...BIRIMLER.map(b=>[b,b])].map(([v,t])=>`<label class="ck"><input type="checkbox" value="${esc(v)}"> ${esc(t)}</label>`).join('');}
 const checks=()=>[...document.querySelectorAll('#ubx input')];
 function resetUser(){
   $('#uf').reset();$('#uid').value='';$('#un').readOnly=false;delete $('#up').dataset.t;
@@ -600,14 +614,14 @@ function ekipListeCiz(){
 }
 $('#ekAra').oninput=ekipListeCiz;
 $('#ekKod').oninput=()=>{$('#ekSif').value=ekipSifreVarsayilan($('#ekKod').value)};
-$('#ef').addEventListener('submit',async e=>{
-  e.preventDefault();const b=$('#esv');b.disabled=true;
+$('#ekf').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#ekesv');b.disabled=true;
   const kod=$('#ekKod').value.trim(),sif=ekipSifreVarsayilan(kod);
   const{error}=await db.rpc('admin_kullanici_ekle',{p_ad:kod,p_rol:'ekipler',p_birimler:[],p_sifre:sif});
   b.disabled=false;
   if(error)return toast('Hata: '+error.message);
   toast('Ekip hesabı oluşturuldu. Giriş: '+kod+' / '+sif);
-  $('#ef').reset();$('#ekSif').value='';loadUsers();
+  $('#ekf').reset();$('#ekSif').value='';loadUsers();
 });
 $('#elist').onclick=async e=>{
   const es=e.target.closest('[data-es]'),ea=e.target.closest('[data-ea]');
@@ -622,7 +636,42 @@ $('#elist').onclick=async e=>{
     toast(error?'Hata: '+error.message:'Güncellendi.');loadUsers()}
 };
 $('#adminbtn').onclick=()=>{resetUser();loadUsers();document.querySelector('#atab button').click();$('#adm').showModal()};
-$('#atab').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;document.querySelectorAll('#atab button').forEach(x=>x.classList.toggle('on',x===b));$('#ap1').classList.toggle('hide',b.dataset.a!=='ap1');$('#ap2').classList.toggle('hide',b.dataset.a!=='ap2');$('#ap3').classList.toggle('hide',b.dataset.a!=='ap3')};
+$('#atab').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;document.querySelectorAll('#atab button').forEach(x=>x.classList.toggle('on',x===b));$('#ap1').classList.toggle('hide',b.dataset.a!=='ap1');$('#ap4').classList.toggle('hide',b.dataset.a!=='ap4');if(b.dataset.a==='ap4')birimListesiYukle();$('#ap2').classList.toggle('hide',b.dataset.a!=='ap2');$('#ap3').classList.toggle('hide',b.dataset.a!=='ap3')};
+
+async function birimListesiYukle(){
+  const{data,error}=await db.from('birimler').select('id,ad,nobet,skkm,aktif,sira').order('sira');
+  if(error){$('#bnList').innerHTML='<p style="color:#b91c1c">Birimler okunamadı: '+esc(error.message)+'</p>';return}
+  $('#bnList').innerHTML=data.map(b=>`<div class="ur"><div><b>${esc(b.ad)}</b>${b.nobet?' <span class="chip">Nöbet</span>':''}${b.skkm?' <span class="chip">SKKM</span>':''}${b.aktif?'':' <span class="chip">Pasif</span>'}</div><div class="ua"><button type="button" class="b g" data-bnad="${esc(b.ad)}">Adını değiştir</button><button type="button" class="b ${b.aktif?'ro':'em'}" data-bnpas="${b.id}" data-aktif="${b.aktif}">${b.aktif?'Pasife al':'Aktife al'}</button></div></div>`).join('')||'<p>Kayıt yok. birimler tablosu boş olabilir ya da okuma yetkisi eksik.</p>';
+}
+async function birimdenSonra(){
+  try{await birimVerisiYukle(db);ubxDoldur()}catch(e){toast('Hata: '+e.message)}
+  await birimListesiYukle();
+}
+$('#bnList').onclick=async e=>{
+  const r=e.target.closest('[data-bnad]'),p=e.target.closest('[data-bnpas]');
+  if(r){
+    const eski=r.dataset.bnad;const yeni=prompt('Yeni birim adı:',eski);
+    if(!yeni||!yeni.trim()||yeni.trim()===eski)return;
+    const{error}=await db.rpc('birim_adi_degistir',{p_eski:eski,p_yeni:yeni.trim()});
+    if(error)return toast('Hata: '+error.message);
+    toast('Birim adı değiştirildi.');return birimdenSonra();
+  }
+  if(p){
+    const aktif=p.dataset.aktif==='true';
+    if(!confirm((aktif?'Pasife':'Aktife')+' alınsın mı? Pasif birimler yeni seçimlerde görünmez.'))return;
+    const{error}=await db.from('birimler').update({aktif:!aktif,updated_at:new Date().toISOString()}).eq('id',p.dataset.bnpas);
+    if(error)return toast('Hata: '+error.message);
+    return birimdenSonra();
+  }
+};
+$('#bnEkle').onclick=async()=>{
+  const ad=$('#bnAd').value.trim();
+  if(!ad)return toast('Birim adı girin.');
+  const{error}=await db.from('birimler').insert({ad,nobet:$('#bnNobet').checked,skkm:$('#bnSkkm').checked,sira:999});
+  if(error)return toast('Hata: '+error.message);
+  $('#bnAd').value='';$('#bnNobet').checked=false;$('#bnSkkm').checked=false;
+  toast('Birim eklendi.');birimdenSonra();
+};
 $('#admx').onclick=()=>$('#adm').close();$('#ucn').onclick=resetUser;
 $('#un').oninput=()=>{if(!$('#uid').value&&!$('#up').dataset.t)$('#up').value=ilkSifre($('#un').value)};
 $('#up').oninput=()=>{$('#up').dataset.t='1'};

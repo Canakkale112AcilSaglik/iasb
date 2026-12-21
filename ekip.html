@@ -650,7 +650,7 @@ function renderAktif() {
 
   renderKontrol(kfKayit, girilmeyenler);
   renderSorunlu(sorKayit);
-  renderVakalar(seciliTarih);
+  renderVakalar();
   renderHata();
 }
 
@@ -727,7 +727,7 @@ function tumVakaSatirlari() {
     .sort((a, b) => String(b.tarih || "").localeCompare(String(a.tarih || "")) || String(a.vaka_no || "").localeCompare(String(b.vaka_no || ""), "tr", { numeric: true }));
 }
 
-function renderVakalar(seciliTarih) {
+function renderVakalar() {
   const satirlar = tumVakaSatirlari();
   $("#cntVakalar").textContent = satirlar.length;
   expVaka = satirlar;

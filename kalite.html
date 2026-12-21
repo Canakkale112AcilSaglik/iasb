@@ -394,7 +394,6 @@
 "use strict";
 
 const DRE = /^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:[ T]+(\d{1,2}):(\d{2}))?/;
-const dkey = s => { const m = DRE.exec(s); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : null; };
 const cmp = (a, b) => {
   if (a === "" && b !== "") return 1; if (b === "" && a !== "") return -1;
   const x = dkey(a), y = dkey(b); if (x !== null && y !== null) return x - y;
@@ -1874,7 +1873,6 @@ function buildUlAoa(res, mod, forXlsx) {
     isKent ? "KENTS. TOPLAM" : "KIRSAL TOPLAM",
     isKent ? "KENTSEL ORANI" : "KIRSAL ORANI"
   ];
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const toRow = s => [
     s.istasyon,
     s.kod,
