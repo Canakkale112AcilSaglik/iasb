@@ -583,6 +583,11 @@ const KAL_KUVOZ_FORMLAR = [
   "TRANSPORT KÜVÖZ GÜNLÜK BAKIM FORMU",
   "TRANSPORT KÜVÖZ ISI TAKİP ÇİZELGESİ FORMU"
 ];
+const KAL_DEGISIM_FORMLAR = [
+  "SABİT TİP OKSİJEN TÜPÜ DEĞİŞİM FORMU",
+  "VENTİLATÖR TİP OKSİJEN TÜPÜ DEĞİŞİM FORMU",
+  "PORTATİF TİP OKSİJEN TÜPÜ DEĞİŞİM FORMU"
+];
 const KAL_FIELDS = {
   tarih: "Tarih",
   ekip: "Ekip Kodu",
@@ -678,18 +683,20 @@ function buildKalMatrix() {
   const ekstraFormMap = new Map();
   const temelSet = new Set(KAL_TEMEL_FORMLAR.map(normForm));
   const kuvozSet = new Set(KAL_KUVOZ_FORMLAR.map(normForm));
+  const degisimSet = new Set(KAL_DEGISIM_FORMLAR.map(normForm));
 
   for (const r of kalRecords) {
     if (!r.ekipK || !r.formK) continue;
     const key = r.ekipK + "" + r.formK;
     counts.set(key, (counts.get(key) || 0) + 1);
-    if (!temelSet.has(r.formK) && !kuvozSet.has(r.formK) && !ekstraFormMap.has(r.formK)) {
+    if (!temelSet.has(r.formK) && !kuvozSet.has(r.formK) && !degisimSet.has(r.formK) && !ekstraFormMap.has(r.formK)) {
       ekstraFormMap.set(r.formK, r.form);
     }
   }
 
   const forms = KAL_TEMEL_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "temel" }))
     .concat(KAL_KUVOZ_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "kuvoz" })))
+    .concat(KAL_DEGISIM_FORMLAR.map(ad => ({ ad, key: normForm(ad), tip: "degisim" })))
     .concat([...ekstraFormMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "tr")).map(([key, ad]) => ({ ad, key, tip: "ekstra" })));
 
   const ekipler = [...new Set(atipEkipler().map(x => String(x.kod).trim()))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
@@ -771,7 +778,7 @@ function renderKalFormGiris() {
     ? (n > 0 ? '<span class="kf-evet">Evet</span>' : '<span class="kf-hayir">Hayır</span>')
     : (n > 0 ? '<span class="kf-pos">' + n.toLocaleString("tr-TR") + '</span>' : '<span class="kf-zero">0</span>');
   const cellVal = n => kfMod === "evet_hayir" ? (n > 0 ? "Evet" : "Hayır") : n;
-  const formTag = f => f.tip === "kuvoz" ? '<span class="kf-tag">Küvöz</span>' : f.tip === "ekstra" ? '<span class="kf-tag" style="background:#fef3c7;color:#92400e">Ek</span>' : "";
+  const formTag = f => f.tip === "kuvoz" ? '<span class="kf-tag">Küvöz</span>' : f.tip === "degisim" ? '<span class="kf-tag" style="background:#e0f2fe;color:#075985">Değişim</span>' : f.tip === "ekstra" ? '<span class="kf-tag" style="background:#fef3c7;color:#92400e">Ek</span>' : "";
 
   let aoa = [], tableHtml = "";
   if (!visForms.length || !visEkipler.length) {
