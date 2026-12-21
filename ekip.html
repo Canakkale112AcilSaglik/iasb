@@ -447,11 +447,11 @@ button.okbtn:hover{filter:brightness(1.12)}
 <dialog id="pwDlg">
   <form id="pwForm">
     <h3>🔑 Ekip Şifresi Değiştir</h3>
-    <p id="pwNot" class="note" style="margin:4px 0 10px">Yeni şifrenizi belirleyin (en az 4 karakter).</p>
+    <p id="pwNot" class="note" style="margin:4px 0 10px">Yeni şifrenizi belirleyin (en az 8 karakter).</p>
     <label for="pwYeni1">Yeni Şifre</label>
-    <input id="pwYeni1" type="password" minlength="4" required>
+    <input id="pwYeni1" type="password" minlength="8" required>
     <label for="pwYeni2">Yeni Şifre (Tekrar)</label>
-    <input id="pwYeni2" type="password" minlength="4" required>
+    <input id="pwYeni2" type="password" minlength="8" required>
     <div class="err hide" id="pwErr"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
       <button type="button" class="b g" id="pwIptal">İptal</button>
@@ -914,6 +914,42 @@ $("#pwForm").addEventListener("submit", async e => {
   alert("Ekip şifreniz güncellendi.");
 });
 
+/* İlk girişte şifre belirleme: tarayıcı penceresi (dialog) değil, sayfayı kaplayan zorunlu bir form.
+   Esc ile kapanmaz, şifre belirlenmeden ekip verisi ve menü açılmaz. */
+function ilkSifreZorunlu(kod) {
+  const ov = document.createElement("div");
+  ov.id = "ilkSifre";
+  ov.style.cssText = "position:fixed;inset:0;background:#f1f5f9;display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px";
+  ov.innerHTML =
+    '<form id="ilkSifreForm" style="background:#fff;border-radius:16px;padding:24px;max-width:380px;width:100%;color:#1e293b;box-shadow:0 20px 50px rgba(0,0,0,.2);font-family:inherit">' +
+    '<h3 style="margin:0 0 8px;color:#0f766e">İlk girişte şifre belirleyin</h3>' +
+    '<p style="font-size:13px;margin:0 0 14px;line-height:1.5">Ekip verilerine erişmek için yeni şifrenizi belirlemeniz gerekiyor. En az 8 karakter olmalı.</p>' +
+    '<label for="ilkS1" style="font-size:13px">Yeni şifre</label>' +
+    '<input id="ilkS1" type="password" minlength="8" required autocomplete="new-password" style="width:100%;margin:4px 0 10px">' +
+    '<label for="ilkS2" style="font-size:13px">Yeni şifre (tekrar)</label>' +
+    '<input id="ilkS2" type="password" minlength="8" required autocomplete="new-password" style="width:100%;margin:4px 0 10px">' +
+    '<p id="ilkSErr" style="color:#b91c1c;font-size:13px;margin:6px 0 0;display:none"></p>' +
+    '<div style="margin-top:14px;text-align:right"><button type="submit" class="b g">Kaydet</button></div>' +
+    '</form>';
+  document.body.appendChild(ov);
+  // Esc ve diğer kapatma denemeleri hiçbir şey yapmaz
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.getElementById("ilkSifre")) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+  const form = document.getElementById("ilkSifreForm");
+  const err = document.getElementById("ilkSErr");
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const p1 = document.getElementById("ilkS1").value, p2 = document.getElementById("ilkS2").value;
+    const hata = m => { err.textContent = m; err.style.display = "block"; };
+    if (p1 !== p2) return hata("Şifreler eşleşmiyor.");
+    if (p1.length < 8) return hata("Şifre en az 8 karakter olmalı.");
+    if ([kod + "112", kod.slice(0, 2) + "112"].includes(p1)) return hata("Başlangıç şifresini kullanamazsınız. Farklı bir şifre seçin.");
+    const { error } = await db.auth.updateUser({ password: p1 });
+    if (error) return hata("Şifre güncellenemedi: " + error.message);
+    await db.rpc("ilk_sifre_tamam");
+    location.replace("index.html");   // diğer birimler gibi önce ana sayfa
+  });
+}
+
 /* Ekip hesabı (profiles.rol = 'ekipler') ana giriş sayfasından girer ve doğrudan bu sayfaya gelir.
    Hesap adı ekip kodudur; yalnızca kendi ekibinin verisini görür. Yönetici önizleme için ekip.html?kod=1701 kullanır. */
 async function baslat() {
@@ -931,6 +967,7 @@ async function baslat() {
   const { data, error } = await db.rpc("ekip_ben", { p_kod: kod });
   if (error || !Array.isArray(data) || !data.length) { alert("Ekip bilgisi alınamadı."); location.replace("index.html"); return; }
   ekip = { ...data[0], ekipHesabi: p.rol === "ekipler", sifre_degisti: !!p.sifre_degisti };
+  if (ekip.ekipHesabi && !p.sifre_degisti) { location.replace("index.html"); return; }   // ilk şifre ana sayfada belirlenir   // şifre belirlenmeden veri ve menü açılmaz
   if (!window.ortakKullanici(p)) return;
   const pb = $("#pwbtn");                       // ortak başlıktaki Şifre düğmesi ekip şifre penceresini açar
   if (pb) { pb.removeAttribute("href"); pb.onclick = () => $("#btnSifre").click(); }
@@ -955,8 +992,15 @@ async function baslat() {
     $("#pwForm").reset();
     $("#pwErr").classList.add("hide");
     $("#pwIptal").classList.add("hide");
-    $("#pwDlg").addEventListener("cancel", ev => { if (!ekip.sifre_degisti) ev.preventDefault(); });
-    $("#pwDlg").showModal();
+    const dlg = $("#pwDlg");
+    dlg.addEventListener("cancel", ev => {
+      if (!ekip.sifre_degisti) {
+        ev.preventDefault();
+        if (!dlg.open) dlg.showModal();
+      }
+    });
+    dlg.addEventListener("close", () => { if (!ekip.sifre_degisti) dlg.showModal(); });
+    dlg.showModal();
   }
 }
 baslat();

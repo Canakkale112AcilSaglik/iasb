@@ -163,7 +163,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     const ekipHesabi=p.rol==='ekipler';   // ekip hesabı: Ekipler + herkese açık sayfalar (Ana Sayfa, Bildirim, Genel Bilgiler); Ajanda/Bülten yetkisi yok
     const ortak=!!p.ortak||p.rol==='skkm';
     // İlk şifre: ekip hesabı bunu ekip.html içinde belirler, diğerleri ana sayfada
-    if(!(ekipHesabi&&aktif==='ekip')&&aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace(ekipHesabi?'ekip.html':'index.html');return false}
+    if(!(ekipHesabi&&aktif==='ekip')&&aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
     if(p.rol==='admin')document.querySelectorAll('.ort-menu a[data-mk="ekip"]').forEach(a=>a.classList.add('hide'));   // yönetici Ekipler menüsünü görmez; ekip gözü yönetim panelinden açılır
     const bdd=$('ortBirimDd'),blist=$('ortBirimList');

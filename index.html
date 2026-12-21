@@ -344,11 +344,10 @@ async function enter(yeniGiris){
   if(yeniGiris&&window.Karsilama){try{Karsilama.goster(p)}catch(e){console.warn("Karşılama:",e)}}
   if(ekipHesabi){   // ekip hesabı: ajanda verisi yok; yalnızca istasyon ve araç kartları. Ekibine Ekipler menüsünden geçer.
     ['.kp.ozet','#bugunC','#raporC'].forEach(x=>document.querySelector(x)?.classList.add('hide'));
-    $('#pwbtn').onclick=()=>{location.href='ekip.html?sifre=1'};
     if(location.search)history.replaceState(null,'',location.pathname);
     $('#ekipDash').classList.remove('hide');
     if(p.sifre_degisti)EkipDash.ciz(db,p.adsoyad,$('#ekipDash'));
-    else $('#ekipDash').innerHTML='<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px 16px"><b>İlk girişte şifrenizi belirlemeniz gerekiyor.</b><div style="font-size:13px;margin-top:4px">Ekip verileri şifre belirlendikten sonra görüntülenir.</div><div style="margin-top:10px"><a class="b g" href="ekip.html">Şifremi belirle</a></div></div>';
+    else{$('#ekipDash').innerHTML='<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px 16px"><b>İlk girişte şifrenizi belirlemeniz gerekiyor.</b><div style="font-size:13px;margin-top:4px">Ekip verileri şifre belirlendikten sonra görüntülenir.</div></div>';openPw(true)}
     istAnaliz();aracAnaliz();
     return;
   }
@@ -556,7 +555,7 @@ $('#pf').addEventListener('submit',async e=>{
   const{error}=await db.auth.updateUser({password:p1});
   if(error)return er('Şifre değiştirilemedi. Farklı bir şifre deneyin.');
   await db.rpc('ilk_sifre_tamam');me.sifre_degisti=true;
-  const ilk=$('#pdlg').dataset.f;$('#pdlg').dataset.f='';$('#pdlg').close();toast('Şifreniz değiştirildi.');if(ilk)bugunYukle(true);
+  const ilk=$('#pdlg').dataset.f;$('#pdlg').dataset.f='';$('#pdlg').close();toast('Şifreniz değiştirildi.');if(ilk){if(me.rol==='ekipler'){$('#ekipDash').innerHTML='';EkipDash.ciz(db,me.adsoyad,$('#ekipDash'))}else bugunYukle(true)}
 });
 
 // ---- Yönetici paneli ----
