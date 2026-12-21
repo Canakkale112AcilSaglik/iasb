@@ -686,7 +686,7 @@ function renderKontrol(kayit, girilmeyenler) {
 
   liste.innerHTML =
     '<div class="tw"><table><thead><tr><th>#</th><th>Form</th><th style="text-align:center">Durum</th></tr></thead><tbody>' +
-    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td>${esc(f.form)}${f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : ""}${f.tip === "kuvoz" ? '<div style="font-size:11px;color:#92400e;margin-top:2px">Küvöz kullanmadıysanız ya da muhafaza etmiyorsanız dikkate almayın.</div>' : ((tr(f.form).includes("DEĞİŞ") || tr(f.form).includes("VENTİLATÖR")) ? '<div style="font-size:11px;color:#92400e;margin-top:2px">Tüp değişimi yapmadıysanız dikkate almayın.</div>' : "")}</td><td style="text-align:center"><span class="hayir">Girilmedi</span></td></tr>`).join("") +
+    filtreli.map((f, i) => `<tr><td>${i + 1}</td><td>${esc(f.form)}${f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : ""}${f.tip === "kuvoz" ? '<div style="font-size:11px;color:#92400e;margin-top:2px">Küvöz kullanmadıysanız ya da muhafaza etmiyorsanız dikkate almayın.</div>' : (tr(f.form).includes("TÜPÜDEĞİŞİMFORMU") ? '<div style="font-size:11px;color:#92400e;margin-top:2px">Tüp değişimi yapmadıysanız dikkate almayın.</div>' : "")}</td><td style="text-align:center"><span class="hayir">Girilmedi</span></td></tr>`).join("") +
     '</tbody></table></div>';
 }
 
