@@ -141,7 +141,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
 
   // Yönetim yalnızca yöneticiye, Şifre ortak hesap dışındakilere görünür (asıl yetki kontrolü sunucudadır).
   const oku=()=>{try{return JSON.parse(localStorage.getItem('ort_kullanici'))}catch(e){return null}};
-  const yonetimGoster=()=>{const k=oku(),ben=!!(k&&$('who').textContent.includes(k.ad));$('adminbtn').classList.toggle('hide',!(ben&&k.admin));$('pwbtn').classList.toggle('hide',ben&&!!k.ortak)};
+  const yonetimGoster=()=>{const k=oku(),ben=!!(k&&$('who').textContent.includes(k.ad));$('adminbtn').classList.toggle('hide',!(ben&&k.admin));$('pwbtn').classList.toggle('hide',ben&&!!k.ortak&&!k.ekip)};
   new MutationObserver(yonetimGoster).observe($('who'),{childList:true,characterData:true,subtree:true});
 
   // Çıkış her sayfada aynıdır: oturum kapatılır, ana sayfadaki giriş paneline gidilir.
@@ -182,7 +182,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     if(ekipHesabi){const mk=document.querySelector('.ort-menu a[data-mk="ekip"]');if(mk)mk.textContent='🧑‍⚕️ Ekip Menü'}   // ekip hesabında menü adı: Ekip Menü
     if(ekipHesabi&&aktif!=='ekip')$('pwbtn').setAttribute('href','ekip.html?sifre=1');   // ekip şifresi ekip sayfasında değişir
     const ek=ekipHesabi?'':p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
-    try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
+    try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak,ekip:ekipHesabi}))}catch(e){}
     $('who').textContent=ekipHesabi?'👤 Ekip '+p.adsoyad:'👤 '+p.adsoyad+(ek?' ('+ek+')':'');
     yonetimGoster();
     return true;

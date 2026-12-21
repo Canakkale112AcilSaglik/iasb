@@ -15,6 +15,7 @@
 <meta name="theme-color" content="#1e2f4f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script src="ortaklar/birimler.js"></script>
+<script src="ortaklar/karsilama.js"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5}
 *{box-sizing:border-box}
@@ -328,25 +329,26 @@ $('#lf').addEventListener('submit',async e=>{
   const{error}=await db.auth.signInWithPassword({email:kimlik(ad),password:$('#pw').value});
   b.disabled=false;
   if(error){$('#lerr').textContent='Ad soyad veya şifre hatalı.';$('#lerr').classList.remove('hide');return}
-  await enter();
+  await enter(true);
 });
 
-async function enter(){
+async function enter(yeniGiris){
   const{data:{user}}=await db.auth.getUser();
   if(!user)return showLogin();
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
   const ekipHesabi=!!(p&&p.aktif&&p.rol==='ekipler');
-  if(ekipHesabi&&!p.sifre_degisti){location.replace('ekip.html');return}   // ekip hesabı ilk şifresini ekip sayfasında belirler
   if(!p||!p.aktif||(!ekipHesabi&&!tabsOf(p))){await db.auth.signOut();return showLogin('Hesap pasif veya yetkisiz.')}
   me=p;document.title='Çanakkale İASB / Dashboard';
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   ortakKullanici(p);
+  if(yeniGiris&&window.Karsilama){try{Karsilama.goster(p)}catch(e){console.warn("Karşılama:",e)}}
   if(ekipHesabi){   // ekip hesabı: ajanda verisi yok; yalnızca istasyon ve araç kartları. Ekibine Ekipler menüsünden geçer.
     ['.kp.ozet','#bugunC','#raporC'].forEach(x=>document.querySelector(x)?.classList.add('hide'));
     $('#pwbtn').onclick=()=>{location.href='ekip.html?sifre=1'};
     if(location.search)history.replaceState(null,'',location.pathname);
     $('#ekipDash').classList.remove('hide');
-    EkipDash.ciz(db,p.adsoyad,$('#ekipDash'));
+    if(p.sifre_degisti)EkipDash.ciz(db,p.adsoyad,$('#ekipDash'));
+    else $('#ekipDash').innerHTML='<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px 16px"><b>İlk girişte şifrenizi belirlemeniz gerekiyor.</b><div style="font-size:13px;margin-top:4px">Ekip verileri şifre belirlendikten sonra görüntülenir.</div><div style="margin-top:10px"><a class="b g" href="ekip.html">Şifremi belirle</a></div></div>';
     istAnaliz();aracAnaliz();
     return;
   }
