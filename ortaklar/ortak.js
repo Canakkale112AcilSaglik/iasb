@@ -165,6 +165,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     // İlk şifre: ekip hesabı bunu ekip.html içinde belirler, diğerleri ana sayfada
     if(!(ekipHesabi&&aktif==='ekip')&&aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace(ekipHesabi?'ekip.html':'index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
+    if(p.rol==='admin')document.querySelectorAll('.ort-menu a[data-mk="ekip"]').forEach(a=>a.classList.add('hide'));   // yönetici Ekipler menüsünü görmez; ekip gözü yönetim panelinden açılır
     const bdd=$('ortBirimDd'),blist=$('ortBirimList');
     if(bdd&&blist){
       document.querySelectorAll('.ort-menu a[data-tek-birim]').forEach(a=>{a.removeAttribute('data-tek-birim');blist.appendChild(a)});

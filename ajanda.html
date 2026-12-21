@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="112 İASB">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<script src="ortaklar/birimler.js"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5;--t:#1e2f4f}
 [data-th=petrol]{--c:#0f6b73;--d:#0b5057;--l:#e4f1f2;--t:#0b5057}
@@ -236,7 +237,6 @@ body{background:#fff;display:block;min-height:0}
 <div id="toast" class="hide" role="status"></div>
 
 <script>
-const BIRIMLER=['Bilgi Sistemleri Birimi','Personel Birimi','Kalite Birimi','Eğitim Birimi','Disiplin Birimi','Teknik Birim','Depo Birimi','Tıbbi Cihaz Birimi','Ayniyat Birimi','Ambulans Bakım Birimi','Arşiv Birimi','SKKM Birimi','SAKOM Birimi'];
 const GUN7=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 // etiket, açıklama, ikon, tema, rozet
 const TABS={
@@ -245,11 +245,8 @@ const TABS={
  nobet:['Birim Planlama (Nöbet)','Nöbet birimleri ajandası. Yalnızca ilgili birim ve yöneticiler görür.','🌙','plum','Nöbet'],
  kisisel:['Kişisel Planlama','Kişisel ajanda. Yalnızca siz görürsünüz.','📝','green','Özel'],
  koordinasyon:['SKKM','Notları yönetici ','📞','red','SKKM']};
-const NOBET=['SAKOM Birimi','Teknik Birim'];
-const MESAI=BIRIMLER.filter(b=>!NOBET.includes(b));
 const GENEL=['bashekim','birim','nobet','kisisel'],SKKM=['koordinasyon'];
 const TABLAR={admin:GENEL,baskekim:GENEL,birim_kullanicisi:GENEL,skkm:['nobet']};
-const SKM='SKKM Birimi';
 const tabsOf=p=>{
   if(p.rol!=='birim_kullanicisi')return TABLAR[p.rol];
   const m=p.birimler.some(b=>MESAI.includes(b)),n=p.birimler.some(b=>NOBET.includes(b)||b===SKM);

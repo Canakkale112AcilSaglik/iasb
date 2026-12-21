@@ -908,28 +908,6 @@ $("#pwForm").addEventListener("submit", async e => {
 
 /* Ekip hesabı (profiles.rol = 'ekipler') ana giriş sayfasından girer ve doğrudan bu sayfaya gelir.
    Hesap adı ekip kodudur; yalnızca kendi ekibinin verisini görür. Yönetici önizleme için ekip.html?kod=1701 kullanır. */
-/* Yönetici için ekip seçici: Ekipler menüsü ekip.html'i kodsuz açar, burada ekip seçilir (ekip.html?kod=1701). */
-async function ekipSec() {
-  const kutu = $("#login");
-  kutu.classList.remove("hide");
-  kutu.style.cssText = "max-width:1400px;margin:16px auto;padding:0 16px";
-  const bas = document.createElement("h2");
-  bas.textContent = "Ekip seçin";
-  bas.style.cssText = "font-size:16px;margin:0 0 10px;color:#1e2f4f";
-  const liste = document.createElement("div");
-  liste.style.cssText = "display:flex;flex-wrap:wrap;gap:8px";
-  kutu.replaceChildren(bas, liste);
-  const { data, error } = await db.rpc("ekip_listesi");
-  if (error || !Array.isArray(data) || !data.length) { liste.textContent = "Ekip listesi alınamadı."; return; }
-  data.slice().sort((a, b) => String(a.kod).localeCompare(String(b.kod), "tr", { numeric: true })).forEach(x => {
-    const a = document.createElement("a");
-    a.href = "ekip.html?kod=" + encodeURIComponent(String(x.kod).trim());
-    a.textContent = String(x.kod).trim() + (x.istasyon ? " · " + x.istasyon : "");
-    a.style.cssText = "background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;font:600 13px system-ui,Segoe UI,Arial,sans-serif;color:#1e2f4f;text-decoration:none";
-    liste.appendChild(a);
-  });
-}
-
 async function baslat() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) { location.replace("index.html"); return; }
@@ -938,7 +916,7 @@ async function baslat() {
   const kod = p.rol === "ekipler" ? p.adsoyad : p.rol === "admin" ? new URLSearchParams(location.search).get("kod") : null;
   if (!kod && p.rol === "admin") {               // yönetici Ekipler menüsünden gelince önce ekip seçer
     if (!window.ortakKullanici(p)) return;
-    await ekipSec();
+    location.replace("index.html?yonetim=1");
     return;
   }
   if (!kod) { location.replace("index.html"); return; }

@@ -14,6 +14,7 @@
 <title>Çanakkale İASB</title>
 <meta name="theme-color" content="#1e2f4f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<script src="ortaklar/birimler.js"></script>
 <style>
 :root{--c:#1e2f4f;--d:#14213b;--l:#e8edf5}
 *{box-sizing:border-box}
@@ -293,10 +294,6 @@ main{max-width:1400px;width:100%;flex:1}
 
 <script>
 const DOMAIN='iasb.local';
-const BIRIMLER=['Bilgi Sistemleri Birimi','Personel Birimi','Kalite Birimi','Eğitim Birimi','Disiplin Birimi','Teknik Birim','Depo Birimi','Tıbbi Cihaz Birimi','Ayniyat Birimi','Ambulans Bakım Birimi','Arşiv Birimi','SKKM Birimi','SAKOM Birimi'];
-const NOBET=['SAKOM Birimi','Teknik Birim'];
-const MESAI=BIRIMLER.filter(b=>!NOBET.includes(b));
-const SKM='SKKM Birimi';
 const TUR_AD={bashekim:'Başhekim Planlama',birim:'Birim Planlama (Mesai)',nobet:'Birim Planlama (Nöbet)',kisisel:'Kişisel Planlama',koordinasyon:'SKKM'};
 const GENEL=['bashekim','birim','nobet','kisisel'];
 const TABLAR={admin:GENEL,baskekim:GENEL,skkm:['nobet']};
