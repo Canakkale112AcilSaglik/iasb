@@ -6,6 +6,10 @@
   const BK=s=>String(s||'').trim().toLocaleUpperCase('tr-TR');
   const birimde=(p,...l)=>Array.isArray(p.birimler)&&p.birimler.some(b=>l.includes(BK(b)));
   const YETKI={
+    // ekip hesapları (rol 'ekipler'): Ana Sayfa, Genel Bilgiler ve Yardım/Bildirim açık; Ajanda ve Bülten kapalı
+    ajanda:p=>p.rol!=='ekipler',
+    bulten:p=>p.rol!=='ekipler',
+    ekip:p=>p.rol==='admin'||p.rol==='ekipler',
     ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
     asos:p=>p.rol==='admin',
     ayniyat:p=>p.rol==='admin'||birimde(p,'AYNİYAT BİRİMİ'),
@@ -20,6 +24,6 @@
     skkm:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
     sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
   };
-  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','ekip','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
   window.Yetki={BK:BK,birimde:birimde,YETKI:YETKI,BIRIM_KEYS:BIRIM_KEYS};
 })();

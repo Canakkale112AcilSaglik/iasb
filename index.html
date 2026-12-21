@@ -154,7 +154,9 @@ main{max-width:1400px;width:100%;flex:1}
 <script src="ortaklar/ortak.js?v=3"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
 <script src="ortaklar/yardimci.js?v=3"></script>
+<script src="ortaklar/ekip-dashboard.js?v=1"></script>
  <main>
+  <div id="ekipDash" class="hide"></div>
   <div class="kp ozet">
    <div class="card"><b id="k1">–</b><span>Bugün planlanan</span></div>
    <div class="card"><b id="k2">–</b><span>Bugün gerçekleşen</span></div>
@@ -247,7 +249,7 @@ main{max-width:1400px;width:100%;flex:1}
   </div>
   <div id="ap3" class="hide">
   <h3 style="margin-top:0">Ekip hesapları</h3>
-  <p style="font-size:11px;color:#64748b;margin:0 0 8px">Hesap adı ekip kodudur. Ekipler yalnızca ekip sayfasını görür. Başlangıç şifresi “kod112” biçimindedir; ekip ilk girişte şifresini kendisi değiştirir.</p>
+  <p style="font-size:11px;color:#64748b;margin:0 0 8px">Hesap adı ekip kodudur. Ekipler Ajanda ve Bülten dışında herkese açık sayfaları ve Ekipler sayfasını görür. Başlangıç şifresi “kod112” biçimindedir; ekip ilk girişte şifresini kendisi değiştirir.</p>
   <form id="ef" class="pn">
     <div class="row">
       <div><label for="ekKod">Ekip kodu</label><input id="ekKod" inputmode="numeric" pattern="[0-9]{3,6}" required placeholder="ör. 1701"></div>
@@ -336,11 +338,21 @@ async function enter(){
   const{data:{user}}=await db.auth.getUser();
   if(!user)return showLogin();
   const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(p&&p.aktif&&p.rol==='ekipler'){location.replace('ekip.html');return}   // ekip hesapları yalnızca ekip sayfasını görür
-  if(!p||!p.aktif||!tabsOf(p)){await db.auth.signOut();return showLogin('Hesap pasif veya yetkisiz.')}
+  const ekipHesabi=!!(p&&p.aktif&&p.rol==='ekipler');
+  if(ekipHesabi&&!p.sifre_degisti){location.replace('ekip.html');return}   // ekip hesabı ilk şifresini ekip sayfasında belirler
+  if(!p||!p.aktif||(!ekipHesabi&&!tabsOf(p))){await db.auth.signOut();return showLogin('Hesap pasif veya yetkisiz.')}
   me=p;document.title='Çanakkale İASB / Dashboard';
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   ortakKullanici(p);
+  if(ekipHesabi){   // ekip hesabı: ajanda verisi yok; yalnızca istasyon ve araç kartları. Ekibine Ekipler menüsünden geçer.
+    ['.kp.ozet','#bugunC','#raporC'].forEach(x=>document.querySelector(x)?.classList.add('hide'));
+    $('#pwbtn').onclick=()=>{location.href='ekip.html?sifre=1'};
+    if(location.search)history.replaceState(null,'',location.pathname);
+    $('#ekipDash').classList.remove('hide');
+    EkipDash.ciz(db,p.adsoyad,$('#ekipDash'));
+    istAnaliz();aracAnaliz();
+    return;
+  }
   $('#new').classList.toggle('hide',!tabsOf(p).some(canWrite)||p.rol==='skkm');
   const t=tabsOf(p);
   $('#rt').innerHTML='<option value="">Tümü</option>'+t.map(k=>`<option value="${k}">${TUR_AD[k]}</option>`).join('');

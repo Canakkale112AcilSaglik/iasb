@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://adylgqlzumwnzgehqjwf.supabase.co wss://adylgqlzumwnzgehqjwf.supabase.co; img-src 'self' data:; base-uri 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1e2f4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="112 İASB">
+<title>ASKOM Kararları · Çanakkale 112 İASB</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mut:#6b7686;--line:#dfe3ea;--acc:#1d5fd1;--ok:#1a8a4a;--warn:#c9490f;--okbg:#e8f6ee;--warnbg:#fdeee6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
+  .hide{display:none!important}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font-size:13px}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  input[type="search"],input[type="text"],input[type="password"],select{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:6px 9px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:#eef1f6;font-weight:600;z-index:1}
+  td.rn{color:var(--mut)}
+  @media screen{
+  body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed;min-height:100vh}
+  button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
+  th{background:#e6edf9;color:#14213b}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
+  }
+  /* ASKOM Rehber Düzeni (personel.html temasına uyumlu) */
+  .askom-shell {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 12px 20px 36px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .askom-side {
+    background: var(--card);
+    border: 1px solid #dbe4f3;
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 10px 28px rgba(30, 47, 79, .09);
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    overflow: auto;
+  }
+
+  .askom-side-title {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #2c4a80, #14213b);
+    border-radius: 12px;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-group-title {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--mut);
+    padding: 10px 10px 3px;
+    letter-spacing: .06em;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 10px;
+    line-height: 1.3;
+  }
+
+  .nav-link:hover {
+    background: #e8eef8;
+    color: #12233f;
+  }
+
+  .nav-link.active {
+    background: linear-gradient(135deg, #2c4a80, #14213b);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(30, 47, 79, .25);
+  }
+
+  .badge-count {
+    background: #eef4ff;
+    color: #14213b;
+    border: 1px solid #cdd9ee;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .nav-link.active .badge-count {
+    background: rgba(255, 255, 255, .2);
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .askom-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .askom-toolbar {
+    background: var(--card);
+    border: 1px solid #dbe4f3;
+    border-radius: 18px;
+    padding: 10px 14px;
+    box-shadow: 0 10px 28px rgba(30, 47, 79, .09);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 14px;
+    z-index: 20;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .search-container {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mut);
+    font-size: 12.5px;
+    pointer-events: none;
+  }
+
+  input.search-input {
+    width: 100%;
+    padding: 7px 78px 7px 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11.5px;
+    padding: 2px 8px;
+    display: none;
+  }
+
+  .search-stats {
+    background: #eef4ff;
+    border: 1px solid #cdd9ee;
+    color: #14213b;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .content {
+    width: 100%;
+  }
+
+  .section-block {
+    margin-bottom: 18px;
+    scroll-margin-top: 72px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+    background: var(--card);
+    border: 1px solid #dbe4f3;
+    border-left: 4px solid #1e2f4f;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(30, 47, 79, .05);
+  }
+
+  .section-header h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #12233f;
+  }
+
+  .madde-card {
+    background: var(--card);
+    border: 1px solid #dbe4f3;
+    border-radius: 18px;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    box-shadow: 0 10px 28px rgba(30, 47, 79, .09);
+  }
+
+  .madde-title {
+    display: inline-block;
+    background: #eef4ff;
+    color: #14213b;
+    border: 1px solid #cdd9ee;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .madde-body p {
+    margin: 0 0 7px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .madde-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .sub-list {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+  }
+
+  .sub-list li {
+    position: relative;
+    padding-left: 22px;
+    margin-bottom: 5px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .sub-list li:last-child {
+    margin-bottom: 0;
+  }
+
+  .sub-list li .sub-label {
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+    color: #2c4a80;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .abbr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px;
+  }
+
+  .abbr-item {
+    background: #f8fafd;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+
+  .abbr-item strong {
+    color: #14213b;
+    display: inline-block;
+    min-width: 70px;
+  }
+
+  mark {
+    background: #fff4d6;
+    color: #14213b;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid #f0d9a0;
+    font-weight: 700;
+  }
+
+  .no-results {
+    display: none;
+    text-align: center;
+    padding: 32px 20px;
+    background: var(--card);
+    border: 1px solid #dbe4f3;
+    border-radius: 18px;
+    color: var(--mut);
+    box-shadow: 0 10px 28px rgba(30, 47, 79, .09);
+  }
+
+  .no-results h4 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: #12233f;
+  }
+
+  .overlay {
+    display: none;
+  }
+
+  @media (max-width: 820px) {
+    .askom-shell {
+      grid-template-columns: 1fr;
+      padding: 10px 12px 28px;
+    }
+    .askom-side {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 280px;
+      max-height: 100vh;
+      border-radius: 0 18px 18px 0;
+      transform: translateX(-110%);
+      transition: transform .22s ease;
+      z-index: 60;
+    }
+    .askom-side.open {
+      transform: translateX(0);
+    }
+    .menu-toggle {
+      display: inline-block;
+    }
+    .askom-toolbar {
+      top: 8px;
+    }
+    .overlay.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 35, 63, .5);
+      backdrop-filter: blur(3px);
+      z-index: 55;
+    }
+  }
+
+  .askom-bilgi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid #dbe4f3;border-radius:14px;padding:10px 14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(30,47,79,.07)}
+  .askom-bilgi b{color:#1e2f4f;font-size:14px}
+  .askom-bilgi span{color:var(--mut);font-size:12px}
+  .askom-bilgi .rozet{background:#eef4ff;color:#1e3a8a;border-radius:999px;padding:3px 10px;font-weight:600;font-size:12px}
+  @media print{.askom-side,.askom-toolbar,.overlay{display:none!important}.askom-shell{display:block;padding:0}}
+</style>
+</head>
+<body>
+<div id="app" class="hide">
+<div id="ortak-ust" data-sayfa="askom"></div>
+<script src="ortaklar/veritabani.js?v=1"></script>
+<script src="ortaklar/yetki.js?v=1"></script>
+<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
+<script src="ortaklar/cevrimdisi.js?v=1"></script>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="askom-shell">
+  <aside class="askom-side" id="sidebar">
+    <div class="askom-side-title">ÇANAKKALE ASKOM · 2026/1</div>
+    <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-group-title">Genel Bilgiler</div>
+        <a href="#genel-bilgiler" class="nav-link active"><span>Tanım, Kanun ve Görevler</span><span class="badge-count">4</span></a>
+        <a href="#kisaltmalar" class="nav-link"><span>Kısaltmalar</span><span class="badge-count">15</span></a>
+
+        <div class="nav-group-title">A-) ASKOM Hükümleri</div>
+        <a href="#askom-hukumleri" class="nav-link"><span>Genel ASKOM Hükümleri</span><span class="badge-count">26</span></a>
+        <a href="#bolum-1" class="nav-link"><span>1. Acil Vakalar Bölümü</span><span class="badge-count">4</span></a>
+        <a href="#bolum-2" class="nav-link"><span>2. Hastaneler Arası Nakiller</span><span class="badge-count">5</span></a>
+        <a href="#bolum-3" class="nav-link"><span>3. İl İçi Nakil Talepleri</span><span class="badge-count">1</span></a>
+        <a href="#bolum-4" class="nav-link"><span>4. İl Dışı Nakil Talepleri</span><span class="badge-count">7</span></a>
+        <a href="#bolum-5" class="nav-link"><span>5. Acil Servisten Nakiller</span><span class="badge-count">9</span></a>
+        <a href="#bolum-6" class="nav-link"><span>6. Servisten Nakiller</span><span class="badge-count">5</span></a>
+        <a href="#bolum-7" class="nav-link"><span>7. Yoğun Bakımdan Nakiller</span><span class="badge-count">4</span></a>
+        <a href="#bolum-8" class="nav-link"><span>8. Kadın Doğum Nakilleri</span><span class="badge-count">4</span></a>
+        <a href="#bolum-9" class="nav-link"><span>9. Yenidoğan Nakilleri</span><span class="badge-count">3</span></a>
+        <a href="#bolum-10" class="nav-link"><span>10. Özel Ambulans Servisleri</span><span class="badge-count">4</span></a>
+
+        <div class="nav-group-title">B-) Ekler ve Tablolar</div>
+        <a href="#ek-iletisim" class="nav-link"><span>Tablo 1-3: İletişim Rehberi</span></a>
+        <a href="#ek-formlar" class="nav-link"><span>Tablo 4: Formlar &amp; Akış</span></a>
+        <a href="#ek-sakom" class="nav-link"><span>Tablo 5: SAKOM Kriterleri</span></a>
+        <a href="#ek-bolgeler" class="nav-link"><span>Tablo 6-7: Nakil Bölgeleri</span></a>
+        <a href="#ek-yogunbakim" class="nav-link"><span>Tablo 8: Yoğun Bakım Yatakları</span></a>
+        <a href="#ek-kaynaklar" class="nav-link"><span>Kaynaklar ve Ek-1</span></a>
+    
+    </nav>
+  </aside>
+
+  <div class="askom-main">
+    <div class="askom-bilgi"><div><b>ASKOM 2026/1 Toplantı Kararları</b><br><span>Madde, tablo ve kriter rehberi · Acil Sağlık Hizmetleri Koordinasyon Komisyonu</span></div><div><span class="rozet">Karar No: ASKOM-2026/1</span> <span class="rozet">30/03/2026</span></div></div>
+    <div class="askom-toolbar">
+      <button type="button" class="menu-toggle pri" onclick="toggleSidebar()">☰ Menü</button>
+      <div class="search-container">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="Karar, madde, hastane, form veya anahtar kelime ara (örn: ST Eleve, 15 dakika, ÇOMÜ, SAKOM)…">
+        <button type="button" id="clearBtn" class="search-clear" onclick="clearSearch()">Temizle</button>
+      </div>
+      <span class="search-stats" id="searchStats">Tüm maddeler gösteriliyor</span>
+    </div>
+
+<div class="no-results" id="noResults">
+            <h4>Aramanızla eşleşen madde veya tablo bulunamadı.</h4>
+            <p>Farklı anahtar kelimeler deneyebilir veya arama kutusunu temizleyebilirsiniz.</p>
+        </div>
+
+        <!-- GENEL BİLGİLER -->
+        <section class="section-block" id="genel-bilgiler">
+            <div class="section-header">
+                <h3>Genel Bilgiler: Tanım, Kanun, Görevler ve Yürürlük</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tanım</span>
+                <div class="madde-body">
+                    <p>ASKOM; Kanun, Tüzük ve Yönetmeliklere göre oluşturulan ve ildeki tüm acil sağlık hizmetlerinin ortak bir merkezden yönlendirilmesini amaçlayan, Acil Sağlık Hizmetleri Koordinasyon Komisyonu'nun kısaltılmış halidir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Kanun</span>
+                <div class="madde-body">
+                    <p>11.05.2000 tarih ve 24046 sayılı Resmî Gazetede yayımlanan Acil Sağlık Hizmetleri Yönetmeliği'nin 4. Madde (v) bendi ile Acil Sağlık Hizmetleri Koordinasyon Komisyonu (ASKOM) şöyle tanımlanmaktadır: İl genelindeki hastanelerin acil servisleri ile il ambulans servisi arasındaki koordinasyon ve hizmet standartlarını belirlemek üzere Müdürlüğün teklifi ve Valiliğin onayı ile kurulur. İl Sağlık Müdürü veya görevlendireceği acil sağlık hizmetlerinden sorumlu İl Sağlık Müdür Yardımcısının başkanlığında; Acil Sağlık Hizmetleri Şube Müdürü, Yataklı Tedavi Hizmetleri Şube Müdürü, İl Ambulans Servisi Başhekimi, resmî ve özel hastanelerin acil servis sorumluları ile meslek odası ve ilgili sivil toplum kuruluşları temsilcilerinden teşkil edilir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Görevleri</span>
+                <div class="madde-body">
+                    <ul class="sub-list">
+                        <li><span class="sub-label">•</span><strong>Afetler:</strong> Afetler ve olağandışı durumlarda bağlı iller ile koordinasyonu sağlamak ve gerekli planlamaları yapmak,</li>
+                        <li><span class="sub-label">•</span><strong>Eğitim:</strong> Acil Sağlık hizmetleri ile ilgili sağlık kuruluşlarında çalışanların eğitim ve uygulama programlarını belirlemek, Acil Sağlık Hizmetleri Bölge Eğitim Araştırma ve Uygulama Merkezini oluşturmak, hizmete özel eğitimleri, çalışmaları planlamak, sertifikalı eğitim programları düzenlemek, eğitim materyalleri, yazılı ve görsel dokümanlar hazırlamak,</li>
+                        <li><span class="sub-label">•</span><strong>Araştırma ve Geliştirme:</strong> Sağlık politikalarının belirlenmesi, tavsiye kararları almak, yapılacak mevzuat çalışmalarına katılmak, acil sağlık hizmetleri konusunda bilimsel araştırmalar yapmak, hizmet standartlarını belirlemek, kendisine bağlı illerin desteği ile ulusal ve uluslararası kuruluşlar ile iletişim kurmak,</li>
+                        <li><span class="sub-label">•</span><strong>Koordinasyon:</strong> İl genelindeki hastanelerin acil servisleri ve il ambulans servisi arasındaki koordinasyonu sağlamaktır.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Yürürlük</span>
+                <div class="madde-body">
+                    <p>20.06.2025 tarihinde gerçekleştirilip onaylanan 2025/1 ASKOM toplantı hükümleri 30.03.2026 tarihinde gerçekleştirilip onaylanan 2026/1 ASKOM olarak revize edilmiştir. Bir sonraki yerel ASKOM toplantısına kadar 2026/1 ASKOM Kararları geçerlidir.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- KISALTMALAR -->
+        <section class="section-block" id="kisaltmalar">
+            <div class="section-header">
+                <h3>Kısaltmalar</h3>
+            </div>
+            <div class="madde-card searchable-item">
+                <div class="abbr-grid">
+                    <div class="abbr-item"><strong>ASKOM</strong> Acil Sağlık Hizmetleri Koordinasyonu Komisyonu</div>
+                    <div class="abbr-item"><strong>SKKM</strong> Sağlık Komuta Kontrol Merkezi</div>
+                    <div class="abbr-item"><strong>SAKOM</strong> Sağlık Afet Koordinasyon Merkezi</div>
+                    <div class="abbr-item"><strong>OYS</strong> Olay Yönetim Sistemi</div>
+                    <div class="abbr-item"><strong>HBYS</strong> Hastane Bilgi Yönetim Sistemi</div>
+                    <div class="abbr-item"><strong>ASOS</strong> Acil Sağlık Otomasyon Sistemi</div>
+                    <div class="abbr-item"><strong>DYS</strong> Doküman Yönetim Sistemi</div>
+                    <div class="abbr-item"><strong>ASM</strong> Aile Sağlığı Merkezi</div>
+                    <div class="abbr-item"><strong>TSM</strong> Toplum Sağlığı Merkezi</div>
+                    <div class="abbr-item"><strong>ÇOMÜ</strong> Çanakkale Onsekiz Mart Üniversitesi Hastanesi</div>
+                    <div class="abbr-item"><strong>ÇMAEDH</strong> Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</div>
+                    <div class="abbr-item"><strong>HAP</strong> Hastane Afet ve Acil Durum Planı</div>
+                    <div class="abbr-item"><strong>ÖAS</strong> Özel Ambulans Servisi</div>
+                    <div class="abbr-item"><strong>ASHİ</strong> Acil Sağlık Hizmetleri İstasyonu</div>
+                    <div class="abbr-item"><strong>UMKE</strong> Ulusal Medikal Kurtarma Ekipleri</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- A-) ASKOM HÜKÜMLERİ -->
+        <section class="section-block" id="askom-hukumleri">
+            <div class="section-header">
+                <h3>A-) ASKOM HÜKÜMLERİ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body">
+                    <p>ASKOM komisyonunda karara bağlanmayan konularda genel mevzuat hükümleri geçerlidir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><ul class="sub-list"><li><span class="sub-label">a)</span> ASKOM toplantısında alınan kararların, karar tarihinden sonra en geç 1 hafta içerisinde tüm ilgili personele tebliğ edilmelidir. Uygulamanın ve tebliğin takibinden kamu, üniversite, özel hastane ve sağlık kuruluşlarının başhekimlikleri ile mesul müdürl eri sorumludur.</li><li><span class="sub-label">b)</span> Komisyon toplantısına katılmayan üyeler kararları peşinen kabul etmiş sayılır ve kararları uygulamakla yükümlüdür.</li></ul></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Kamu, Üniversite ve özel h astane acil servislerinde SKKM ile doğrudan görüşme yapabilecek acil serviste bulunan hastane santralinden ayrı arayanı diğer birimlere yönlendirmeyen direkt telefon hattı ile faks cihazı bulunmalıdır. İl Ambulans Başhekimliği Sağlık Komuta Kontrol Merkezi iletişim bilgileri Tablo 1’de, İl Sağlık Afet Koordinasyon Merkezi (SAKOM) iletişim bilgileri Tablo 2’de, Tüm il geneli hastanelerin iletişim bilgileri Tablo 3’de listelenmiştir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Kamu, Üniversite ve özel hastane tüm branş hekimleri ve acil nöbetçi hekim heyeti ve icap nöbetçi hekimleri ile ilgili;</p><ul class="sub-list"><li><span class="sub-label">a)</span> Branş ve acil nöbetçi hekimlerinin ve icap nöbetçi hekimlerinin nöbet listelerinin en geç bir önceki ayın 25 ine kadar HBYS ’ ne girişi yapılmalı ve ASOS’a gönderimi sağlanmalıdır. Ayrıca İl Ambulans Servisi Başhekimliğine iletilmek üzere DYS üzerinden gönderim yapılmalıdır.</li><li><span class="sub-label">b)</span> İzin, rapor vb. sebeplerle hastanede branş uzmanı bulunmadığı durum larda HBYS nöbet listesi güncellenerek ve İl Ambulans Servisi Başhekimliğine iletilmek üzere DYS üzerinden bilgi verilecektir. Bahsi geçen işlemlerin yapılmaması sonucu oluşacak hasta mağduriyetinden Hastane Baş hekimlikleri sorumlu olacaklardır. Zorunlu haller dışında hastanelerde aynı branşlardaki hekimlere hastaların mağduriyet yaşamaması adına eş zamanlı izin verilmemesi önem arz etmektedir.</li><li><span class="sub-label">c)</span> İl SAKOM ile hastane arasındaki iletişimi kurmakla görevlendirilmiş olan acil servis süpervizör/gece amiri nöbet listelerinin en geç bir önceki ayın 25’ ine kadar Çanakkale İl SAKOM e-posta adresine ( canakkale.sakom@saglik.gov.tr) mail olarak gönderimi sağlanmalıdır. İl SAKOM nöbet listelerinin de tüm sağlık kuruluşlarına en geç bir önceki ayın 25’ine kadar gönderimi sağlanmalıdır.</li></ul></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 5</span>
+                <div class="madde-body"><p>T.C. Sağlık Bakanlığı, SAKOM yönergesinin Ek-6 Afet ve Acil Durum Kriterleri kapsamında bir olay meydana geldiğinde ve/veya HAP’ın devreye girdiği durumlarda sağlık kuruluşlarına ayaktan başvurular ın ivedilikle Tablo 2’de bulunan İL SAKOM iletişim numaralarına bildirilmesi zorunludur . İlgili yönetmeliğin içerdiği kriterler kapsamına giren olaylar listesi Tablo 5’de sunulmuştur.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 6</span>
+                <div class="madde-body"><p>İlimiz ve bölge illerde meydana gelebilecek herhangi bir afet veya olağandışı 4 durumda İl Sağlık Müdürlüğümüz bünyesinde hizmet veren acil yardım ambulansları ile ihtiyaç durumunda diğer kurumlardaki tüm ambulanslar İl SAKOM planlamasına dahil edilecektir. Bu kapsamda kurumlardaki tüm ambulanslar malzeme ve ekipman açısından hazır tutulmalıdır. Bahsi geçen sağlık araçlarının faal durumda olması ilgili kurum amirlerinin sorumluluğundadır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 7</span>
+                <div class="madde-body"><p>Afet ve/veya olay anında aksaklık yaşanmaması için hastanelerin acil servislerinde kayıt işlemlerini yap makla görevli personellere OYS kayıtlarının yapılması hakkında eğitim verilmelidir. Olay anında acil servislerde gerçekleştirilen hasta kayıtlarının anlık olarak OYS ile ilişkilendirilerek yapılması gerekmektedir. OYS giriş takibi, ilgili hastanelerin süpervizör/gece amiri sorumluluğundadır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 8</span>
+                <div class="madde-body">
+                    <p>ASKOM toplantısı yılda en az 2 (iki) kez yapılacaktır. İhtiyaç halinde planlama yapılarak ara ASKOM toplantıları yapılabilir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 9</span>
+                <div class="madde-body">
+                    <p>ASKOM toplantısına İl Sağlık Müdürü, Kamu Hastaneleri Hizmetleri Başkanlığı, Sağlık Hizmetleri Başkanlığı, Halk Sağlığı Hizmetleri Başkanlığı, Destek Hizmetleri Başkanlığı, Kamu, Üniversite ve Özel Hastane Başhekimlikleri ile Acil Servis Birim Sorumluları, Acil Sağlık Hizmeti veren Özel Sağlık Kuruluşları Birim Sorumluları/Mesul Müdürleri katılacaktır. ASKOM toplantıları duyuruları, organizasyonu, kararların kurumlara gönderimi işlemleri İl Sağlık Müdürlüğü Sağlık Hizmetleri Başkanlığı veya yetkilendirilmesiyle 112 Ambulans Başhekimi koordinasyonundadır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 11</span>
+                <div class="madde-body"><p>Yataklı Sağlık Tesislerinde Acil Servis Hizmetlerinin Uygulama Usul ve Esasları Hakkında Tebliğde Değişiklik Yapılmasına Dair Tebliği 8. Maddenin 6. Fıkrasına istinaden 3. Basamak hastanelerde 112 Acil Sağlık Ambulansının getireceği hastaların kayıt işlemleri için ayrı bir banko bulundurulmalıdır. Bahsi geçen hastaneler haricinde diğer hastanelerde 112 Acil Sağlık Ambulansının getireceği hastaların kayıt işlemleri konusunda öncelik tanınması önem arz etmektedir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 12</span>
+                <div class="madde-body"><ul class="sub-list"><li><span class="sub-label">a)</span> Hastanelerin HBYS üzerinden yatak, kuv öz, ventilatör , rezerve yatak durumlarını güncel tutmaları ve T.C. Sağlık Bakanlığı sistemine veri gönderimlerini kontrol etmeleri gerekmektedir. Oluşabilecek aksaklıkla ile ilgili Hastane Başhekimlikleri, mesai sonrasında ise hastane idari amirlikleri sorumludur.</li><li><span class="sub-label">b)</span> İl Ambulans Servisi Başhekimliği, hastaneler ce HBYS’ne anlık güncelleme yapılmadığını, yoğun bakım yatağı, ventilatör, kuvöz, rezerve yatak durumlarını güncel olarak ekranda gösterilmediğini, nöbetçi hekim ve hastane uzman kadrosunu güncellemediğini tespit etmesi durumunda, ekran görüntüsü ile birlikte tutanak tanzim ederek, müdürlüğümüz disiplin ve hukuk bürosuna bildirecektir. A ynı zamanda ilgili evraklarla birlikte görüşülmek üzere ASKOM toplantı gündemine alacaktır.</li></ul></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 13</span>
+                <div class="madde-body"><p>112 ambulanslarında bulunan malzemelerden, özellikle travmalı hastalarda kullanılanların (sırt tahtası, boyunluk vb.), ÇMAEDH ve ÇOMÜ h astanesinde en az iki (2) takım, diğer hastanelerde ise en az bir (1) takım olmak üzere hastane acil servislerinde bulundurulacaktır. Ambulans ile getirilen vakaların tesliminde gerekiyorsa malzeme değiş imi yapılarak ekiplerin en kısa zamanda ikinci bir göreve hazır hale getirilmesi ve hastayı travmatize edecek uygulamaların azaltılması sağlanacaktır. 5</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 14</span>
+                <div class="madde-body">
+                    <p>112 ambulansları ile hastaneye nakledilen hastalar hastaneler tarafından derhal kabul edilmelidir. Hasta ambulans sedyesinde kesinlikle bekletilmeyecektir. Vakaların en geç 15 dakika içinde teslim edilmiş olması için tüm tedbirlerin acil servislerde alınması sağlanmalıdır. 15 dakikanın üzerinde vakanın hastaneye teslim edilemediği durumlarda, SKKM sorumlu hekimi ilgili sorumluyla görüşerek geçerli bir mazereti bulunmayan gecikmeleri tutanak altına alarak (vaka protokol numarası içeren) İl Ambulans Servisi Başhekimliği Disiplin birimine iletecektir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 15</span>
+                <div class="madde-body"><p>Çanakkale ilindeki tüm Acil Sağlık Hizmetleri personelinin hizmet içi eğitimleri, İl Ambulans Servisi Başhekimliği, Ç OMÜ ve Ç MAEDH iş birliği ile planlanacak ve uygulamaya konulacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 16</span>
+                <div class="madde-body">
+                    <p>Kamu, Üniversite ve özel hastaneler acil servislerini 112 ambulans ile gelen hastaların resüsitasyon odası, kırmızı alan, sarı alan ve teslim alacak hekime kolayca ulaşabilmesini sağlayacak şekilde düzenlemelidir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 17</span>
+                <div class="madde-body"><p>Acil servislerde güvenlik önlemlerini artırmak için; acil servis giriş ve koridorlarını görüntüleyen kamera sayısının hasta mahremiyetine riayet ederek artırılması gerekmektedir. G erek şikâyet gerekse idari ve hukuki soruşturmalarda başvurulmak üzere hastane acil servis kamera görüntülerinin üzerinde tarih ve saat basılı olarak kayıt altına alınmasına ve en az bir yıl kayıtların arşivlenerek korunmasını sağlayacak tedbirlerin hastane başhekimliklerince alınmasına karar verilmiştir. Ayrıca hastane acil servis ambulans girişi yoğunluğunu takip etmek üzer e ambulansları gösterecek şekilde kameraların konumlandırılması ve bu kameraların takip edilmesi adına İP numaralarının İl Sağlık Müdürlüğü Destek Hizmetleri Başkanlığı Bilgi Sistemleri Birimi’ne bildirilmesi gerekmektedir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 18</span>
+                <div class="madde-body">
+                    <p>Hastaneler arası nakillerde hastanın temel teslim noktası, sevk edilen kurumun acil servisidir. Ancak kadın hastalıkları ve doğum ile yenidoğan hastalarının teslim süreci, ilgili hekimin talebi doğrultusunda, doğrudan kadın hastalıkları ve doğum servisi, yenidoğan yoğun bakım ünitesi veya doğumhaneye gerçekleştirilebilir. Yoğun bakım birimlerine sevki uygun görülen hastaların teslimi, kabul eden hastanenin ilgili yoğun bakım ünitesine yapılır. Acil servis dışı birimlerden (servisten servise) yapılan nakillerde ise hasta, nakledilen hastanenin ilgili yataklı servis birimine teslim edilir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 19</span>
+                <div class="madde-body"><p>Hastaneler arası hasta nakilleri SKKM koordinasyonunda yürütülür . Nakil yapılan hastanın, ilgili hastane nin uygun servis veya acil servisi tarafından ivedilikle teslim alınması ve bu süreçte 112 ambulans ekibinin bekletilmemesi esastır. Hasta tesliminden sonraki tüm tıbbi işlemler ve tetkikler, hastayı kabul eden kurum tarafından yürütülür.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 20</span>
+                <div class="madde-body"><p>Hastaneler arası nakillerde, nakil talebinde bulunan hekim , 112 ambulans ekibine hastanın durumu hakkında bilgi verecek, nakil süresince uygulanacak tıbbi tedavilerin yazılı orderlarını iletecek ve hastayı 112 ambulans ekibine teslim edecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 21</span>
+                <div class="madde-body"><p>Eve nakil ihtiyacı olan durumlarda ( yatağa bağımlı olup oksijen tedavisi gören hastalar, trakeostomili hastalar vb.), nakil talep eden hekimin SKKM nöbetçi hekimi ile kayıtlı telefon hattı üzerinden görüşmesi zorunludur. Görüşmenin ardından Tablo 4'teki Ek-3 Sağlık 6 Tesisleri Arası Vaka Nakil Talep Formu SKKM’ye faks/e-posta yoluyla iletilmelidir. Eve nakil olacak hastanın 112 ambulansı ekibine teslim yeri acil servistir. Tıbbi bir gereklilik olmaksızın, yalnızca hasta/hasta yakınlarının isteği ya da sosyal nedenler gibi gerekçelerle eve nakil işlemi yapılmayacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 22</span>
+                <div class="madde-body">
+                    <p>Evde sağlık hastalarının takibi evde sağlık birimine aittir. Evde sağlık birimine kayıtlı olan hastaların mevcut sağlık durumlarında kötüleşme veya yeni gelişilen bir acil durum oluşması halinde vaka olarak kabul edilerek 112 ambulans ekibi tarafından değerlendirilecektir. Acil müdahale endikasyonu yok ise evde sağlık birimine SKKM koordinasyonunda bilgi verilecektir. Acil müdahale endikasyonu var ise hastaneye nakil gerçekleştirilecektir. Acil durum oluştuğu esnada evde sağlık birim personeli hastanın yanındaysa 112 ambulans ekibi hastaya ulaşana kadar evde sağlık birim görevlileri hastanın yanından ayrılmayacaktır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 23</span>
+                <div class="madde-body"><p>Evde sağlık birimine kayıtlı hastalara heyet, ilaç ve engelli raporu alma veya rutin kontrol muayenesi gibi planlı işlemler için 112 ambulansları kullanılmayacaktır. Bu tür durumlarda hastaların nakli Evde Sağlık Birimi veya ilgili hastaneler tarafından sağlanacaktır. Evde sağlık hastalarının bahsi geçen durumlar haricinde direkt SKKM’ne ulaşmaları halinde 112 ambulansı görevlendirilmeyip Evde Sağlık birimine yönlendirilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 24</span>
+                <div class="madde-body"><p>Madde 21’de bahsi geçen evde sağlık birimine kayıtlı hastaların özellikli olanlarının (yatağa bağımlı olup oksijen ihtiyacı olan hastalar, trakeostomili hastalar vb.) nakili 112 ambulansı ile yapılacak ancak nakledilen hastaların hastane içindeki işlemlerinin takibi evde sağlık birimi ya da hasta yakınları tarafından gerçekleştirilecektir. 112 ambulans ekibi hastayı 15 dakika içersin de evde sağlık görevlisi veya hastanenin görevlendirdiği bir başka sağlık personeline hastane acil servisinde teslim edecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 25</span>
+                <div class="madde-body">
+                    <p>Acil sağlık hizmeti vermekle yükümlü bulunan sağlık kuruluşları, acil hastaların sağlık güvencesi olup olmadığına veya ödeme gücü bulunup bulunmadığına bakmaksızın kabul edecek ve gerekli tıbbi müdahaleyi kayıtsız şartsız ve gecikmeksizin yapacaktır. Acil olarak gelen hastalara; hastanın sağlık güvencesi olmaması, yeterli personelin bulunmaması, donanım eksikliği, ilgili birimin veya boş yatağın olmaması gibi sebeplerle gerekli acil tıbbi müdahalenin yapılmasından kaçınılamaz.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 26</span>
+                <div class="madde-body">
+                    <p>Ambulans ve Acil Bakım Teknikerleri ile Acil Tıp Teknisyenlerinin Çalışma Usul ve Esaslarına Dair Tebliğ'de, ambulans ve acil bakım teknikerleri ile acil tıp teknisyenlerinin görev, yetki ve sorumlulukları arasında kan transfüzyonu uygulama yetkisi bulunmamaktadır. Ayrıca, 4 Aralık 2008 tarihli ve 27074 sayılı Resmî Gazete'de yayımlanan Kan ve Kan Ürünleri Yönetmeliği'nin 6. maddesinin 10. bendinde de "Kan, kan bileşenleri ve ürünlerinin bağışçıdan alınması ve alıcıya transfüzyonu hekim sorumluluğu ve denetimi altında yapılır" ifadesi yer almaktadır. Bu nedenle, kan transfüzyonu uygulanan hastaların nakil edilebilmesi için, nakil talebinde bulunan hastane tarafından nakil sürecinde ambulans ekibine hekim görevlendirilmesi gereklidir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 27</span>
+                <div class="madde-body"><p>Çanakkale İlimiz Kamu, Üniversite ve Özel Hastane ve tüm diğer sağlık kuruluşlarında görev yapan “Araştırma görevlisi, Pratisyen ve Uzman Hekimler” ile “Hastane idari personellerinin ” iletişim bilgilerinin güncellenmesi gerekmektedir. 30.06.2025 tarihine kadar dijital ortamda Excel formatında Ek-1’e göre hazırlanarak canakkale112@saglik.gov.tr 7 adresine gönderilmelidir. Sonraki dönemlerde de değişiklikler durumunda ivedilikle aynı yollarla SKKM’ye bilgilendirilmelidir.</p></div></div>
+        </section>
+
+        <!-- 1. ACİL VAKALAR BÖLÜMÜ -->
+        <section class="section-block" id="bolum-1">
+            <div class="section-header">
+                <h3>1. ACİL VAKALAR BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Acil Sağlık Hizmetleri Yönetmeliğinin 22.maddesine göre 112 ambulans ekibi hastanın nakline karar verir ise hastanenin personel veya ekipman durumuna bakılmaksızın en uygun veya en yakın sağlık kuruluşuna/hastaneye nakli sağlanır. Hastanın aciliyet durumuna göre gerekli görüntüleme, laboratuvar, cerrahi girişim, uzman hekim, tıbbi cihaz ihtiyacı gibi durumları söz konusu ise ilçe sınırı gözetmeksizin en yakın hastane atlanarak en uygun olan hastaneye nakil edilir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>112 Ambulans ekipleri tarafından merkezde veya merkeze yakınlık sebebi ile direkt vaka olarak alınan göğüs travmalı hastalar ın nakli en yakın/uygun hastaneye gerçekleştirilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>112 ambulans ekipleri tarafından merkezde veya merkeze yakınlık sebebi ile direkt vaka olarak alınan, ST Eleve MI gibi acil koroner anjiografi gerek görülebilecek vakalarda; ekip sorumlusu tarafından SKKM aranıp gerekirse hasta EKG’si SKKM nöbetçi hekimine iletilecektir. Ön tanı teyidine müteakip İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen nakil prosedürü uygulanacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Çanakkale ili içerisinde cezaevi hükümlüleri mahkûm koğuşu bulunması nedenli ÇMAEDH’ ne nakil edilecektir. Ancak açık cezaevi hükümlüleri Ç OMÜ’ ye de nakil edilebilecektir. Nakil olacak hastane SKKM koordinasyonundadır. Ancak nakil esnasında hastanın durumunda kötüleşme durumu söz konusu olduğunda SKKM ile iletişime geçilerek, SKKM nöbetçi hekimi koordinasyonu ile en yakın hastaneye nakil gerçekleştirilebilir.</p></div></div>
+        </section>
+
+        <!-- 2. HASTANELER ARASI NAKİLLER BÖLÜMÜ -->
+        <section class="section-block" id="bolum-2">
+            <div class="section-header">
+                <h3>2. HASTANELER ARASI NAKİLLER BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Hasta nakilleri için bölge planlaması coğrafi konum ve vaka sayıları dikkate alınarak güncellenmiştir. Rutin nakil işlemleri bu planlamaya uygun olarak yapılacak, acil nakiller ise SKKM koordinasyonunda gerçekleştirilecektir. Hastane bölge planlamasına ilişkin detaylar Tablo 6'da sunulmuştur. İldeki sağlık kuruluşlarında değişiklik olması durumunda ilgili tablo güncellenecek ve bu güncel planlama her ASKOM toplantısında Tablo 6’da yayınlanacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>Yataklı Sağlık Tesislerinde Acil Servis Hizmetlerinin Uygulama Usul ve Esasları Hakkında Tebliğ’in 12. maddesinin 3. Fıkrasında belirtildiği üzere “Sevki yapılan hasta, hastanın tedavisinin gerçekleştirileceği bir sağlık tesisine kabulü sağlanana kadar sevki yapan sağlık tesisinin sorumluluğundadır. Hastanın nakil edildiği sağlık tesisi, hastanın kabulü için gerekli tedbirleri almak ve bekletmeksizin tedavisini başlatmak ile yükümlüdür” İfadesi yer almaktadır. İlgili yönetmelik gereği nakil süresi boyunca hasta nakil süreci nakil yapan hekimin sorumluluğundadır. 8</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Yataklı Sağlık Tesislerinde Acil Servis Hizmetlerinin Uygulama Usul ve Esasları Hakkında Tebliğin 4. Bölümünün 13. maddesi, uygunsuz sevklerin önlenmesi ve hizmet kalitesinin geliştirilmesi amacıyla Sevk Değerlendirme Komisyonlarının oluşturulmasını ve işleyişini düzenlemektedir. Bu amaçla, Sağlık Hizmetleri Başkan veya yardımcıları , Kamu Hastaneleri Hizmetleri Başkan veya yardımcıları, sağlık tesisi baş hekimlikleri/mesul müdürlükleri veya Baştabip yardımcıları, acil servis ve yoğun bakım sorumlu tabipleri ile il ambulans servisi baştabibinin ve ihtiyaç halinde davet edilecek diğer kişilerin katılımıyla il uygunsuz sevk değerlendirme ve denetleme komisyonu teşekkül ettirilir. Ayrıca, hastaneler bünyesinde de Sevk Değerlendirme ve Denetleme Komisyonları kurulur ve bu komisyonlar, hastaneye yapılan ve hastane tarafından gerçekleştirilen kara, hava veya deniz ambulansı sevklerini ayrı ayrı değerlendirerek aylık raporlar hazırlayıp İl Sevk Değerlendirme ve Denetleme Komisyonuna sunarlar. Hazırlanan rapor ile il içi ve il dışı sevk bilgileri de her ayın ilk haftası içinde İl Sağlık Müdürlüğü Kamu Hastaneleri Hizmetleri Başkanlığına gönderilir.</p><ul class="sub-list"><li><span class="sub-label">a)</span> Uygunsuz sevki tespit eden sağlık personelleri tutanak ile durumu çalıştığı hastanenin sevk komisyonuna iletilmek üzere bildirir.</li><li><span class="sub-label">b)</span> Uygunsuz sevk, nakil alan hastane içerisinde tespit edildi ise il sevk değerlendirme ve denetleme komisyonu tarafından nakil eden hastane sevk komisyonuna konuyu araştırması için iletilir. Araştırılan konu uygun görülmesi halinde il sevk değerlendirme ve denetleme komisyonun kararı ile ASKOM gündemine alınır.</li><li><span class="sub-label">c)</span> Uygunsuz sevk, nakil talep eden hastane içerisinde tespit edildi ise il sevk değerlendirme ve denetleme komisyonun kararı ile ASKOM gündemine alınır.</li></ul></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Hastanelerce nakil talebinde bulunulduktan sonra herhangi bir sebeple nakil talebinin ortadan kalkması ya da nakil gerekçesinde değişiklik olması durumunda ivedilikle SKKM’ye bilgi verilmeli ve HBYS sisteminden nakil talebi iptal edilmelidir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 5</span>
+                <div class="madde-body"><p>Tüm nakillerde nakil esnasında hastanın durumunda kötüleşme söz konusu olursa 112 ambulans ekibi SKKM koordinasyonunda hastayı en yakın sağlık kuruluşuna teslim eder. Hasta stabil hale geldikten sonra nakil işlemine devam ed ilir. Hasta stabil olana kadar geçen süre 45 dakikayı aşar ise 112 ambulans ekibi hastaneden ayrılır. Sonrasında hasta nın stabil olmasıyla birlikte ilgili hastane acil servis hekimi SKKM’ni arayarak naklin devam edebileceği bilgisini verir. SKKM ivedilikle naklin devamı için en uygun 112 ambulans ekibini görevlendirir.</p></div></div>
+        </section>
+
+        <!-- 3. İL İÇİ NAKİL TALEPLERİ BÖLÜMÜ -->
+        <section class="section-block" id="bolum-3">
+            <div class="section-header">
+                <h3>3. İL İÇİ NAKİL TALEPLERİ BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Nakil talep eden hekim, öncelikle SKKM ile iletişime geçerek nakil talebinde bulunur. SKKM nakil talebini inceler, öncelikli olarak Tablo 6’da belirtilen bölge hastanesini değerlendirerek naklin gerçekleşeceği hastaneyi belirler. Bölge içi ya da bölge dışı hasta için en uygun hastanenin belirlenmesi sonrası nakil talebinde geçen beyanlara istinaden ilgili hastanenin ilgili hekimine hasta sunulur. Gerektiğinde nakil talebi oluşturan hekim ile kayıtlı hattan konferans görüşmesi yaptırılır. Bu görüşme sonucunda, nakil eden hekimin yerine 9 getirmesi gereken işlemler ve gereklilikler aşağıda belirtilmiş olup tamamlanmalıdır. Acil durumlar haricinde, nakil talep süreci tam olarak tamamlanmadan hasta nakli için 112 ambulans ekibi yönlendirilmesi yapılmayacaktır.</p><ul class="sub-list"><li><span class="sub-label">a)</span> Tüm hastanelerde nakil talepleri HBYS üzerinden ilgili hekim tarafından yapılacak ve yapılan bu nakil talebi kurumca belirlenen amir tarafından mesai saatleri gözetmeksizin ivedi bir şekilde onaylanacaktır. Onaylanmayan nakil talepleri ASOS nakil yönetimi sistemine yansımadığı için işleme alı namamaktadır. ÇOMÜ’ de yazılımsal olarak onay işlemi olmadığından sadece nakil talebi oluştur ulması yeterlidir. (Hali hazırda hastanelerde kullanılan HBYS gereği, tüm hastanelerde nakil onay için mesai saati içi ve mesai saati dışı fark etmeksizin görevlendirilen bir yetkili bulunmalıdır ya da hastaneler nakil talebinde bulunan hekimlere onay yetkisi vermelidir. Belirlenen yetkili, nakil talebi oluşturan hekim tarafından direkt ulaşılabilir olmalı ve nakil talebi onayı veya iptalinin gerçekleşmesi sağlanmalıdır. Hastanelerin kullandığı HBYS ’nin nakil talep dokümanındaki onay görseli Resim-1’de verilmiştir.)</li><li><span class="sub-label">b)</span> HBYS’den nakil talebi oluşturup, onaylayan sağlık kurumlarında hastanın takip ve tedavisinin aksamaması için , nakil talep eden hekim sisteme girdiği nakil bilgisinin çıktılarını, epikriz, tetkik sonuçlarını ve varsa konsültasyon notlarını sevk edilen hastanenin hekimine teslim edilmek üzere nakil için görevlendirilen 112 ambulans ekibine teslim etmeli, tetkik sonuçları ve konsültasyon notlarını ayrıca SKKM’ye e-posta/faks yoluyla iletmelidir.</li><li><span class="sub-label">c)</span> ASM’ler ve 1. Basamak özel sağlık kuruluşları hastane statüsünde görünmediğinden nakil talepleri vaka olarak değerlendirilir. Nakil taleplerinde sadece epikriz raporu SKKM’ye e-posta/faks yoluyla iletmeli ve vaka için görevlendirilen 112 ambulans ekibine teslim etmelidir.</li><li><span class="sub-label">d)</span> Sağlık kurumlarının tamamı için geçerli olmak üzere (ASM’ler ve 1. Basamak özel sağlık kuruluşları hariç), nakil edilecek hasta Yenidoğan ise rutin nakil talep formlarına ilave olarak Tablo 4'teki Ek-7 Yenidoğan Sevk ve Nakil formunu, nakil sebebi ve tanı net olacak şekilde doldurulma lıdır. Doldurulan Yenidoğan nakil formu SKKM’ye e-posta/faks yoluyla iletmeli ve nakil için görevlendirilen 112 ambulans ekibine teslim etmelidir.</li><li><span class="sub-label">e)</span> Çanakkale ili içerisinde bulunan s ağlık hizmet sunucusu hastanelerin tamamı için geçerli olmak üzere, hava ambulans talebi veya gerekliliği var ise (hava ambulansı ile nakli uygun görülen hastaların sevk süreçlerinde, hava yolu kullanımının kara ambulansına oranla sağlayacağı zaman avantajı ve hastanın hastane ortamından uzak kalacağı sürenin kısalmasının getireceği tıbbi yarar gözetildiğinde) SKKM’ye olası hava ambulansı talep bilgisi kayıtlı hattan verilecektir. SKKM nöbetçi hekimi helikopter ambulans nöbetçi uçuş tabibi ile görüşecek, uçuş için elverişlilik sorgulaması (Helikopter uçuş medikal esasları ve meteorolojik duruma göre) yapılacaktır. Sorgulama sonrasında ön onay alınması durumunda SKKM derhal nakil talep edecek hastane hekimine kayıtlı hattan bilgi verecektir. Nakil talep edecek hastane hekimi rutin nakil formlarına ilave olarak Tablo 4’de sunulan Hava Ambulans Talep Formu nu, Hekim ve Hasta ile Hasta yakını Onam Formunu dolduracaktır. Hava Ambulans Talep Formu içerisinde özellikle hastanın boy ve kilosu, muayene ve tetkik bilgileri kesinlikle olmalıdır. Hekim ve Hasta ile Hasta yakını Onam Formu ilgili kişiler tarafından el 10 yazısı ile doldurulup imzalanmalı ve iletişim numaraları da formda muhakkak olmalıdır. Doldurulan formlar a hastanın kimlik görseli (hasta reşit değil ise vasisinin) de eklenerek SKKM’ye e-posta/faks yoluyla iletmeli ve nakil için görevlendirilen 112 ambulans ekibine teslim etmelidir.</li><li><span class="sub-label">f)</span> Gökçeada ve Bozcaada sağlık kuruluşlarından gelen nakil talepleri hastanın aciliyet durumu, meteorolojik etkenler ile birlikte feribot uygunluk durumu, hava ve deniz ambulanslarının uygunluk durumuna göre SKKM tarafından değerlendirilecek, elektif olmayan vakalarda en uygun nakil aracı ile nakil gerçekleştirilecektir. Elektif vakalarda ise hasta nakli için uygunluk durumu tarifeli feribot, helikopter ambulans, deniz ambulansı, Sahil Güvenlik botu, Kıyı Emniyeti botu, Askeri helikopter, tarife dışı feribot s ırası ile yapılacaktır. Sıralama değişikliği SKKM koordinasyonundadır.</li><li><span class="sub-label">g)</span> Doldurulması gereken nakil formlar ı okunaklı ve eksiksiz olmalıdır. İlgili formlar Çanakkale İl Ambulans Servisi Başhekimliği resmî web sitesinde dokümanlar menüsünde bulunmaktadır. (https://canakkaleiasb.saglik.gov.tr) Evrakların e ksik veya tamamlanmamış olması durumunda nakil talebi işleme alın amayacaktır. Evraklar tamamlandıktan sonra SKKM tarafından uygun ambulans ekibi görevlendirilecektir.</li><li><span class="sub-label">h)</span> Hastanın aciliyet durumu gerekçe gösterilerek HBYS ’den nakil talebinde bulunulmaması veya eksik evrakla gönderilmesi nakil edilen hastanede tedaviye başlanmasını geciktirebilmektedir. Bu nedenle, nakil talepleri HBYS ’den yapılmalı ve onaylanmalı, nakillerde evrakların eksiksiz bir şekilde hazırlanmasına özen gösterilmeli ve hastanın taburculuk işlemleri en kısa sürede tamamlanmalıdır. Tamamlanmaması durumunda SKKM tarafından konu tutanak tanzim edilerek kayıt altına alınacak İl Sağlık Müdürlüğü İl Disiplin Kuruluna gönderilecektir.</li></ul></div></div>
+        </section>
+
+        <!-- 4. İL DIŞI NAKİL TALEPLERİ BÖLÜMÜ -->
+        <section class="section-block" id="bolum-4">
+            <div class="section-header">
+                <h3>4. İL DIŞI NAKİL TALEPLERİ BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body">
+                    <p>Sağlık Bakanlığı Sağlık Hizmetleri Genel Müdürlüğü'nün 12 Mayıs 2025 tarihli ve 276026748 sayılı "Hasta sevk süreçlerinin koordinasyonu" konulu yazısı ile il dışı hasta nakil süreçlerinde önemli bir değişikliğe gidilmiştir. Bu yeni düzenlemeye göre, 16 Haziran 2025 tarihinden itibaren Çanakkale ilinden yapılacak tüm il dışı hasta nakilleri (Replantasyon, DSA, Trombektomi dahil) ilimizin de bağlı bulunduğu 19. Bölge koordinatör ili olan Bursa İl Dışı Nakil Masası'na bildirilecektir. Bölge koordinatör il nakil masası ile koordinasyon SKKM tarafından gerçekleştirilecektir. Bu kapsamda, 19. Bölge içerisinde yer alan Bursa, Balıkesir ve Yalova illeri arasındaki hasta nakillerinin yanı sıra, bu iller dışındaki diğer tüm illere yapılacak nakil organizasyonları da yine Bursa Koordinatör İl Dışı Nakil Masası aracılığıyla yürütülecektir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>Teyitli il dışı nakillerinde ise aynı prosedür uygulanmaya devam etmektedir. Ancak işlemlerin hızlı bir şekilde devam etmesi ve teyitli statüsünde olabilmesi için kabul eden hastane ve hekim bilgileri ile kabul eden hekimin telefon numarasının kayıtlı hattan aranarak onamının alınması ve bu görüşmenin AÇM sistemine vaka protokolü içerisine entegre edilmesi gerekmektedir. Onam alınmayan durumlar koordinatör iller tarafından teyitli olarak kabul 11 edilmemektedir. Ayrıca teyit olması halinde bile koordinatör il tarafından vakanın ve teyit yapan hastanenin değerlendirilmesi sonrası il içinde yapılabilen takip ve tedaviler reddedilebilmektedir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body">
+                    <p>İl dışı nakil taleplerinde kabul eden hastane özel hastane ise, kabul eden hekimin kayıtlı hattan hasta ile ilgili tedavi ve yapılan işlemler sonrasında ekstradan bir ücret ödenmeyeceği bilgisi alınmalıdır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body">
+                    <p>İl dışı eve nakil, il dışı nakil talepleri arasına girmemektedir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 5</span>
+                <div class="madde-body">
+                    <p>İl dışı elektif hasta nakilleri (tetkik veya muayene randevusu), il dışı nakil talepleri arasına girmemektedir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 6</span>
+                <div class="madde-body">
+                    <p>Adli kurumlardan (mahkeme veya savcılık) gelen Adli Tıp Kurumu ve/veya sağlık kurulu muayeneleri gibi içeriğe sahip olan talepler, koordinatör il sistemi dışında tutulmuştur.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 7</span>
+                <div class="madde-body"><p>Herhangi bir tıbbi gereklilikle il dışına sevk edilen ve işlemleri tamamlanan hastalar için koordinatör il tarafından geri alınma talebi oluşturulması durumunda; SKKM tarafından görevlendirilecek en uygun ASHİ ekibi aracılığıyla hastanın il dışından alınar ak ilk nakli yapan hastaneye geri sevki sağlanacaktır. Söz konusu talebin SKKM’ye ulaşmasını müteakip, hastanın geri nakil sürecinin başlatıldığı bilgisi ilgili hastaneye kayıtlı hat üzerinden ivedilikle bildirilecektir.</p></div></div>
+        </section>
+
+        <!-- 5. ACİL SERVİSTEN NAKİLLER BÖLÜMÜ -->
+        <section class="section-block" id="bolum-5">
+            <div class="section-header">
+                <h3>5. ACİL SERVİSTEN NAKİLLER BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Acil servise veya yoğun bakıma nakil talebi oluşturulan hastalarla ilgili sağlık kuruluşunun belirlenmesi ve nakil işlemleri SKKM tarafından koordine edilecektir. Naklin gerçekleşmesi için İl İçi Nakil Talepleri bölümü Madde 1’d e belirtilen rutin il içi nakil talep formları tamamlanmalıdır. SKKM’nin uygun yer bulması ve hastayı kabul eden hekimin onay vermesi durumunda, nakil talep eden hekim ile kabul eden hekim arasında konferans görüşmesi SKKM tarafından sağlanacaktır. İl İçi Nakil Talepleri bölümü Madde 1’de bulunan rutin il içi nakil talep formları tamamlandığında SKKM uygun ambulans ekibi görevlendirmesini yapacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>İlimizde ÇMAEDH ve ÇOMÜ referans hastane olarak belirlenmiş olup yatak doluluk bildirilmiş olsa dahi ilçe kamu ve özel hastaneler inden ileri tetkik, uzman/yan dal uzman eksikliği gibi nedenlerle yapılan nakiller kabul edile cektir. Referans Hastane Acil Servislerinde ilk müdahaleleri yap ılacak olup, gerekiyorsa ilk müdahale sonrası uygun başka bir hastaneye nakli sağlanacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Acil Sağlık Hizmetleri Yönetmeliği'nin Madde 15'de belirtildiği üzere, durumu stabil olmayan hastaların nakil şartlarında hemodinamik durumları sabit olacak düzeye gelmedikçe sevk edilmemesi esastır. Ancak, hastanın acil tedavisinin mevcut sağlık tesisinde sağlanamadığı ve sevk işleminin mutlak surette gerektiği durumlarda, uygun koşullar sağlanarak sevk gerçekleştirilir. Özellikle hastanın durumu çok acilse ve bulunduğu merkezde 12 stabilizasyonu mümkün değilse, hasta ile ilgili ilk bilgiler SKKM'ye kayıtlı hat üzerinden ivedilikle iletilir ve hasta bekletilmeden 112 ambulansıyla nakledilir. Nakil işlemi gerçekleşirken İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen rutin il içi nakil talep formaları tamamlanmalıdır. Hastanın durumunun çok acil olması ve stabilizasyonunun bulunduğu merkezde sağlanamaması halinde, bu işlemler hastanın nakil süreci başladıktan sonra da gerçekleştirilebilir. Ancak talep işlemleri hasta nakledilen hastaneye ulaşmadan tamamlanmış olmalıdır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body">
+                    <p>İl merkezindeki hastanelerde yoğun bakım, ventilatör, kuvöz, uzman hekim, tıbbi malzeme/cihaz eksikliği gibi nedenlerle hasta kabul edilememesi durumunda, ilçelerin coğrafi konumları dikkate alınarak hastanın il merkezindeki en yakın ilçe hastanesine nakli planlanacaktır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 5</span>
+                <div class="madde-body">
+                    <p>Acil servise kabulü yapılmış hastalar için acil nöbetçi hekimi tarafından hastanesinde olmayan ileri tetkik veya uzman hekim görüşü istenildiği durumlarda, hastanın tıbbi durumunun gerektirdiği tıbbi bakım ve tedaviyi sağlayabilecek seviye ve şartlara sahip üst merkeze, servis yatak yeri doluluk oranına bakılmaksızın SKKM koordinasyonuyla hasta nakli gerçekleştirilecektir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 6</span>
+                <div class="madde-body"><p>İlçe hastanesi acil servislerine başvuran veya 112 ambulansı tarafından ilçe hastanesi acil servisine nakledilen göğüs travmalı hastaların il merkezine nakil taleplerinde Acil Vakalar bölümü Madde 2 baz alınır ve İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen rutin il içi nakil talep formları tamamlandıktan sonra nakil gerçekleştirilir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 7</span>
+                <div class="madde-body"><p>İlimizde ST Eleve MI gibi acil koroner anjiografi gereken vakalarda; nakil talebi oluşturulmasını müteakip koroner yoğun bakım doluluk durumuna bakılmaksızın SKKM öncelikle bölge hastanesi koroner anjiografi ünitesi uygunluk durumunu, dolu ise diğer merkez koroner anjiyografi ünitesi uygunluk durumunu sorgular. Hasta uygun olan koroner anjiografi ünitesi olan hastaneye nakil edilir. Koroner anjiyografi işleminin yapılması sonrasında işlem yapılan hastane bölge hastanesi değil ise koroner yoğun bakım uygunluk durumuna bakılarak ilgili hastaneye nakli sağlanır. Koroner anjiografi üniteleri her iki hastanede de yoğunluk bildirdi ği durumlarda, hastanelerin koroner anjiografi nöbetçi hekimi tarafından yoğunluğunun biteceği öngörülen zaman SKKM’ye bildirilir. Öngörülen süre il içi veya il dışı nakil süresinden daha uzun ise SKKM tarafından il dışı nakil prosedürü başlatılır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 8</span>
+                <div class="madde-body">
+                    <p>Yataklı sağlık kuruluşu bünyesinde ilgili dal uzmanı var ise bu uzmanın hastayı konsülte etmesi zorunludur. İlgili dal uzmanı tarafından konsülte edilmeyen hiçbir hasta için il içi veya il dışı nakil talebi kabul edilmeyecektir. Hastanın bulunduğu merkezde ilgili dal uzmanı olmadığı takdirde, hasta bölge hastanesine, bölge hastanesinde ilgili dal uzmanı yok ise diğer referans hastaneye nakil edilir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 9</span>
+                <div class="madde-body"><p>Acil servislere başvurmuş olan ve birden fazla uzman görüşü ve multidisipliner yaklaşım gerektiren hastalar için oluşturulan nakil taleplerinde tüm disiplinleri içeren en uygun hastane SKKM tarafından koordine edilecektir. Nakil yapılacak olan hastane acil servis 13 hekimine hasta ile ilgili tüm bilgiler iletilecektir. Hasta ile ilgili tüm branşların organizasyonu naklin gerçekleştirileceği hastane acil servisine aittir.</p></div></div>
+        </section>
+
+        <!-- 6. SERVİSTEN NAKİLLER BÖLÜMÜ -->
+        <section class="section-block" id="bolum-6">
+            <div class="section-header">
+                <h3>6. SERVİSTEN NAKİLLER BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Servisten servise nakillerde, nakli planlayan uzman tabip, naklin gerçekleşebileceği hastanenin ilgili uzman hekimi 112 kayıtlı hat üzerinden konferans görüşmesi ile mutabakat sağlayacak , sonrasında SKKM'den nakil için gerekli ambulans organizasyonunu sağlanmasını isteyecektir. SKKM, hastayı kabul eden hastanenin uzman hekimi ile mutabakatı teyit e tikten sonra İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen rutin il içi nakil talep formları kontrol edecek, ardından nakil işlemi için uygun ambulans ekibi görevlendirecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>İlçe hastanelerinde tedavi edilemeyen, ileri tetkik yapılamayan veya ilgili uzman hekimin (mesaide veya icap nöbetinde) bulunmadığı durumlarda hastanın nakli, İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen rutin il içi nakil talep formları tamamlandıktan sonra il merkezindeki ilgili hastaneye gerçekleştirilir. İl merkezi hastanelerinde nakil için boş yatak olmaması gibi gerekçeler geçerli sayılmaz, hasta Tablo 6’da belirtilen il bölge hastanesinden kabul edilmeksizin nakil edilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Psikiyatri servisinde yatarak tedavi görürken ileri tetkik ve tedavi hizmeti gereken hastalara yer bulunması görevi tüm dahili ve cerrahi branş servislerinde olduğu gibi hastayı takip eden hekime aittir. Ayrıca nakil talebi istenen psikiyatri servisinde yatarak tedavi gören hastalar için ilgili kurumlarla yazışmalar, kolluk kuvvetleri koordinasyonu, hasta/hasta yakını/vasiyi onamı, eşlik edecek hastane sağlık personeli organizasyonu hastayı takip eden heki me aittir. Yer ayarlanmasını takiben nakil işlem prosedürü, SKKM ile iletişime geçerek İl İçi Nakil Talepleri bölümü Madde 1’de belirtilen rutin il içi nakil talep formları tamamlanarak uygulanacaktır. Psikiyatri hasta nakli aciliyet gerektirmeyen durumlarda mesai saati içeresinde yapılacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Acilde veya serviste takip edilen hastaların, sadece ileri tetkik veya ilgili uzman (uzman veya yan dal) görüşü gereken durumlarda, takip eden hekim tarafından SKKM ile iletişime geçilerek konsültasyon veya tetkik için nakil talebi oluşturulur. SKKM, hastayı konsültasyon veya tetkik için uygun hastaneyi belirleyerek nakil sürecini koordine eder. Konsültasyon veya ileri tetkik işlemi sonrasında hasta, takip eden ( nakil eden) hastaneye geri teslim edilecektir. Ancak, konsültasyon yapılan uzman veya yan dal hekimi tarafından hastanın takip ve tedavisinin konsültasyon yapılan hastanede devam etmesine karar verilirse, hasta nakil eden hastaneye geri nakledilmez. Konsültasyon işlemi mesai saatleri içerisinde yse konsültan hekimi bilgi vererek konsültan hekimin polikliniği ya da servisinde, mesai saatleri dışında ise konsültasyon işlemi, SKKM tarafından konsültan hekim ile görüşülerek konsültasyon işleminin nerede yapılacağı ve hastayı teslim alacak personel bilgisi alınır ve hastanın teslimi, konsültan hekiminin bildirdiği yerde ve bildirdiği personele yapılır. Konsültasyon dahi olsa hasta ile ilgili mevcut tüm tıbbi bilgi ve tetkikler konsültasyon talep 14 eden hekim tarafından 112 ambulans ekibine, konsültan hekime verilmek edilmek üzere teslim edilir. Konsültasyon sonucu ıslak imzalı olacak şekilde konsültan hekim tarafından doldurulur ve SKKM’ye e-posta /faks yoluyla iletilip evrak 112 ambulans ekibine teslim edilir. Süreç harici hastanın ile ilgili sözlü konsültasyon yeterli görüldüğü durumlarda konsültasyon talep eden hekim ile konsültan hekim arasında SKKM tarafından telekonferans yoluyla görüşme sağlanacaktır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 5</span>
+                <div class="madde-body"><p>BT, MR gibi görüntüleme ve laboratuvar işlemleri için yapılan ileri tıbbi tetkik nakillerinde hastanın tetkik işlemlerinin talepleri, randevuları ve kayıt işlemleri nakil gerçekleşmeden talep eden hekim tarafından yapılarak SKKM ile iletişime geçilecektir. İlgili evraklar, talepler ve randevu işlemi gerçekleşmesinin ardından ekiplerin uygunluk durumuna göre SKKM uygun ambulans ekibi görevlendirmesini yapacaktır. 112 ambulans ekibi hastayı sadece acil servise nakil etmek ile görevlidir. 112 ambulans ekibi hastayı hastane acil servis ine teslim edecek olup , hastanedeki iş/işlem ve tetkikler hastane personeli tarafından zaman kaybetmeksizin yapılacaktır . İşlem bittikten sonra 112 ambulans ekibi hastayı acil servisten alarak tetkik talep eden hastaneye geri naklini sağlayacaktır. Ancak hastanın tetkik işlem süresi uzun sürecek veya sürdüğü durumlarda 112 ambulansı hastayı teslim edip hastaneden ayrılacaktır. Tetkik işle mleri bittikten sonra, tetkiki yapan hastane SKKM'ye ulaşıp işlemin tamamlandığını bildirmesinin ardından, hasta 112 ambulansı ile tetkik talep eden hastaneye geri nakil edilecektir.</p></div></div>
+        </section>
+
+        <!-- 7. YOĞUN BAKIMDAN NAKİLLER BÖLÜMÜ -->
+        <section class="section-block" id="bolum-7">
+            <div class="section-header">
+                <h3>7. YOĞUN BAKIMDAN NAKİLLER BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body">
+                    <p>Yoğun bakım ihtiyacı ile hasta nakil eden hastaneler hangi seviye yoğun bakım ihtiyacı olduğunu belirtip HBYS nakil talebine ve nakil talep formuna yazmalıdır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body">
+                    <p>Yoğun bakım nakil taleplerinde, hastanın "yoğun bakım ihtiyacı olabilir" yönündeki bir gerekçe, tek başına bir nakil endikasyonu olarak kabul edilmez. Nakil talebi ancak hastanın yoğun bakım ihtiyacının kesinleşmesinin ardından oluşturulacaktır.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>SKKM tarafından ASOS üzerinden hastanenin yoğun bakım ünitesindeki yatak uygunluğu sorgulandığında ve sistemde boş yatak göründüğü bilgisi hastane yoğun bakım nöbetçi hekimine iletildiğinde, nöbetçi hekimin bu yatağın rezerve edilmiş olduğunu beyan etmesi durumunda, rezerve edilen yatağın hangi hasta için ayrıldığını vaka protokol numarasıyla birlikte ve yatağın ne kadar süreyle rezerve olarak kalmasının beklendiğini SKKM'ye bildirmesi gerekmektedir. Ayrıca HBYS sistemi üzerinde de modüller arasında tüm yatak bilgileri bölümünde rezerve yatak işaretlenmelidir. Rezerve işareti konulmaması ve rezerve ile ilgili SKKM’ye bilgi verilmemesi durumunda bahsi geçen yatak boş olarak kabul edilecek. Koordinatör il ASOS sistemi üzerinden boş yatakları takip etmekte olası ihtiyaçlarda boş yataklar üzerinden bölgesel ASKOM kararı ile il dışından ilimiz hastanelerine hasta nakli kararı verebilmektedir. Rezerve yatakların sistemde görülmesi önem arz etmektedir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Yoğun bakım ihtiyacı bulunan hastaların, erişkin, çocuk ve ilgili branş yoğun 15 bakım hastası olup olmadığına bakılmaksızın, sağlık tesisinin ilgili dal uzman tabibi, tıbbi donanımı ve boş yatak durumu göz önünde bulundurularak, hastanın tıbbi durumunun gerektirdiği tıbbi bakım ve tedaviyi sağlayabilecek seviye ve şartlara sahip olması halinde hasta başka sağlık tesisine nakil edilmeyecek ve sağlık hizmeti öncelikle bu sağlık tesisinde boş bulunan yoğun bakım yataklarından birine yatırılarak verilecektir. SKKM, nakil talep eden hastaneden hastanın müdahalesine uygun seviye ve şartları karşılayan yoğun bakım yataklarının tümü dolmadan nakli koordine etmeyecektir.</p></div></div>
+        </section>
+
+        <!-- 8. KADIN DOĞUM NAKİLLERİ BÖLÜMÜ -->
+        <section class="section-block" id="bolum-8">
+            <div class="section-header">
+                <h3>8. KADIN DOĞUM NAKİLLERİ BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Doğum eylemi başlayan gebe hastaların 112 ambulansı ile nakil esnasında anne ve/veya bebek sağlığı açısından riskler göz önüne alındığında nakil talepleri yapılmamalıdır. Ancak riskler kadın hastalıkları ve doğum uzmanı tarafından değerlendirildiğinde nakil edilmesi mutlak gerekiyor ise 112 ambulans ekibine kadın hastalıkları ve doğum uzmanı veya ebe refakati nakli talep eden hastane tarafından sağlanmalıdır. Bahsi geçen “kadın hastalıkları ve doğum uzmanı veya ebe refakat” kararı nakil talep eden ilgili hekime aittir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>Gökçeada Devlet Hastanesinden ebe eşliğinde yapılan gebe nakillerinde görevlendirilen ebe Kabatepe limanında hasta tesliminden sonra Gökçeada 112 ambulans ekibi ile birlikte geri dönecek, Kabatepe limanına yönlendirilecek 112 ambulans ekibi ise Eceabat Devlet Hastanesinden nöbetçi /görevli ebeyi alarak Kabatepe limanına gidecektir. 112 tarafından nakil sonrası ebe görev yerine teslim edilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Bozcaada Toplum Sağlığı Merkezi ebe eşliğinde yapılan gebe nakillerinde görevlendirilen ebe Geyikli limanında hasta tesliminden sonra Bozcaada 112 ambulans ekibi ile birlikte geri dönecek, Geyikli limanına yönlendirilecek 112 ambulans ekibi ise Ezine Devlet Hastanesi’nden nöbetçi/görevli ebeyi alarak Geyikli limanına gidecektir.112 tarafından nakil sonrası ebe görev yerine teslim edilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>İlçe hastanelerinden il merkezine yapılacak gebe sevklerinde; sevk talebi yapan ilçe hastanesinin Kadın Hastalıkları ve Doğum uzman hekimi tarafından muayene edilerek 3. Basamak sağlık hizmeti alması uygun görülen hastaların sevkleri bölge gözetmeksizin doğrudan ÇOMÜ Hastanesine yapılacaktır. Kadın Hastalıkları ve Doğum uzmanının bulunmadığı veya hastanın 3. Basamak sağlık hizmeti alması gerek görülmediği tüm durumsalda ise sevk işlemleri ÇMAEDH’ne yapılacaktır. Tüm nakil süreci İl İçi Nakil Talepleri bölümü Madde 1’e göre yürütülecektir. Hastanın 2. Basamak veya 3. Basamak hastane ihtiyacı bildirildikten sonra , yenidoğan yoğun bakım ünitesinin doluluğu gözetmeksizin aşağıdaki maddelere göre sevk işlemi gerçekleştirilecektir.</p><ul class="sub-list"><li><span class="sub-label">a)</span> İlçe hastanesi pratisyen hekim gebe s evklerinin tamamı ÇMAEDH’ne yapılacaktır.</li><li><span class="sub-label">b)</span> İlçe devlet hastanesi Kadın Hastalıkları ve Doğum Uzmanı gebe sevkleri 2. Basamak talebi ise ÇMAEDH’ne yapılacaktır.</li><li><span class="sub-label">c)</span> İlçe devlet hastanesi Kadın Hastalıkları ve Doğum Uzmanı gebe sevkleri 3. 16 Basamak talebi ise ÇOMÜ Hastanesine yapılacaktır.</li><li><span class="sub-label">d)</span> İlçe devlet hastanesinden herhangi bir nedenle ÇMAEDH’ne sevki tamamlanmış gebe hastalardan 3. Basamak hastane gerekliliğine dair sevk talebi oluşturulduğunda ÇOMÜ Hastanesine sevki yapılacaktır.</li></ul></div></div>
+        </section>
+
+        <!-- 9. YENİDOĞAN NAKİLLERİ BÖLÜMÜ -->
+        <section class="section-block" id="bolum-9">
+            <div class="section-header">
+                <h3>9. YENİDOĞAN NAKİLLERİ BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Hastaneler envanterinde bulunan kuvöz lerin bakımını kontrol ünü rutin olarak düzenli yapmalı ve göreve hazır tutmalıdır. Gayri faale düşen kuvöz durumları Kamu Hastaneler Birliği Başkanlığına ve Sağlık Hizmetleri Başkanlığı’na bildirmelidir. Bu bildirimlerden ilgili hastane başhekimlikleri sorumludur. Hastane envanterinde bulunan nakil kuvözleri İlgili Hastane Başhekimliği ve SKKM koordinasyonuyla kullanılabilecektir.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body">
+                    <p>Yenidoğan nakil taleplerinde 112 ambulansı ile nakil esnasında bebek sağlığı açısından riskler göz önüne alındığında nakil eden hastane Çocuk Hastalıkları ve Sağlığı Uzmanı veya araştırma görevlisi hastayı değerlendirecek hekim eşliğinde nakil gerekiyorsa talep eden hastane tarafından görevlendirilen Çocuk Hastalıkları ve Sağlığı Uzmanı veya araştırma görevlisi 112 ambulans ekibine refakat edecektir.</p>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>Yenidoğan ileri tetkik veya yan dal gerekliliğinin olduğu durumlarda, Servisten Nakiller bölümü Madde 4 ve İl İçi Nakil Talepleri bölümü Madde 1’e uygun bir şekilde konsültasyon ve il içi nakil prosedürleri uygulanacaktır.</p></div></div>
+        </section>
+
+        <!-- 10. ÖZEL AMBULANS SERVİSLERİ (ÖAS) BÖLÜMÜ -->
+        <section class="section-block" id="bolum-10">
+            <div class="section-header">
+                <h3>10. ÖZEL AMBULANS SERVİSLERİ (ÖAS) BÖLÜMÜ</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 1</span>
+                <div class="madde-body"><p>Tüm ÖAS’ler ASOS üzerinden nöbetçi personel bilgileri ni her ayın en geç 25’ine kadar sisteme girmekle yükümlüdür.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 2</span>
+                <div class="madde-body"><p>ÖAS’ler ambulansları gayri faal olduğu durumları anlık SKKM’ye bildirmeli, SKKM tarafından ASOS üzerinde ÖAS ekibi gayri faale alınmalıdır. Gayri faal durumu sonlandığında yine anlık olarak SKKM’ye bildiri m yapılmalı ve SKKM tarafından ASOS üzerinden ÖAS ekibi faale alınmalıdır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 3</span>
+                <div class="madde-body"><p>SKKM ilgili yazı gereği SAKOM’u ilgilendiren olaylar hariç özel hastane ve özel ambulans servislerinin ambulanslarını İl Ambulans Servisi Başhekimi, Sağlık Hizmetleri Başkanı/Yardımcısı veya İl Sağlık Müdürü talimatıyla vaka için yönlendirebilir. Bu yönlendirmeye müteakip AÇM ekranından vaka formu açılır ve ÖAS’e vaka tamamlandıktan sonra ASOS üzerinden vaka formu kapatılır.</p></div></div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Madde 4</span>
+                <div class="madde-body"><p>Özel hastane ambulansları veya özel ambulans servisleri tarafından yapılan tüm il içi ve il dışı nakillerde ASOS üzerinden ÖAS ihbar talebi oluşturması ve sonrasında SKKM’yi arayarak bilgi vermesi gerekmektedir. ÖAS tarafından ASOS üzerinden oluşturulan ihbar talebi SKKM tarafından onaylanıp AÇM sistemi üzerinden ekibe vaka formu açılacak, nakil süreci 17 ve nakil bilgileri kayıt altına alınacaktır. Kayıt altına alınmadığı tespit edilen nakiller ile ilgili SKKM tarafından tutanak tanzim edilecek ve tutanak Sağlık Hizmetleri Başkanlığına iletilecektir.</p></div></div>
+        </section>
+
+        <!-- B-) EKLER: TABLO 1 - 3 İLETİŞİM -->
+        <section class="section-block" id="ek-iletisim">
+            <div class="section-header">
+                <h3>B-) EKLER: İletişim Bilgileri (Tablo 1 - Tablo 3)</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 1. Sağlık Komuta Kontrol Merkezi (SKKM) İletişim Bilgileri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>İletişim Kanalı</th><th>Bilgi</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Sabit Telefon Numarası</td><td>112 - 0286 112 112 1 (İl dışından)</td></tr>
+                            <tr><td>WhatsApp Telefon Numarası</td><td>0 537 322 06 00</td></tr>
+                            <tr><td>Faks Numaraları</td><td>213 64 55 - 212 73 94</td></tr>
+                            <tr><td>E-posta Adresi (Koordinasyon)</td><td>canakkale.kkm@saglik.gov.tr</td></tr>
+                            <tr><td>E-posta Adresi (İdari birim)</td><td>canakkale.112kkm@saglik.gov.tr</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 2. İl Sağlık Afet Koordinasyon Merkezi (SAKOM) İletişim Bilgileri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>İletişim Kanalı</th><th>Bilgi</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Sabit Telefon Numarası</td><td>0 286 217 0 112</td></tr>
+                            <tr><td>Mobil Telefon Numarası</td><td>0 537 322 05 00</td></tr>
+                            <tr><td>Faks Numaraları</td><td>0 286 213 64 55 - 0 286 212 73 94</td></tr>
+                            <tr><td>E-posta Adresi</td><td>canakkale.sakom@saglik.gov.tr</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 3. İl Geneli Hastanelerin İletişim Bilgileri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kurum</th>
+                                <th>Santral</th>
+                                <th>Dahili</th>
+                                <th>Acil Direkt Hat</th>
+                                <th>Faks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>0286 263 59 50</td><td>1171 (Yetişkin) / 2139 (Çocuk)</td><td>-</td><td>Faks çalışmıyor</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>0286 217 10 98</td><td>5001 (Yetişkin) / 8105 (Çocuk)</td><td>Dahili 5003</td><td>Dahili 2037</td></tr>
+                            <tr><td>Ayvacık Devlet Hastanesi</td><td>0286 712 10 81</td><td>1139 (Yetişkin)</td><td>712 10 81</td><td>-</td></tr>
+                            <tr><td>Bayramiç Devlet Hastanesi</td><td>0286 773 12 48</td><td>120</td><td>-</td><td>0286 773 28 89</td></tr>
+                            <tr><td>Biga Devlet Hastanesi</td><td>0286 911 01 87</td><td>7172</td><td>316 10 06</td><td>316 30 62</td></tr>
+                            <tr><td>Çan Devlet Hastanesi</td><td>0286 416 09 80</td><td>1019 - 1020</td><td>-</td><td>-</td></tr>
+                            <tr><td>Eceabat Devlet Hastanesi</td><td>0286 814 10 66</td><td>1174</td><td>814 10 66</td><td>-</td></tr>
+                            <tr><td>Ezine Devlet Hastanesi</td><td>0286 618 28 92</td><td>3013</td><td>618 19 95</td><td>0286 618 15 73</td></tr>
+                            <tr><td>Gelibolu Devlet Hastanesi</td><td>0286 566 10 35</td><td>1041</td><td>-</td><td>-</td></tr>
+                            <tr><td>Lapseki Devlet Hastanesi</td><td>0286 512 35 06</td><td>122</td><td>512 54 38</td><td>512 35 84</td></tr>
+                            <tr><td>Yenice Devlet Hastanesi</td><td>0286 474 30 10</td><td>122</td><td>0 541 911 21 12</td><td>0286 474 45 62</td></tr>
+                            <tr><td>Gökçeada Devlet Hastanesi</td><td>0286 887 30 03</td><td>1134</td><td>-</td><td>-</td></tr>
+                            <tr><td>Bozcaada Entegre Sağlık Tesisi</td><td>0286 697 81 29</td><td>-</td><td>-</td><td>-</td></tr>
+                            <tr><td>Özel Royal Hastanesi</td><td>0286 316 38 65</td><td>358</td><td>358</td><td>-</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABLO 4: FORMLAR VE AKIŞ ŞEMASI -->
+        <section class="section-block" id="ek-formlar">
+            <div class="section-header">
+                <h3>Tablo 4: Nakil Talep Formları ve Akış Şeması</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 4. Nakil Talep Form Bilgileri ve Senaryolar</span>
+                <div class="madde-body">
+                    <p><strong>Resmi Form İndirme Bağlantısı:</strong> https://canakkaleiasb.saglik.gov.tr/TR-374916/saglik-kurumlari-arasi-nakil-talep-islemleri.html</p>
+                    <ul class="sub-list">
+                        <li><span class="sub-label">•</span> Ek-7 Yenidoğan Sevk ve Nakil Formu</li>
+                        <li><span class="sub-label">•</span> Hava Ambulans Talep Formu</li>
+                        <li><span class="sub-label">•</span> Hasta, Hasta Yakını, Doktor Onam Formu (DAS.FR.59 - Yayın: 09.02.2026)</li>
+                        <li><span class="sub-label">•</span> ASOS Helikopter Ambulans Talep Girişi</li>
+                        <li><span class="sub-label">•</span> Ek-3 Sağlık Tesisleri Arası Vaka Nakil Talep Formu</li>
+                        <li><span class="sub-label">•</span> Ek-9 Sağlık Tesisleri Arası Vaka Nakil Talep Formu</li>
+                    </ul>
+                    <hr style="margin: 14px 0; border: none; border-top: 1px solid #e5e7eb;">
+                    <p><strong>Nakil Talep İşlemleri Akış Şeması Genel Kuralları:</strong></p>
+                    <ul class="sub-list">
+                        <li><span class="sub-label">1.</span> Tüm nakil talepleri HBYS üzerinden gönderilmelidir.</li>
+                        <li><span class="sub-label">2.</span> Epikriz bilgisi, sevk esası tanı, tetkik sonuçları tam işlenmelidir.</li>
+                        <li><span class="sub-label">3.</span> Sisteme düşmeyen talepler işleme alınmaz.</li>
+                        <li><span class="sub-label">4.</span> Var ise tetkik, konsültasyon notlarının çıktıları Çanakkale SKKM'ye (E-posta, WP, Fax) yoluyla iletilmeli ve çıktıları sevk alan 112 ekibine teslim edilmelidir.</li>
+                        <li><span class="sub-label">A)</span> <strong>Senaryo A (Hasta Yenidoğan İse):</strong> Ek-7 Yenidoğan Sevk ve Nakil Talep Formu doldurulur; Fax, E-posta veya WP ile gönderilir, çıktıları sevk alan 112 ekibine teslim edilir.</li>
+                        <li><span class="sub-label">B)</span> <strong>Senaryo B (Hava Ambulans Talebi Var İse):</strong> (1) Hava Ambulans Talep Formu (boy-kilo, muayene ve tetkik sonuçları tam olmalı), (2) Doktor, hasta, hasta yakını Onam Formu (el yazısı ile imza, ad-soyad, telefon no olmalı), (3) Hasta kimlik fotokopisi (reşit değilse ebeveyn kimlik fotokopisi) Fax/E-posta/WP ile gönderilir; (4) HBYS nakil talebi çıktısı SKKM tarafından ASOS'a yüklenir; (5) Bölge iller için ASOS Helikopter Ambulans Talep Girişi yapılır.</li>
+                        <li><span class="sub-label">C)</span> <strong>Senaryo C (HBYS Sisteminde Sorun Var İse):</strong> Epikriz, Ek-3 ve Ek-9 Sağlık Tesisleri Arası Vaka Nakil Talep Formları Fax, E-posta veya WP ile gönderilir ve çıktıları sevk alan 112 ekibine teslim edilir.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABLO 5: SAKOM KRİTERLERİ -->
+        <section class="section-block" id="ek-sakom">
+            <div class="section-header">
+                <h3>Tablo 5: SAKOM'a Bildirilmesi Gereken Afet ve Acil Durum Kriterleri</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">SAKOM Yönergesi Ek-6 Afet ve Acil Durum Kriterleri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th style="width: 90px;">Kriter No</th><th>Olay / Durum Tanımı</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>1)</strong></td><td>Trafik kazalarında; en az 5 ex veya 10 yaralı ve üzerinde etkilenen olması durumunda,</td></tr>
+                            <tr><td><strong>2)</strong></td><td>Karbon monoksitten etkilenme, yangın, sivil çatışma veya silahlı saldırı olaylarında; etkilenen kişi sayısının 5 ve üzeri olması durumunda,</td></tr>
+                            <tr><td><strong>3)</strong></td><td><strong>Ayrıca etkilenen kişi sayısına bakılmaksızın;</strong></td></tr>
+                            <tr><td><strong>3a.</strong></td><td>Güvenlik görevlilerinin (polis, asker, korucu ve bekçi) maruz kaldığı terör kaynaklı (operasyon, çatışma, EYP, mayın patlamaları) olaylar ve resmi araçlarının (polis/askeri araç) karıştığı trafik kazalarında,</td></tr>
+                            <tr><td><strong>3b.</strong></td><td>Her türlü patlama olayında (doğalgaz, terör, endüstriyel vb. kaynaklı),</td></tr>
+                            <tr><td><strong>3c.</strong></td><td>KBRN ile ilişkilendirilebilecek her türlü olayda (terör, endüstriyel kaza, patlama vb. olaylar),</td></tr>
+                            <tr><td><strong>3d.</strong></td><td>Her türlü toplu gıda (5 kişi ve üzerinde olanlar), içme suyu, inhalasyon yoluyla (sebebi bilinmeyen koku vb.) insan sağlığını tehdit eden etkilenmelerde,</td></tr>
+                            <tr><td><strong>3e.</strong></td><td>Her türlü doğa kaynaklı afetlerde (deprem, sel baskını, çığ düşmesi, toprak kayması, kaya düşmesi vb.),</td></tr>
+                            <tr><td><strong>3f.</strong></td><td>Her türlü maden kazaları,</td></tr>
+                            <tr><td><strong>3g.</strong></td><td>Yangınlar (Bakanlığımıza ait sağlık tesisleri, resmi kurum ve kuruluş, rafineri, gemi, orman yangınları, fabrika vb.),</td></tr>
+                            <tr><td><strong>3h.</strong></td><td>Her türlü toplumsal olayda (grev, lokavt, miting, eylem, vb.),</td></tr>
+                            <tr><td><strong>3i.</strong></td><td>Acil Sağlık Hizmetleri'nde çalışan personelin görev başında geçirdiği ambulans kazaları ve kendi aracı ile geçirdikleri yaralanmalı kazalarda,</td></tr>
+                            <tr><td><strong>3j.</strong></td><td>Toplum tarafından bilinen, tanınan (siyasetçi, sanatçı, iş adamı vb.) ve bu kişilerin karıştığı veya etkilendiği bir olay sonrası basında haber olması muhtemel durumların,</td></tr>
+                            <tr><td><strong>3k.</strong></td><td>Her türlü deniz, demiryolu, havayolu aracı kazasında,</td></tr>
+                            <tr><td><strong>3l.</strong></td><td>Mültecilerin başka ülkelere kaçak geçişi esnasında ülke sınırlarımız içerisinde denizde mahsur kalma, kaza ve kaybolma olaylarında,</td></tr>
+                            <tr><td><strong>3m.</strong></td><td>Zorlu iklim, doğa ve coğrafi koşullarda her türlü kaybolma ve kurtarma operasyonlarında,</td></tr>
+                            <tr><td><strong>3n.</strong></td><td>Ulusal basına yansıması muhtemel her türlü olayda, ivedi şekilde bilgi verilmesi gerekmektedir.</td></tr>
+                            <tr><td><strong>4)</strong></td><td>SAKOM veya İl SAKOM tarafından her türlü bilgi talebinde (yukarıdaki kriterler dışında olan olaylar dâhil) ivedilikle bilgi akışı sağlanmalıdır.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABLO 6-7: NAKİL BÖLGELERİ VE REPLANTASYON -->
+        <section class="section-block" id="ek-bolgeler">
+            <div class="section-header">
+                <h3>Tablo 6 ve Tablo 7: Nakil Bölgeleri ve Replantasyon Algoritması</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 6. İlçe Hastanelerinin Merkez Hastane Nakil Bölgeleri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nakil Eden İlçe Hastanesi</th>
+                                <th>Nakil Alan Merkez Hastanesi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Ayvacık Devlet Hastanesi</td><td rowspan="5" style="vertical-align: middle; font-weight: 600; background-color: #f8fafc;">Çanakkale Onsekiz Mart Üniversitesi Hastanesi (ÇOMÜ)</td></tr>
+                            <tr><td>Bayramiç Devlet Hastanesi</td></tr>
+                            <tr><td>Ezine Devlet Hastanesi</td></tr>
+                            <tr><td>Bozcaada Entegre Sağlık Tesisi</td></tr>
+                            <tr><td>Gökçeada Devlet Hastanesi</td></tr>
+                            <tr><td>Çan Devlet Hastanesi</td><td rowspan="7" style="vertical-align: middle; font-weight: 600; background-color: #f8fafc;">Çanakkale Mehmet Akif Ersoy Devlet Hastanesi (ÇMAEDH)</td></tr>
+                            <tr><td>Biga Devlet Hastanesi</td></tr>
+                            <tr><td>Gelibolu Devlet Hastanesi</td></tr>
+                            <tr><td>Lapseki Devlet Hastanesi</td></tr>
+                            <tr><td>Yenice Devlet Hastanesi</td></tr>
+                            <tr><td>Eceabat Devlet Hastanesi</td></tr>
+                            <tr><td>Özel Royal Hastanesi</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 7. Replantasyon Vaka Algoritması (112 KKM Sevk Organizasyonu)</span>
+                <div class="madde-body">
+                    <ul class="sub-list">
+                        <li><span class="sub-label">1.</span> <strong>Replantasyon Vakası:</strong> 112 KKM'yi arayan hasta veya acil servis başvurusu alınır.</li>
+                        <li><span class="sub-label">2.</span> <strong>Merkez Sorgulama:</strong> Eşlik eden yaralanmaları dikkate alarak EK-1 listedeki replantasyon merkezleri aranır.</li>
+                        <li><span class="sub-label">3.</span> <strong>Merkez Belirleme:</strong> Uygun replantasyon merkezi belirlenir (Sorun çıkarsa sağlık tesisi yönetimi aranır).</li>
+                        <li><span class="sub-label">4.</span> <strong>Sevk ve Takip:</strong> Ambulans yönlendirilir, hastanın akıbeti takip edilir ve kayıt altına alınır.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABLO 8: YOĞUN BAKIM YATAKLARI -->
+        <section class="section-block" id="ek-yogunbakim">
+            <div class="section-header">
+                <h3>Tablo 8: Çanakkale Hastaneleri Yoğun Bakım Seviyelerine Göre Yatak Bilgileri</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">Tablo 8. Yoğun Bakım Yatak ve Ventilatör Kapasiteleri</span>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kurum Adı</th>
+                                <th>Klinik</th>
+                                <th>Yatak</th>
+                                <th>Ventilatör</th>
+                                <th>Seviye</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>9</td><td>5</td><td>1</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>6</td><td>0</td><td>1</td></tr>
+                            <tr><td>Biga Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>8</td><td>0</td><td>1</td></tr>
+                            <tr><td>Çan Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Ezine Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>5</td><td>0</td><td>1</td></tr>
+                            <tr><td>Gelibolu Şehit Koray Onay Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>2</td><td>1</td></tr>
+                            <tr><td>Gökçeada Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Lapseki Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Özel Biga Royal Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Özel Biga Royal Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>4</td><td>0</td><td>1</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Koroner Yoğun Bakım</td><td>9</td><td>5</td><td>2</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Nöroloji Yoğun Bakım</td><td>8</td><td>8</td><td>2</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>7</td><td>5</td><td>2</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Çocuk Yoğun Bakımı</td><td>9</td><td>3</td><td>2</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>8</td><td>8</td><td>2</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Koroner Yoğun Bakım</td><td>8</td><td>3</td><td>2</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Nöroloji Yoğun Bakım</td><td>8</td><td>6</td><td>2</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>11</td><td>3</td><td>2</td></tr>
+                            <tr><td>Biga Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>8</td><td>8</td><td>2</td></tr>
+                            <tr><td>Çan Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>8</td><td>8</td><td>2</td></tr>
+                            <tr><td>Ezine Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>6</td><td>5</td><td>2</td></tr>
+                            <tr><td>Gelibolu Şehit Koray Onay Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>4</td><td>4</td><td>2</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Anestezi ve Reanimasyon Yoğun Bakım</td><td>21</td><td>21</td><td>3</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Çocuk Yoğun Bakımı</td><td>7</td><td>7</td><td>3</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Göğüs Hastalıkları Yoğun Bakım</td><td>4</td><td>4</td><td>3</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>KVC Yoğun Bakım</td><td>6</td><td>6</td><td>3</td></tr>
+                            <tr><td>Çanakkale Onsekiz Mart Üniversitesi Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>5</td><td>3</td><td>3</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Anestezi ve Reanimasyon Yoğun Bakım</td><td>11</td><td>11</td><td>3</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>18</td><td>18</td><td>3</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>KVC Yoğun Bakım</td><td>7</td><td>7</td><td>3</td></tr>
+                            <tr><td>Çanakkale Mehmet Akif Ersoy Devlet Hastanesi</td><td>Yenidoğan Yoğun Bakım</td><td>8</td><td>6</td><td>3</td></tr>
+                            <tr><td>Biga Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>10</td><td>8</td><td>3</td></tr>
+                            <tr><td>Ezine Devlet Hastanesi</td><td>Genel Yoğun Bakım</td><td>6</td><td>6</td><td>3</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- KAYNAKLAR VE RESİMLER -->
+        <section class="section-block" id="ek-kaynaklar">
+            <div class="section-header">
+                <h3>Kaynaklar ve HBYS Onay Süreci</h3>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">3. Kaynaklar</span>
+                <div class="madde-body">
+                    <ul class="sub-list">
+                        <li><span class="sub-label">a)</span> ASKOM toplantıları kararları</li>
+                        <li><span class="sub-label">b)</span> Acil Sağlık Hizmetleri Yönetmeliği</li>
+                        <li><span class="sub-label">c)</span> Acil Sağlık Hizmetleri Genel Müdürlüğü Hizmet Birimleri ve Görevleri Hakkında Yönerge</li>
+                        <li><span class="sub-label">d)</span> Yataklı Sağlık Tesislerinde Acil Servis Hizmetlerinin Uygulama Usul Ve Esasları Hakkında Tebliğ</li>
+                        <li><span class="sub-label">e)</span> Nakil talep formları ve bilgileri (Çanakkale İl Ambulans Servisi Başhekimliği)</li>
+                        <li><span class="sub-label">f)</span> Pratisyen Tabiplerin Hasta Yatırmaları ve Uzman Tabiplerin Hasta Bakma Yaş Sınırı genelgesi</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="madde-card searchable-item">
+                <span class="madde-title">4. Resimler: Hastane HBYS Sisteminde Nakil Onay Süreci (Panates)</span>
+                <div class="madde-body">
+                    <p><strong>Sorumlu Personel Onayı ve ASOS Gönderimi:</strong> Sorumlu personel, "Sevk Modülü" veya "Yönetici Modülü" altında bulunan Sevk Onay Butonu ile kendisine gelen vaka bilgisini görüntüler. Sorumlu personel, gerekli kontrolleri yaptıktan sonra onay vererek ASOS gönderimini tamamlar. Bu onay süreci, sevk işleminin tamamlanması için zorunludur. İptal işlemi de sorumlu kontrolünde ve onayında olmaktadır.</p>
+                </div>
+            </div>
+        </section>
+    
+  </div>
+</div>
+
+
+<footer class="ort-alt" data-ort-alt></footer>
+</div>
+
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const searchStats = document.getElementById('searchStats');
+    const noResults = document.getElementById('noResults');
+    const cards = Array.from(document.querySelectorAll('.searchable-item'));
+    const sections = Array.from(document.querySelectorAll('.section-block'));
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+
+    cards.forEach(card => {
+        card.dataset.originalHtml = card.innerHTML;
+    });
+
+    function normalizeTurkish(str) {
+        return str.toLocaleLowerCase('tr-TR');
+    }
+
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightText(element, query) {
+        if (!query) return;
+        const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
+        const textNodes = [];
+        let node;
+        while (node = walker.nextNode()) {
+            if (node.nodeValue.trim().length > 0 && !['SCRIPT', 'STYLE', 'MARK'].includes(node.parentNode.tagName)) {
+                textNodes.push(node);
+            }
+        }
+        textNodes.forEach(textNode => {
+            const val = textNode.nodeValue;
+            if (regex.test(val)) {
+                const span = document.createElement('span');
+                span.innerHTML = val.replace(regex, '<mark>$1</mark>');
+                textNode.parentNode.replaceChild(span, textNode);
+            }
+        });
+    }
+
+    function performSearch() {
+        const rawQuery = searchInput.value.trim();
+        const query = normalizeTurkish(rawQuery);
+        clearBtn.style.display = rawQuery.length > 0 ? 'inline-block' : 'none';
+
+        let visibleCards = 0;
+
+        cards.forEach(card => {
+            card.innerHTML = card.dataset.originalHtml;
+            const text = normalizeTurkish(card.textContent);
+            if (!query || text.includes(query)) {
+                card.style.display = '';
+                visibleCards++;
+                if (query) {
+                    highlightText(card, rawQuery);
+                }
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        sections.forEach(section => {
+            const sectionCards = Array.from(section.querySelectorAll('.searchable-item'));
+            const hasVisible = sectionCards.some(c => c.style.display !== 'none');
+            section.style.display = hasVisible ? '' : 'none';
+        });
+
+        if (rawQuery.length === 0) {
+            searchStats.textContent = 'Tüm maddeler gösteriliyor';
+            noResults.style.display = 'none';
+        } else {
+            searchStats.textContent = `${visibleCards} sonuç bulundu`;
+            noResults.style.display = visibleCards === 0 ? 'block' : 'none';
+        }
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        performSearch();
+        searchInput.focus();
+    }
+
+    searchInput.addEventListener('input', performSearch);
+
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            if (section.style.display === 'none') return;
+            const sectionTop = section.offsetTop - 130;
+            if (window.scrollY >= sectionTop) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (current && link.getAttribute('href') === `#${current}`) {
+                link.classList.add('active');
+            }
+        });
+    });
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').classList.toggle('open');
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 900) {
+                toggleSidebar();
+            }
+        });
+    });
+</script>
+<script>
+/* Oturum ve yetki: giriş yapmamış kullanıcı ana sayfaya gider; sayfa herkese açıktır. */
+(async()=>{
+  const{data:{user}}=await db.auth.getUser();
+  if(!user){location.href='index.html';return}
+  const{data:p}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(!p||!p.aktif){location.href='index.html';return}
+  if(!ortakKullanici(p))return;
+  document.getElementById('app').classList.remove('hide');
+})();
+</script>
+</body>
+</html>

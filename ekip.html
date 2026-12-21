@@ -344,7 +344,7 @@ button.okbtn:hover{filter:brightness(1.12)}
 <div id="login" class="hide"></div>
 
 <div id="app" class="hide">
-  <div class="ek-ust">
+  <div class="ek-ust" style="display:none">   <!-- ekip bilgisi / Yenile satırı gösterilmez; öğeler JS için durur -->
     <div id="ekipBilgi" class="ek-bilgi"></div>
     <div class="ek-ara">
       <button type="button" class="b g" id="btnYenile">🔄 Yenile</button>
@@ -354,25 +354,14 @@ button.okbtn:hover{filter:brightness(1.12)}
 
   <main>
     <div class="tabs" id="mainTabs">
-      <button type="button" class="tab active" data-tab="dashboard">Dashboard</button>
-      <button type="button" class="tab" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
+      <button type="button" class="tab active" data-tab="kontrol">Kontrol &amp; Sorunlu Formlar <span class="pill" id="cntKontrol">0</span></button>
       <button type="button" class="tab" data-tab="hata">Nöbet Listesi Hataları <span class="pill" id="cntHata">0</span></button>
       <button type="button" class="tab" data-tab="vakalar">Vaka Formu <span class="pill" id="cntVakalar">0</span></button>
       <button type="button" class="tab" data-tab="sunu" style="margin-left:auto">📊 Vaka Sayıları</button>
     </div>
 
-    <!-- DASHBOARD PANELİ (İLK AÇILAN EKRAN) -->
-    <section id="viewDashboard" class="panel">
-      <div class="d-head">
-        <h2>Dashboard</h2>
-        <span class="note" id="dashMeta"></span>
-      </div>
-      <div id="dashKpi" class="kpi-grid"></div>
-      <div id="dashOzet"></div>
-    </section>
-
     <!-- KONTROL FORMU & SORUNLU FORMLAR PANELİ -->
-    <section id="viewKontrol" class="panel hide">
+    <section id="viewKontrol" class="panel">
       <div class="d-head">
         <h2>Eksik Kontrol Formları</h2>
         <span class="note" id="kfMeta"></span>
@@ -481,7 +470,7 @@ let nobetKayitlari = [];
 let vakaHatalari = [];
 let vakaSatirlari = [];
 let expKontrol = [], expSorunlu = [], expNobet = { tarih: "", satirlar: [] }, expVaka = [];
-let aktifTab = "dashboard";
+let aktifTab = "kontrol";
 let nobetHatalari = [], nobetHataMesaji = "";
 
 async function oturumAc() {
@@ -647,7 +636,6 @@ function renderAktif() {
   $("#cntKontrol").textContent = girilmeyenler.length;
   $("#cntSorunlu").textContent = sorSayi;
 
-  renderDashboard(kfKayit, sorKayit, girilmeyenler);
   renderKontrol(kfKayit, girilmeyenler);
   renderSorunlu(sorKayit);
   renderVakalar(seciliTarih);
@@ -659,51 +647,6 @@ function eksikMetni(list) {
   const kuvoz = list.filter(f => f.tip === "kuvoz").length;
   const diger = list.length - kuvoz;
   return kuvoz ? diger + " + " + kuvoz + " küvöz" : String(diger);
-}
-
-function renderDashboard(kfKayit, sorKayit, girilmeyenler) {
-  const seciliTarih = $("#tarihSec").value;
-  const sorDetay = Array.isArray(sorKayit?.detay) ? sorKayit.detay : [];
-  const sorSayi = sorKayit?.ozet?.sorun_satir ?? sorDetay.length;
-  const vakaArr = tumVakaSatirlari();
-
-  $("#dashMeta").textContent = kfKayit ? ("Tarih: " + fmtTarih(kfKayit.tarih) + " · Güncelleme: " + fmtZaman(kfKayit.updated_at)) : "";
-
-  // Her kutu: solda başlık + sayı, sağda liste (taşarsa yan çubukla kaydırılır)
-  const kutu = (sinif, baslik, sayi, icerik) =>
-    '<section class="dash-bolum ' + sinif + '">' +
-      '<div class="dash-sol"><div class="dash-baslik">' + baslik + '</div><div class="dash-sayi">' + sayi + '</div></div>' +
-      '<div class="dash-sag">' + icerik + '</div>' +
-    '</section>';
-  const satir = (sol, sag) => '<div class="dash-satir"><span>' + sol + '</span>' + (sag ? '<b>' + sag + '</b>' : '') + '</div>';
-  const bos = metin => '<div class="dash-bos">' + metin + '</div>';
-
-  // 1) Girilmeyen kontrol formları (küvöz ayrımlı sayı)
-  const kontrolIcerik = girilmeyenler.length
-    ? girilmeyenler.map(f => satir(esc(f.form) + (f.tip === "kuvoz" ? ' <span class="tag">Küvöz</span>' : ""), "")).join("")
-    : bos("Tüm kontrol formları girilmiş");
-
-  // 2) Sorunlu formlar: form adı ve soru
-  const sorunluIcerik = sorDetay.length
-    ? sorDetay.map(r => satir(esc(r.form) + '<small>' + esc(r.soru || "") + '</small>', "")).join("")
-    : bos("Sorunlu form kaydı yok");
-
-  // 3) Vaka hataları: hata başlığı ve kayıt sayısı
-  const vakaGrup = {};
-  vakaArr.forEach(v => { const k = v.tur || "Diğer"; vakaGrup[k] = (vakaGrup[k] || 0) + 1; });
-  const vakaIcerik = Object.keys(vakaGrup).length
-    ? Object.entries(vakaGrup).sort((x, y) => y[1] - x[1]).map(([k, n]) => satir(esc(k), n + " kayıt")).join("")
-    : bos("Vaka hatası yok");
-
-  $("#dashKpi").innerHTML =
-    kutu(girilmeyenler.length ? "t-red" : "t-green", "Girilmeyen Kontrol Formları", eksikMetni(girilmeyenler), kontrolIcerik) +
-    kutu(sorSayi ? "t-amber" : "t-green", "Sorunlu Form Satırları", sorSayi, sorunluIcerik) +
-    kutu(vakaArr.length ? "t-purple" : "t-green", "Vaka Hataları", vakaArr.length, vakaIcerik) +
-    kutu(nobetHatalari.length ? "t-red" : "t-green", "Nöbet Listesi Hataları", nobetHatalari.length,
-      nobetHatalari.length
-        ? nobetHatalari.map(h => satir(fmtTarih(h.nobet_tarihi) + '<small>' + esc(h.uyari || "") + '</small>', "")).join("")
-        : bos("Nöbet listesi hatası yok"));
-  $("#dashOzet").innerHTML = "";
 }
 
 function renderKontrol(kayit, girilmeyenler) {
@@ -917,7 +860,6 @@ function sekmeTikla(ev) {
   if (!b) return;
   aktifTab = b.dataset.tab;
   document.querySelectorAll(".tab[data-tab]").forEach(x => x.classList.toggle("active", x === b));
-  $("#viewDashboard").classList.toggle("hide", aktifTab !== "dashboard");
   $("#viewKontrol").classList.toggle("hide", aktifTab !== "kontrol");
   $("#viewVakalar").classList.toggle("hide", aktifTab !== "vakalar");
   $("#viewHata").classList.toggle("hide", aktifTab !== "hata");
@@ -966,12 +908,39 @@ $("#pwForm").addEventListener("submit", async e => {
 
 /* Ekip hesabı (profiles.rol = 'ekipler') ana giriş sayfasından girer ve doğrudan bu sayfaya gelir.
    Hesap adı ekip kodudur; yalnızca kendi ekibinin verisini görür. Yönetici önizleme için ekip.html?kod=1701 kullanır. */
+/* Yönetici için ekip seçici: Ekipler menüsü ekip.html'i kodsuz açar, burada ekip seçilir (ekip.html?kod=1701). */
+async function ekipSec() {
+  const kutu = $("#login");
+  kutu.classList.remove("hide");
+  kutu.style.cssText = "max-width:1400px;margin:16px auto;padding:0 16px";
+  const bas = document.createElement("h2");
+  bas.textContent = "Ekip seçin";
+  bas.style.cssText = "font-size:16px;margin:0 0 10px;color:#1e2f4f";
+  const liste = document.createElement("div");
+  liste.style.cssText = "display:flex;flex-wrap:wrap;gap:8px";
+  kutu.replaceChildren(bas, liste);
+  const { data, error } = await db.rpc("ekip_listesi");
+  if (error || !Array.isArray(data) || !data.length) { liste.textContent = "Ekip listesi alınamadı."; return; }
+  data.slice().sort((a, b) => String(a.kod).localeCompare(String(b.kod), "tr", { numeric: true })).forEach(x => {
+    const a = document.createElement("a");
+    a.href = "ekip.html?kod=" + encodeURIComponent(String(x.kod).trim());
+    a.textContent = String(x.kod).trim() + (x.istasyon ? " · " + x.istasyon : "");
+    a.style.cssText = "background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;font:600 13px system-ui,Segoe UI,Arial,sans-serif;color:#1e2f4f;text-decoration:none";
+    liste.appendChild(a);
+  });
+}
+
 async function baslat() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) { location.replace("index.html"); return; }
   const { data: p } = await db.from("profiles").select("id,adsoyad,rol,aktif,sifre_degisti").eq("id", session.user.id).maybeSingle();
   if (!p || !p.aktif) { await db.auth.signOut(); location.replace("index.html"); return; }
   const kod = p.rol === "ekipler" ? p.adsoyad : p.rol === "admin" ? new URLSearchParams(location.search).get("kod") : null;
+  if (!kod && p.rol === "admin") {               // yönetici Ekipler menüsünden gelince önce ekip seçer
+    if (!window.ortakKullanici(p)) return;
+    await ekipSec();
+    return;
+  }
   if (!kod) { location.replace("index.html"); return; }
   const { data, error } = await db.rpc("ekip_ben", { p_kod: kod });
   if (error || !Array.isArray(data) || !data.length) { alert("Ekip bilgisi alınamadı."); location.replace("index.html"); return; }
@@ -992,7 +961,10 @@ async function baslat() {
     bar.append(ad, geri);
     $("#app").insertBefore(bar, $("#app").firstChild);
   }
+  const bas = document.querySelector(".ort-ust h1 span");   // üst başlık: Çanakkale İASB / Ekipler / ekip kodu · istasyon adı
+  if (bas && bas.firstChild) bas.firstChild.textContent = "Çanakkale İASB / Ekipler / " + ekip.kod + (ekip.istasyon ? " · " + ekip.istasyon : "");
   await oturumAc();
+  if (ekip.ekipHesabi && p.sifre_degisti && new URLSearchParams(location.search).get("sifre")) $("#btnSifre").click();   // diğer sayfalardaki Şifre düğmesinden gelindi
   if (ekip.ekipHesabi && !p.sifre_degisti) {   // ilk girişte şifre değişikliği zorunlu
     $("#pwForm").reset();
     $("#pwErr").classList.add("hide");

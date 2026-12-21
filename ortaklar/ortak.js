@@ -5,6 +5,7 @@
   const SAYFALAR={
     index:['index.html','🏠 Ana Sayfa','Dashboard'],
     ajanda:['ajanda.html','🗓️ Ajanda','Kurumsal Ajanda'],
+    askom:['askom-kararlari.html','📑 ASKOM Kararları','ASKOM Kararları'],
     bildirim:['bildirim.html','🔔 Yardım/Bildirim','Yardım/Bildirim'],
     bulten:['bulten.html','📰 Bülten','Haftalık Bülten'],
     ambulans:['ambulans.html','🚑 Ambulans','Ambulans'],
@@ -21,7 +22,7 @@
     skkm:['skkm.html','🚨 SKKM','SKKM'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
     gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // menüde YOK; gorev-tanimlari.html doğrudan açılırsa başlığı çizilsin diye tanım duruyor
-    ekip:['ekip.html','📋 Ekip Portalı','Ekip Portalı'],
+    ekip:['ekip.html','🧑‍⚕️ Ekipler','Ekipler'],
     genel:['genel-bilgiler.html','ℹ️ Genel Bilgiler','Genel Bilgiler']   // menünün sağ ucunda durur (ajandadaki Kişisel sekmesi gibi)
   };
   // Sayfa yetkileri: yalnızca admin ya da ilgili birimin kullanıcısı. Yetkisiz kullanıcıya menüde görünmez, sayfa da ana sayfaya yönlendirir.
@@ -115,14 +116,14 @@ dialog::backdrop{background:rgba(11,20,40,.72);backdrop-filter:blur(4px)}
 <h1><i class="ort-amblem"><img src="logo-baslik.png" alt="İl Ambulans Servisi Başhekimliği Çanakkale" width="64" height="64"></i><span>Çanakkale İASB / ${SAYFALAR[aktif][2]}<small>İl Ambulans Servisi Başhekimliği</small></span></h1>
 <div class="ort-kul"><span id="clk"></span><b id="who"></b>
 ${dugme('adminbtn','yonetim','ort-am hide','🛡️ Yönetim')}
-${dugme('pwbtn','sifre',aktif==='ekip'?'hide':'','🔑 Şifre')}
+${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
-<div class="ort-menu${aktif==='ekip'?' hide':''}"><div class="ort-ic">${(()=>{
+<div class="ort-menu"><div class="ort-ic">${(()=>{
       const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
     const ust=['index','ajanda','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
-    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
+    return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('askom',SAYFALAR.askom)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
   })()}</div></div>`;
 
   const dd=$('ortBirimDd'),ddBtn=$('ortBirimBtn');
@@ -159,18 +160,10 @@ ${dugme('pwbtn','sifre',aktif==='ekip'?'hide':'','🔑 Şifre')}
   // Her sayfa profili bu fonksiyona verir. false dönerse sayfa veri yüklemeden durmalıdır:
   // ilk şifresini belirlememiş kullanıcı yalnızca ana sayfadaki şifre ekranını kullanabilir.
   window.ortakKullanici=p=>{
-    if(p.rol==='ekipler'){
-      if(aktif!=='ekip'){location.replace('ekip.html');return false}   // ekip hesapları yalnızca ekip sayfasını görür
-      // Ekip hesabında personel menüsü ve yönetim düğmesi gösterilmez; şifre düğmesi ekip sayfasının kendi ekranını açar.
-      document.querySelector('.ort-menu')?.classList.add('hide');
-      $('adminbtn').classList.add('hide');
-      $('who').textContent='👤 Ekip '+p.adsoyad;
-      try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:false,ortak:false}))}catch(e){}
-      return true;
-    }
-    document.querySelector('.ort-menu')?.classList.remove('hide');   // ekip sayfasında başta gizlidir; yönetici önizlemesinde açılır
+    const ekipHesabi=p.rol==='ekipler';   // ekip hesabı: Ekipler + herkese açık sayfalar (Ana Sayfa, Bildirim, Genel Bilgiler); Ajanda/Bülten yetkisi yok
     const ortak=!!p.ortak||p.rol==='skkm';
-    if(aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
+    // İlk şifre: ekip hesabı bunu ekip.html içinde belirler, diğerleri ana sayfada
+    if(!(ekipHesabi&&aktif==='ekip')&&aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace(ekipHesabi?'ekip.html':'index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
     const bdd=$('ortBirimDd'),blist=$('ortBirimList');
     if(bdd&&blist){
@@ -185,9 +178,11 @@ ${dugme('pwbtn','sifre',aktif==='ekip'?'hide':'','🔑 Şifre')}
       }
     }
     if(YETKI[aktif]&&!YETKI[aktif](p)){location.replace('index.html');return false}
-    const ek=p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
+    if(ekipHesabi){const mk=document.querySelector('.ort-menu a[data-mk="ekip"]');if(mk)mk.textContent='🧑‍⚕️ Ekip Menü'}   // ekip hesabında menü adı: Ekip Menü
+    if(ekipHesabi&&aktif!=='ekip')$('pwbtn').setAttribute('href','ekip.html?sifre=1');   // ekip şifresi ekip sayfasında değişir
+    const ek=ekipHesabi?'':p.rol==='admin'?'Yönetici':p.rol==='baskekim'?'Başhekim':(p.birimler||[]).join(', ');
     try{localStorage.setItem('ort_kullanici',JSON.stringify({ad:p.adsoyad,admin:p.rol==='admin',ortak}))}catch(e){}
-    $('who').textContent='👤 '+p.adsoyad+(ek?' ('+ek+')':'');
+    $('who').textContent=ekipHesabi?'👤 Ekip '+p.adsoyad:'👤 '+p.adsoyad+(ek?' ('+ek+')':'');
     yonetimGoster();
     return true;
   };
