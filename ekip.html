@@ -367,8 +367,8 @@ button.okbtn:hover{filter:brightness(1.12)}
         <span class="note" id="kfMeta"></span>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div id="tarihWrap" style="display:flex;align-items:center;gap:8px">
-            <label for="tarihSec" style="margin:0">Tarih:</label>
-            <select id="tarihSec" style="width:auto;padding:6px 10px;font-size:13px"></select>
+            <label for="kfTarih" style="margin:0">Tarih:</label>
+            <select id="kfTarih" style="width:auto;padding:6px 10px;font-size:13px"></select>
           </div>
           <span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="kontrol" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
         </div>
@@ -382,7 +382,14 @@ button.okbtn:hover{filter:brightness(1.12)}
       <div class="sub-card" id="viewSorunlu">
         <div class="d-head">
           <h2>Sorunlu Formlar <span class="pill" id="cntSorunlu" style="background:#fdecec;color:#b42318">0</span></h2>
-          <span class="note" id="sorMeta"></span><span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="sorunlu" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
+          <span class="note" id="sorMeta"></span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div id="sorTarihWrap" style="display:flex;align-items:center;gap:8px">
+            <label for="sorTarih" style="margin:0">Tarih:</label>
+            <select id="sorTarih" style="width:auto;padding:6px 10px;font-size:13px"></select>
+          </div>
+          <span class="dx-grp"><button type="button" class="dx-ico b g xls-btn" data-xls="sorunlu" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico b g" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
+        </div>
         </div>
         <div id="sorKpi" class="kpi-grid"></div>
         <div class="bar">
@@ -612,22 +619,28 @@ async function verileriGetir() {
   nobetKayitlari = tumGonderimler.filter(x => x.tur === "nobet_listesi");
   vakaHatalari = tumGonderimler.filter(x => x.tur === "vaka_hatasi");
 
-  const tarihler = [...new Set(tumGonderimler.map(x => x.tarih))].sort((a, b) => b.localeCompare(a));
-  const tSel = $("#tarihSec");
-  const onceki = tSel.value;
-  if (!tarihler.length) {
-    tSel.innerHTML = '<option value="">Kayıt yok</option>';
-  } else {
-    tSel.innerHTML = tarihler.map((t, i) => `<option value="${esc(t)}">${fmtTarih(t)}${i === 0 ? " (Son)" : ""}</option>`).join("");
-    if (tarihler.includes(onceki)) tSel.value = onceki;
-  }
+  tarihSecDoldur("#kfTarih", "kontrol_form");
+  tarihSecDoldur("#sorTarih", "sorunlu_form");
   renderAktif();
 }
 
+function tarihSecDoldur(selId, tur) {
+  const sel = $(selId);
+  const onceki = sel.value;
+  const tarihler = [...new Set(tumGonderimler.filter(x => x.tur === tur).map(x => x.tarih))].sort((a, b) => b.localeCompare(a));
+  if (!tarihler.length) {
+    sel.innerHTML = '<option value="">Kayıt yok</option>';
+  } else {
+    sel.innerHTML = tarihler.map((t, i) => `<option value="${esc(t)}">${fmtTarih(t)}${i === 0 ? " (Son)" : ""}</option>`).join("");
+    if (tarihler.includes(onceki)) sel.value = onceki;
+  }
+}
+
 function renderAktif() {
-  const seciliTarih = $("#tarihSec").value;
-  const kfKayit = tumGonderimler.find(x => x.tur === "kontrol_form" && (!seciliTarih || x.tarih === seciliTarih));
-  const sorKayit = tumGonderimler.find(x => x.tur === "sorunlu_form" && (!seciliTarih || x.tarih === seciliTarih));
+  const kfTarih = $("#kfTarih").value;
+  const sorTarih = $("#sorTarih").value;
+  const kfKayit = tumGonderimler.find(x => x.tur === "kontrol_form" && x.tarih === kfTarih);
+  const sorKayit = tumGonderimler.find(x => x.tur === "sorunlu_form" && x.tarih === sorTarih);
 
   const detay = Array.isArray(kfKayit?.detay) ? kfKayit.detay : [];
   const girilmeyenler = detay.filter(f => f.durum !== "Evet");
@@ -871,7 +884,8 @@ function tarihSecGorunurluk() {
   $("#tarihWrap").classList.toggle("hide", aktifTab === "hata" || aktifTab === "vakalar" || aktifTab === "sunu");
 }
 
-$("#tarihSec").onchange = renderAktif;
+$("#kfTarih").onchange = renderAktif;
+$("#sorTarih").onchange = renderAktif;
 $("#kfAra").oninput = renderAktif;
 $("#sorAra").oninput = renderAktif;
 $("#btnYenile").onclick = verileriGetir;
