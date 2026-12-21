@@ -68,7 +68,7 @@
 .ort-dd-list a.on{color:#fff!important;background:linear-gradient(135deg,#2c4a80,#14213b)!important}
 .ort-alt{text-align:center;padding:14px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;background:#fff}
 .ort-giris{border-top:1px solid #f1f5f9;margin-top:8px;padding-top:12px;text-align:center;font-size:11px;color:#94a3b8}
-@media(max-width:700px){.ort-ust h1{font-size:17px}#clk{width:100%;border:0}.ort-menu .ort-ic{flex-wrap:wrap;gap:0;padding:0 8px}.ort-menu a{padding:10px 8px;font-size:12.5px}}
+@media(max-width:700px){.ort-ust h1{font-size:17px}#clk{width:100%;border:0}.ort-menu .ort-ic{flex-wrap:wrap;gap:0;padding:0 8px}.ort-menu a{padding:10px 8px;font-size:12.5px}.ort-sag{margin-left:0;flex-wrap:wrap;max-width:100%;gap:0}}
 @media print{.ort-ust,.ort-menu,.ort-alt{display:none!important}}`;
   document.head.appendChild(css);
 
