@@ -499,7 +499,7 @@
 <div class="modal-bg" id="vkModal">
   <div class="modal">
     <h3>📤 Vaka Kontrol — Ekibe Gönder</h3>
-    <p class="note" style="margin:6px 0 12px;line-height:1.5">Listelenen vaka kayıtları ekip koduna göre ekip portalına gönderilir. Her ekibin önceki açık (yanıtlanmamış) vaka kayıtları bu listeyle değiştirilir.</p>
+    <p class="note" style="margin:6px 0 12px;line-height:1.5">Listelenen vaka kayıtları ekip koduna göre ekip portalına gönderilir. <b>Tüm Ekipler</b> seçilirse bütün ekiplerin eski Vaka Formu kayıtları silinir ve yalnızca bu liste görünür. Tek ekip seçilirse yalnızca o ekibin kayıtları yenilenir.</p>
     <label for="vkHedef" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Hedef Ekip</label>
     <select id="vkHedef" style="width:100%"></select>
     <div id="vkOzetKutu" class="kvkk-box" style="margin:10px 0"></div>
@@ -3126,6 +3126,21 @@ function infoHtml(ch, r) {
 
 let vkHazir = null;
 
+/* Gerçekten hiç hata yok mu? (işaret kaldırma, filtre veya eksik sütun yüzünden boş kalan liste sayılmaz) */
+function vkHataYok() {
+  return records.length > 0 && checks.every((ch, i) =>
+    NO_SEND.has(ch.sheet) || !ch.sendDefault || (!ch.blocked.length && !(results[i] || []).length));
+}
+
+/* Listeyi daraltan filtreler */
+function vkFiltreler() {
+  const f = [];
+  if ($("#rapFilterEkip").value) f.push("ekip");
+  if ($("#rapSearch").value.trim()) f.push("arama");
+  if (rapTip !== "all") f.push("kayıt türü sekmesi");
+  return f;
+}
+
 function vkGrupla(rows, kayitli) {
   const gruplar = new Map(), seen = new Set(), atlanan = new Set();
   let eksikKayit = 0, toplam = 0;
@@ -3164,7 +3179,7 @@ function vkOzetGuncelle() {
 }
 
 async function vkModalAc() {
-  if (!rapRows.length) { alert("Gönderilecek kayıt yok."); return; }
+  if (!rapRows.length && !(vkHataYok() && !vkFiltreler().length)) { alert("Gönderilecek kayıt yok."); return; }
   if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
   const { data: pk, error } = await asosDb.rpc("ekip_listesi");
   if (error) { alert("Ekip listesi alınamadı: " + error.message); return; }
@@ -3187,25 +3202,39 @@ $("#vkOnay").addEventListener("click", async () => {
   const msg = $("#vkDurumMsg"), btn = $("#vkOnay");
   if (!vkHazir) return;
   const h = $("#vkHedef").value;
-  const hedefler = h === "__ALL__" ? [...vkHazir.gruplar.entries()] : [[h, vkHazir.gruplar.get(h) || []]];
-  if (!hedefler.length || !hedefler[0][1].length) {
+  const tumu = h === "__ALL__";
+  const hedefler = tumu ? [...vkHazir.gruplar.entries()] : [[h, vkHazir.gruplar.get(h) || []]];
+  /* Boş gönderim yalnızca gerçekten hata yoksa (eski kayıtları temizlemek için) yapılır */
+  if (!hedefler.length && !(tumu && vkHataYok())) {
     msg.style.color = "#b42318"; msg.textContent = "Gönderilecek kayıt yok."; return;
+  }
+  if (tumu) {
+    const f = vkFiltreler();
+    const soru = (f.length ? "DİKKAT: Listede filtre açık (" + f.join(", ") + "). Filtre dışında kalan kayıtlar da ekiplerden silinecek.\n\n" : "") +
+      "Bütün ekiplerin eski Vaka Formu kayıtları silinecek" +
+      (hedefler.length ? " ve " + hedefler.length + " ekibe yeni liste yazılacak." : ". Gönderilecek hata olmadığı için ekranlar boş kalacak.") +
+      "\n\nDevam edilsin mi?";
+    if (!confirm(soru)) return;
   }
   btn.disabled = true;
   msg.style.color = "#1d5fd1"; msg.textContent = "Gönderiliyor…";
-  let tamam = 0, hata = null;
+  let hata = null;
   try {
-    const sonuc = await EkibeGonder.gonder({ db: asosDb, rpc: "kalite_vaka_gonder", kayitlar: hedefler.map(([ekip, satirlar]) => ({ ekip, satirlar })), kullanici: asosProfile, dosya: "Vaka Kontrol", gonderenId: true });
-    tamam = sonuc.gonderilen;
-  } catch (e) { hata = e.message || String(e); tamam = e.giden || 0; }
+    const { error } = await asosDb.rpc("asos_vaka_gonder", {
+      p_gonderi: hedefler.map(([ekip, satirlar]) => ({ ekip, satirlar })),
+      p_tumu: tumu,
+      p_dosya: "Vaka Kontrol"
+    });
+    if (error) hata = error.message;
+  } catch (e) { hata = e.message || String(e); }
   btn.disabled = false;
   if (hata) {
     msg.style.color = "#b42318";
-    msg.textContent = "Gönderim hatası (" + tamam + " ekip tamamlandı): " + hata;
+    msg.textContent = "Gönderim hatası (hiçbir kayıt değişmedi): " + hata;
     return;
   }
   $("#vkModal").classList.remove("open");
-  alert("✓ " + tamam + " ekibe gönderildi.");
+  alert(hedefler.length ? "✓ " + hedefler.length + " ekibe gönderildi." : "✓ Eski Vaka Formu kayıtları temizlendi.");
 });
 
 /* ==================== OLAY DİNLEYİCİLER ==================== */
