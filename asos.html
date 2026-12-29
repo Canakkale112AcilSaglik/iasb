@@ -556,7 +556,7 @@ const cmp = (a, b) => {
 const FIELDS = {
   D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", P:"KKM Protokol", S:"Ekip Sorumlusu",
   T:"Ekipteki Kişiler", V:"T.C. Kimlik No", W:"Hasta Adı", X:"Hasta Soyadı", Y:"Cinsiyet", AC:"Yeni Doğan", AD:"Yaş",
-  AE:"Yaş Detay", AP:"Olay Yeri", AT:"Sonuç", AU:"Sonuç Detay", AV:"Uğranılan Hastane", AW:"Nakledilen Hastane",
+  AE:"Yaş Detay", AP:"Olay Yeri", AQ:"Vaka Formu Dosyası", AR:"Dosya Sayısı", AT:"Sonuç", AU:"Sonuç Detay", AV:"Uğranılan Hastane", AW:"Nakledilen Hastane",
   AX:"Sevk Eden Hastane", AY:"Sevk Edilen İl (İl Dışı ise)", AZ:"Sevk Edilen Hastane", BC:"Nakil Sebebi",
   BG:"ICD10 Tanı Adı", BV:"Vakaya Çıkış Saati", BX:"Olay Yeri Varış Saati", CB:"Olay Yeri Ayrılış Saati",
   CO:"Meşguliyet Süresi sn", DQ:"Doktorun Sorguladığı Tarih",
@@ -587,6 +587,8 @@ function mapHeaders(rows) {
     if (!cols) { X[k] = 0; missing.push(k); return; }
     X[k] = cols[0]; found.push(k); if (cols.length > 1) dup.push(k);
   });
+  /* "Dosya Sayısı" başlığı birden fazlaysa Vaka Formu Dosyası'nın yanındakini al */
+  if (X.AQ && (best.pos[hkey(FIELDS.AR)] || []).includes(X.AQ + 1)) X.AR = X.AQ + 1;
   MAXC = Math.max(0, ...Object.values(X));
   return { hdrRow: best.hdrRow, found, missing, dup };
 }
@@ -686,6 +688,12 @@ const CFG_GROUPS = [
     title: "8. Palet Kullanımı Kayıtları",
     rule: "Palet Kullanım sütunu dolu/işaretli olan (boş, '-', '0', 'Hayır', 'Yok', 'Kullanılmadı' dışındaki) tüm vakaları hatalı kayıt olarak listeler.",
     exclude: "Palet Kullanım alanı boş, '-', '0', 'Hayır', 'Yok' veya 'Kullanılmadı' olan kayıtlar listelenmez.",
+    fields: []
+  },
+  {
+    title: "9. Vaka Formu Dosyası Yüklenmeyen Vakalar",
+    rule: "HBYS onayı olmayan ve hem Vaka Formu Dosyası hem Dosya Sayısı sıfır/boş olan vakaları listeler.",
+    exclude: "HBYS tarihi olan veya iki sütundan en az biri sıfırdan farklı olan kayıtlar listelenmez.",
     fields: []
   }
 ];
@@ -808,6 +816,14 @@ const INFO = {
     protokol: () => PROT_YENIDOGAN,
     dilHata: "hasta 28 günden büyük olduğu halde “Yeni doğan” işareti konulmuştur",
     dilAlan: ["Yeni doğan işareti: kaldırılacaktır", "GKS: ………………………………"]
+  },
+
+  "Vaka Formu Yok": {
+    todo: "HBYS onaysız vakalarda ıslak imzalı vaka formu doldurulmalıdır. Lütfen Formunuzu doldurup yükleyiniz. (Form yüklemek için vakayı aktif etmeye gerek yoktur, direkt düzenleden giriş yapıp ekleyebilirsiniz)",
+    adimlar: () => [
+      "Islak imzalı vaka formunu doldurun.",
+      "Vakayı aktif etmeden, <b>düzenle</b>den giriş yapıp formu yükleyin."
+    ]
   },
 
   /* ---- Yalnızca yönetici kontrolü olan listeler (ekiplere gönderilmez) ---- */
@@ -968,6 +984,12 @@ function buildChecks() {
         return (r[X.AE] !== "" && !a.yil && !a.ay && a.n < 28) || (isZero(r[X.AD]) && r[X.AE] === "");
       } },
 
+    { sheet: "Vaka Formu Yok", group: "kontrol", sendDefault: true, title: "Vaka Formu Dosyası Yüklenmeyen Vakalar",
+      todo: INFO["Vaka Formu Yok"].todo, info: INFO["Vaka Formu Yok"],
+      desc: "HBYS onayı (Doktorun Sorguladığı Tarih) olmayan ve hem Vaka Formu Dosyası hem Dosya Sayısı sıfır/boş olan vakalar.",
+      cols: ["E","P","J","AT","AQ","AR","DQ","S"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","VAKA FORMU DOSYASI","DOSYA SAYISI","HBYS TARİHİ","EKİP SOR"], sort: 0,
+      test: r => ["", "-", "0"].includes(String(r[X.DQ] ?? "").trim()) && isZero(r[X.AQ]) && isZero(r[X.AR]) },
     { sheet: "TUTAR 0", group: "kontrol", sendDefault: false, title: "Hasta Kaydı Olup Tutarı 0 Olanlar",
       todo: INFO["TUTAR 0"].todo, info: INFO["TUTAR 0"],
       desc: "Hasta adı, soyadı veya T.C. kimlik numarası dolu olup Tutar alanı 0 olan vakalar. Ekiplere gönderilmez.",
@@ -1116,7 +1138,7 @@ function render() {
   applyTabVisibility();
   if (!records.length) return;
 
-  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan" || checks[i].group === "havadeniz" || checks[i].sheet === "Palet" || checks[i].sheet === "N Diğer") ? r.length : 0), 0);
+  const tot = results.reduce((a, r, i) => a + ((checks[i].group === "hatali" || checks[i].group === "yenidogan" || checks[i].group === "havadeniz" || checks[i].sheet === "Palet" || checks[i].sheet === "N Diğer" || checks[i].sheet === "Vaka Formu Yok") ? r.length : 0), 0);
   $("#sumTxt").textContent = "Toplam " + tot.toLocaleString("tr-TR") + " hatalı kayıt listelendi (ada listeleri hariç).";
 
   const card = (ch, i) => '<button class="card ' + (ch.blocked.length ? "blk" : results[i].length ? "bad" : "ok") + (i === sel ? " sel" : "") + '" data-i="' + i + '">' +
