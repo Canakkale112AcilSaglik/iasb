@@ -8,7 +8,8 @@
   const YETKI={
     // ekip hesapları (rol 'ekipler'): Ana Sayfa, Genel Bilgiler ve Yardım/Bildirim açık; Ajanda ve Bülten kapalı
     ajanda:p=>p.rol!=='ekipler',
-    bulten:p=>p.rol!=='ekipler',
+    // Bülten: ekip hesapları ve SKKM nöbet hesabı (rol 'skkm') göremez
+    bulten:p=>p.rol!=='ekipler'&&p.rol!=='skkm',
     ekip:p=>p.rol==='admin'||p.rol==='ekipler',
     ambulans:p=>p.rol==='admin'||birimde(p,'AMBULANS BAKIM BİRİMİ','TEKNİK BİRİM'),
     asos:p=>p.rol==='admin',
