@@ -19,7 +19,8 @@
     personel:['personel.html','👥 Personel','Personel'],
     tibbi_cihaz:['tibbi-cihaz.html','🩺 Tıbbi Cihaz','Tıbbi Cihaz'],
     arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
-    skkm:['skkm.html','🚨 SKKM','SKKM'],
+    skkm:['skkm.html','🚨 SKKM Nöbet','SKKM Nöbet'],
+    skkmbirim:['skkmbirim.html','🚨 SKKM Birimi','SKKM Birimi'],
     sakom:['sakom.html','📡 SAKOM','SAKOM'],
     gorev:['gorev-tanimlari.html','📋 Görev Tanımları Çalışması','Görev Tanımları Çalışması'],   // menüde YOK; gorev-tanimlari.html doğrudan açılırsa başlığı çizilsin diye tanım duruyor
     ekip:['ekip.html','🧑‍⚕️ Ekipler','Ekipler'],
