@@ -21,10 +21,10 @@
   .top .sub { font-size:14px; color:var(--muted); margin-top:4px; }
   .tools { display:flex; gap:8px; flex-wrap:wrap; }
 
-  .stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
-  .stat .n { font-size:24px; font-weight:700; color:var(--navy); line-height:1.1; }
-  .stat .l { font-size:13px; color:var(--muted); margin-top:2px; }
+  .stats { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:8px; margin-bottom:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:5px 12px; min-width:120px; }
+  .stat .n { font-size:18px; font-weight:700; color:var(--navy); line-height:1.15; }
+  .stat .l { font-size:11px; color:var(--muted); }
 
   .btn { font-family:inherit; font-size:15px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:10px 14px; min-height:44px; cursor:pointer; }
   .btn:hover:not(:disabled) { border-color:#b8c2d0; }
@@ -96,7 +96,7 @@
   .hold-l label:last-child { border-bottom:0; }
   .hold-l input { width:20px; height:20px; accent-color:var(--amber); }
   .hint { color:var(--muted); font-size:14px; padding:6px 0; }
-  .modal { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:40; }
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:40; width:auto; max-width:none; max-height:none; border-radius:0; box-shadow:none; }
   .modal[hidden] { display:none; }
   .modal-kutu { background:#fff; border-radius:16px; max-width:600px; width:100%; max-height:92vh; overflow:auto; padding:22px 22px 18px; position:relative; box-shadow:0 20px 50px rgba(0,0,0,.25); }
   .modal-x { position:absolute; top:10px; right:10px; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:#fff; font-size:18px; cursor:pointer; color:var(--muted); }
@@ -136,20 +136,16 @@
   .g-ust { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; }
   .g-donem { display:flex; gap:6px; flex-wrap:wrap; }
   .g-donem .btn[aria-pressed="true"] { background:var(--navy); border-color:var(--navy); color:#fff; }
-  .g-lejant { display:flex; flex-wrap:wrap; gap:14px; margin:12px 0 6px; font-size:14px; }
-  .g-lejant i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .g-baslik { margin:16px 0 0; font-size:15px; font-weight:800; }
   .g-kaydir { overflow-x:auto; }
-  .g-alan { display:flex; gap:3px; min-width:max-content; padding-top:8px; }
-  .g-sutun { flex:1 0 30px; font-family:inherit; border:0; background:none; padding:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; color:var(--ink); border-radius:6px; }
-  .g-sutun:hover, .g-sutun[aria-pressed="true"] { background:#eef1f6; }
-  .g-cubuk { height:220px; width:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border-bottom:2px solid #b8c2d0; }
+  .g-alan { display:flex; gap:6px; min-width:max-content; padding-top:8px; }
+  .g-sutun { flex:1 0 66px; display:flex; flex-direction:column; align-items:center; }
+  .g-cubuk { min-height:200px; width:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border-bottom:2px solid #b8c2d0; }
   .g-cubuk b { font-size:12px; margin-bottom:2px; }
-  .g-cubuk span { display:block; width:20px; flex:none; }
-  .g-kod { font-size:11px; padding:5px 0; font-variant-numeric:tabular-nums; }
-  .k-kentsel { background:var(--kentsel); } .k-kirsal { background:var(--kirsal); } .k-nakil { background:var(--nakil); } .k-merkez { background:var(--merkez); }
+  .g-parca { width:58px; min-height:17px; border:0; border-top:1px solid #fff; padding:0; font-family:inherit; font-size:10px; font-weight:700; color:#fff; cursor:pointer; }
+  .g-kod { font-size:11px; padding:5px 0; }
 
   @media (max-width:760px) {
-    .stats { grid-template-columns:1fr; }
     .panel { grid-template-columns:1fr; }
     .top h2 { font-size:21px; }
   }
@@ -189,14 +185,14 @@
   <div class="g-ust">
     <h3 id="grafikBaslik">Ekiplerin görev grafiği</h3>
     <div class="g-donem" id="gDonem">
+      <button class="btn" type="button" data-gun="1" aria-pressed="true">1 gün</button>
       <button class="btn" type="button" data-gun="2" aria-pressed="false">2 gün</button>
       <button class="btn" type="button" data-gun="7" aria-pressed="false">7 gün</button>
-      <button class="btn" type="button" data-gun="30" aria-pressed="true">30 gün</button>
+      <button class="btn" type="button" data-gun="30" aria-pressed="false">30 gün</button>
       <button class="btn" type="button" data-gun="0" aria-pressed="false">Tümü</button>
     </div>
   </div>
-  <div class="g-lejant" id="gLejant"></div>
-  <div class="g-kaydir" id="gKaydir"><div class="g-alan" id="gAlan"></div></div>
+  <div id="gAlan"></div>
   <div class="note" id="gDetay" aria-live="polite"></div>
 </section>
 
@@ -272,10 +268,11 @@ function mesgul(d) {
 }
 
 /* ---- Grafik: ekip koduna göre kentsel / kırsal / nakil görevleri ---- */
-const G_TUR = [["kentsel","Kentsel"],["kirsal","Kırsal"],["nakil","Nakil"],["merkez","Merkez diğer"]];
-let G_GUN = 30;          // 0 = tümü
+const G_TUR = [["kentsel","Kentsel"],["kirsal","Kırsal"],["nakil","Nakil"]];
+/* İlçe içinde her ekibe ayrı renk (en kalabalık ilçede 8 ekip var) */
+const G_RENK = ["#1d4ed8","#c2410c","#15803d","#6d28d9","#b91c1c","#0f766e","#a16207","#be185d"];
+let G_GUN = 1;           // 0 = tümü
 let G_KAYIT = [];
-let G_SECILI = null;
 let G_HATA = "";
 let G_ISTEK = 0;
 
@@ -303,34 +300,33 @@ async function grafikYukle() {
 
 function grafikCiz() {
   const say = {};
-  EKIPLER.forEach(([kod]) => say[kod] = { kentsel:0, kirsal:0, nakil:0, merkez:0, top:0 });
-  const genel = { kentsel:0, kirsal:0, nakil:0, merkez:0 };
+  EKIPLER.forEach(([kod]) => say[kod] = { kentsel:0, kirsal:0, nakil:0 });
   G_KAYIT.forEach(g => {
     const s = say[g.ekip_kodu], t = gorevTuru(g.kuyruk);
-    if (!s || !(t in genel)) return;
-    s[t]++; s.top++; genel[t]++;
+    if (s && t in s) s[t]++;
   });
-  const enCok = Math.max(1, ...Object.values(say).map(s => s.top));
+  const gruplar = {};                                      // ilçe -> ekip kodları
+  EKIPLER.forEach(([kod, ist]) => (gruplar[ilceKodu(ist)] = gruplar[ilceKodu(ist)] || []).push(kod));
 
-  document.getElementById("gLejant").innerHTML = G_TUR.map(([t, ad]) =>
-    `<span><i class="k-${t}"></i>${ad}: <b>${genel[t]}</b></span>`).join("");
-
-  document.getElementById("gAlan").innerHTML = EKIPLER.map(([kod]) => {
-    const s = say[kod];
-    const ozet = `${kod} ${ISIM[kod]}: ${G_TUR.map(([t, ad]) => ad + " " + s[t]).join(", ")}`;
-    const parcalar = G_TUR.slice().reverse().map(([t]) =>
-      s[t] ? `<span class="k-${t}" style="height:${s[t] / enCok * 200}px"></span>` : "").join("");
-    return `<button type="button" class="g-sutun" data-kod="${kod}" aria-pressed="${G_SECILI === kod}" title="${esc(ozet)}" aria-label="${esc(ozet)}">
-      <span class="g-cubuk">${s.top ? `<b>${s.top}</b>` : ""}${parcalar}</span><span class="g-kod">${kod}</span></button>`;
+  document.getElementById("gAlan").innerHTML = G_TUR.map(([t, ad]) => {
+    const toplam = kodlar => kodlar.reduce((a, kod) => a + say[kod][t], 0);
+    const enCok = Math.max(1, ...Object.values(gruplar).map(toplam));
+    const sutunlar = Object.entries(gruplar).map(([ilce, kodlar]) => {
+      const n = toplam(kodlar);
+      const parcalar = kodlar.map((kod, i) => {
+        if (!say[kod][t]) return "";
+        const ozet = `${ad} · ${kod} ${ISIM[kod]}: ${say[kod][t]} görev`;
+        return `<button type="button" class="g-parca" style="height:${say[kod][t] / enCok * 180}px;background:${G_RENK[i % G_RENK.length]}" title="${esc(ozet)}" data-ozet="${esc(ozet)}">${kod} (${say[kod][t]})</button>`;
+      }).reverse().join("");                               // 1 nolu ekip en altta
+      return `<div class="g-sutun"><div class="g-cubuk">${n ? `<b>${n}</b>` : ""}${parcalar}</div><span class="g-kod">${esc(ilceAd(ilce))}</span></div>`;
+    }).join("");
+    return `<h4 class="g-baslik" style="color:var(--${t})">${ad}: ${toplam(Object.keys(say))}</h4><div class="g-kaydir"><div class="g-alan">${sutunlar}</div></div>`;
   }).join("");
 
   const d = document.getElementById("gDetay");
   if (G_HATA) d.textContent = "Grafik verisi alınamadı: " + G_HATA;
-  else if (G_SECILI) {
-    const s = say[G_SECILI];
-    d.innerHTML = `<b>${G_SECILI} · ${esc(ISIM[G_SECILI])}</b>: ${G_TUR.map(([t, ad]) => ad + " " + s[t]).join(", ")} · toplam ${s.top}`;
-  } else if (!G_KAYIT.length) d.textContent = "Bu dönemde görev kaydı yok.";
-  else d.textContent = "En eski kayıt " + saat(G_KAYIT[G_KAYIT.length - 1].zaman) + ". Ayrıntı için bir sütuna dokunun.";
+  else if (!G_KAYIT.length) d.textContent = "Bu dönemde görev kaydı yok.";
+  else d.textContent = "En eski kayıt " + saat(G_KAYIT[G_KAYIT.length - 1].zaman) + ". Ayrıntı için bir renge dokunun.";
 }
 
 document.getElementById("gDonem").addEventListener("click", e => {
@@ -341,12 +337,8 @@ document.getElementById("gDonem").addEventListener("click", e => {
   grafikYukle();
 });
 document.getElementById("gAlan").addEventListener("click", e => {
-  const b = e.target.closest("button[data-kod]");
-  if (!b) return;
-  G_SECILI = G_SECILI === b.dataset.kod ? null : b.dataset.kod;
-  const x = document.getElementById("gKaydir").scrollLeft;
-  grafikCiz();
-  document.getElementById("gKaydir").scrollLeft = x;
+  const b = e.target.closest("button[data-ozet]");
+  if (b) document.getElementById("gDetay").textContent = b.dataset.ozet;
 });
 
 /* ---- Veri ---- */
