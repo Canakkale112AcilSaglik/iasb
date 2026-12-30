@@ -7,1979 +7,226 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://adylgqlzumwnzgehqjwf.supabase.co; img-src 'self' data:; base-uri 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="112 İASB">
 <meta name="theme-color" content="#1e2f4f">
-<title>SKKM · Çanakkale 112 İASB</title>
+<title>SKKM Sevk Sırası · Çanakkale 112 İASB</title>
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  .card.ngb-stat{cursor:default}
-  .card.ngb-stat:hover{border-color:var(--line);transform:none;box-shadow:0 4px 12px rgba(30,47,79,.06)}
-  .card.ngb-sel{border:2px solid #1d5fd1!important;background:linear-gradient(135deg,#eef4ff,#e2ecff)!important;box-shadow:0 0 0 3px rgba(29,95,209,.22),0 8px 18px rgba(30,47,79,.14)!important;transform:translateY(-1px)}
-  .card.ngb-sel .t{color:#12233f;font-weight:700}
-
-    
-
-  
-
-  
-
-  
-  
-  .wrap-cell{white-space:normal;min-width:180px;max-width:340px}
-  .ngb-tbl th.sticky-col,.ngb-tbl td.sticky-col{position:sticky;left:0;z-index:2;background:#fff;border-right:2px solid #cbd5e1}
-  .ngb-tbl thead th.sticky-col{z-index:4;background:#e6edf9}
-  .ngb-tbl thead.ngb-hdr2{position:sticky;top:0;z-index:3}
-  .ngb-tbl thead.ngb-hdr2 th{position:static}
-  .ngb-tbl thead.ngb-hdr2 th.sticky-col{position:sticky;left:0;z-index:5;background:#e6edf9}
-  .ngb-grp-sep{border-left:2px solid #94a3b8!important}
-  .ngb-grp-row td{border-top:2px solid #cbd5e1}
-  .ngb-tbl tr.ngb-sum td{background:#eef4ff;font-weight:700;border-top:2px solid #1e2f4f}
-  .ngb-tbl tr.ngb-sum td.sticky-col{background:#eef4ff}
-  .ngb-num{text-align:right;font-variant-numeric:tabular-nums}
-  .ngb-zero{color:#94a3b8}
-  .ngb-pos{color:#12233f;font-weight:700}
-  .ngb-block{margin-top:14px;min-width:0;max-width:100%}
-  .ngb-subh{margin:0 0 6px;font-size:13.5px;font-weight:700;color:#12233f;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .ngb-ozet-wrap{max-width:680px}
-  .ngb-tc-badge{display:inline-block;background:#fff4d6;color:#8a5a00;border:1px solid #f0d9a0;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11.5px;font-variant-numeric:tabular-nums}
-  .ngb-tc-badge.hi{background:#fdecec;color:#b42318;border-color:#f5c2c0}
-
-  
-  .chip.warn{background:#fff4d6;border-color:#f0d9a0;color:#8a5a00}
-  .chip.bad{background:#fdecec;border-color:#f5c2c0;color:#b42318}
-  .chip.ok{background:#e6f6ec;border-color:#b5e2c6;color:#146c3a}
-
-  
-
-  /* ===== TEMA (portal görünümü) ===== */
-  @media screen{
-  body{background-color:#eef2f9;background-image:radial-gradient(circle at 0 0,rgba(56,132,220,.16),transparent 40%),radial-gradient(circle at 100% 100%,rgba(225,29,72,.08),transparent 40%),linear-gradient(rgba(30,47,79,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,79,.045) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-attachment:fixed;min-height:100vh}
-  header{position:relative;overflow:hidden;padding:20px 20px 22px;background:radial-gradient(circle at 12% 0,rgba(96,165,250,.42),transparent 42%),radial-gradient(circle at 92% 120%,rgba(225,29,72,.38),transparent 40%),linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b);box-shadow:0 10px 30px rgba(11,20,40,.28)}
-  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#2a78d6,#e11d48,#2a78d6)}
-  header>*{position:relative;z-index:1}
-  .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
-  .ort-amblem{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1e2f4f;box-shadow:0 0 0 6px rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.35);font-style:normal}
-  .ort-amblem svg{width:40px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  header h1{font-size:21px}
-  header h1 small{display:block;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#bfd3f2;margin-top:3px}
-  header p{max-width:560px;margin-top:6px}
-  .hd-nabiz{position:absolute!important;left:44%;bottom:6px;width:26%;height:46px;fill:none;stroke:#fb7185;stroke-width:2;opacity:.33;pointer-events:none;z-index:0!important}
-  button.hdr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
-  button.hdr-btn:hover{background:rgba(255,255,255,.18)}
-  button.hdr-btn.hdr-send{background:#1a8a4a;border-color:#1a8a4a}
-  .role-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 12px}
-  .panel-box{border-radius:18px;border-color:#dbe4f3;box-shadow:0 10px 28px rgba(30,47,79,.09)}
-  .main-tabs{gap:6px;padding:8px;background:rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);border:0}
-  .mtab{border-radius:12px;border-color:transparent;background:transparent}
-  .mtab:hover{background:#e8eef8}
-  .mtab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
-  button.pri{background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 14px rgba(30,47,79,.25)}
-  button.okbtn{background:linear-gradient(135deg,#22a05a,#14783d);border-color:transparent;box-shadow:0 6px 14px rgba(26,138,74,.25)}
-  button.pri:hover,button.okbtn:hover{filter:brightness(1.12)}
-  th{background:#e6edf9;color:#14213b}
-  input:focus,select:focus,textarea:focus{outline:3px solid rgba(42,120,214,.3);outline-offset:0}
-  .ort-alt{text-align:center;padding:18px;font-size:11px;color:#bfd3f2;background:linear-gradient(135deg,#0b1428,#1e2f4f 55%,#14213b)}
-  @media(max-width:760px){.hd-nabiz{display:none}.ort-amblem{width:44px;height:44px}header h1{font-size:17px}}
-  }
-  @media print{header,.ort-alt{display:none!important}}
+  body { background:#f4f6f8; }
+  .sira-ust { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:14px 22px 0; }
+  .sira-ust h2 { margin:0; font-size:20px; color:#1e2f4f; }
+  .note { font-size:12px; color:#6b7584; }
+  .sira-wrap { padding:14px 22px 24px; }
+  .wall { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
+  .baslik { grid-column:1 / -1; font-size:13px; color:#6b7584; text-transform:uppercase; letter-spacing:.06em; margin-top:8px; border-bottom:2px solid #dde2e8; padding-bottom:4px; }
+  .card { background:#fff; border:1px solid #dde2e8; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .card h3 { margin:0; font-size:16px; color:#1e2f4f; }
+  .card h3 small { display:block; font-size:12px; font-weight:400; color:#6b7584; margin-top:2px; }
+  .next { background:#c62828; color:#fff; border-radius:10px; padding:14px 10px; text-align:center; }
+  .next small { display:block; font-size:11px; opacity:.9; letter-spacing:.06em; }
+  .next b { display:block; font-size:22px; line-height:1.2; margin-top:4px; }
+  .next i { font-style:normal; font-size:13px; opacity:.85; }
+  .empty { background:#dde2e8; color:#6b7584; border-radius:10px; padding:14px 10px; text-align:center; font-size:14px; }
+  .acts { display:flex; flex-direction:column; gap:8px; }
+  .btn { padding:10px; border:1px solid #dde2e8; background:#fff; color:#1b2432; border-radius:9px; font-size:14px; cursor:pointer; font-family:inherit; }
+  .btn.ok { background:#2e7d32; border-color:#2e7d32; color:#fff; font-weight:600; font-size:15px; }
+  .btn.danger { color:#c62828; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  label.vk { display:flex; align-items:center; gap:8px; font-size:14px; border:1px solid #dde2e8; border-radius:9px; padding:9px 10px; cursor:pointer; user-select:none; background:#fff; }
+  label.vk input, .vakada input { width:18px; height:18px; }
+  .vakada { border-top:1px dashed #dde2e8; padding-top:8px; font-size:13px; }
+  .vakada .t { font-size:12px; color:#6b7584; margin-bottom:4px; }
+  .vakada label { display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; }
+  details { margin:0 22px 24px; background:#fff; border:1px solid #dde2e8; border-radius:12px; padding:10px 14px; }
+  details table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  details td, details th { border-bottom:1px solid #dde2e8; padding:6px 4px; text-align:left; }
 </style>
 </head>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="skkm"></div>
+
+<div class="sira-ust">
+  <div>
+    <h2>SKKM Sevk Sırası</h2>
+    <div class="note" id="durum">Yükleniyor…</div>
+  </div>
+  <button class="btn danger" id="sifirlaBtn">Tüm sıraları sıfırla</button>
+</div>
+
+<div class="sira-wrap"><div class="wall" id="icerik"></div></div>
+
+<details>
+  <summary>Son 2 günün sevk kayıtları</summary>
+  <div id="kayitlar"></div>
+</details>
+
+<details>
+  <summary>Ekip bazlı görev özeti (son 2 gün)</summary>
+  <div id="ozet"></div>
+</details>
+</div>
+
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
 <script src="ortaklar/ortak.js?v=3"></script>
-<script src="ortaklar/yardimci.js?v=3"></script>
-<script src="ortaklar/cevrimdisi.js?v=1"></script>
-<main>
-  <div id="wrapSkkm">
-    <div class="main-tabs" id="skkmMainTabs">
-      <button type="button" class="mtab active" data-mtab="hk">🏥 Hastane Koordinasyon</button>
-      <button type="button" class="mtab" data-mtab="hv">🚁 Hava Vaka</button>
-      <button type="button" class="danger" id="btnSkkmTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="SKKM bölümüne yüklenen tüm Excel verilerini temizler">🗑️ Temizle</button>
-    </div>
-    <div id="main_hk">
-      <div class="subtabs" id="skkmTabs">
-        <button type="button" class="stab active" data-stab="ngb">Nakil Görüşme Bilgileri</button>
-        <button type="button" class="stab" data-stab="nva">Nakil Vaka Araştırma</button>
-        <button type="button" class="stab" data-stab="nvi">Nakil Vaka İstatistik</button>
-        <button type="button" class="stab" data-stab="nvt">Nakil Vaka Talepleri</button>
-      </div>
-      <div id="skkmViews"></div>
-    </div>
-    <div id="main_hv" style="display:none"></div>
-  </div>
-</main>
-<footer class="ort-alt" data-ort-alt></footer>
-</div>
-<div id="toast" class="hide"></div>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-<script src="ortaklar/disa-aktar.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
-"use strict";
-const normAd = s => tr(String(s ?? "").replace(/\s+/g, " ").trim());
-const normKeyTr = s => normAd(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/İ/g, "I").replace(/ı/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
-const normTc = s => {
-  const t = String(s ?? "").replace(/\s+/g, "").trim();
-  if (!t || t === "-" || /^0+$/.test(t)) return "";
-  return t;
-};
-let HAST_KISA = {};   /* hastaneveri tablosundan: TR-BÜYÜK ad -> kısa ad */
-const kisaHastane = h => { const t = String(h ?? "").trim(); return HAST_KISA[t.toLocaleUpperCase("tr-TR")] || t; };
-async function hastaneKisaYukle(dbClient) {
-  try {
-    const { data, error } = await dbClient.from("hastaneveri").select("ad,kisa_ad").eq("kategori", "hastane").eq("aktif", true);
-    if (error) throw error;
-    HAST_KISA = {};
-    (data || []).forEach(r => { if (String(r.kisa_ad || "").trim()) HAST_KISA[String(r.ad).trim().toLocaleUpperCase("tr-TR")] = String(r.kisa_ad).trim(); });
-  } catch (e) { console.warn("Hastane kısa adları okunamadı:", e.message); }
-}
-
-
-
-function aoaToStyledHtml(aoa, twoRowHdr) {
-  if (!aoa || !aoa.length) return "";
-  const maxC = Math.max(1, ...aoa.map(r => r.length));
-  const baseTd = "border:1px solid #cbd5e1;padding:4px 8px;font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:10pt;vertical-align:middle;";
-  let html = '<table style="border-collapse:collapse;font-family:Calibri,\'Segoe UI\',Arial,sans-serif;font-size:10pt">';
-  for (let R = 0; R < aoa.length; R++) {
-    const row = aoa[R] || [];
-    const ilk = String(row[0] ?? "").trim().toLocaleUpperCase("tr-TR");
-    const isHdr = R === 0 || (twoRowHdr && R === 1);
-    const isSum = !isHdr && (ilk === "TOPLAM" || ilk === "GENEL TOPLAM");
-    html += "<tr>";
-    for (let C = 0; C < maxC; C++) {
-      const txt = String(row[C] ?? "").trim();
-      const tag = isHdr ? "th" : "td";
-      const isNum = !isHdr && C > 0 && /^%?\d[\d.,]*$/.test(txt);
-      let st = baseTd;
-      if (isHdr) st += "background-color:#1e2f4f;color:#ffffff;font-weight:bold;text-align:" + (C === 0 ? "left" : "center") + ";";
-      else if (isSum) st += "background-color:#dde8fa;color:#12233f;font-weight:bold;border-top:2px solid #1e2f4f;text-align:" + (isNum ? "right" : "left") + ";";
-      else {
-        const bg = R % 2 === 0 ? "#f8fafd" : "#ffffff";
-        st += "background-color:" + bg + ";color:#1c2430;" + (C === 0 ? "font-weight:bold;text-align:left;" : (isNum ? "text-align:right;" : "text-align:left;"));
-      }
-      html += "<" + tag + ' style="' + st + '">' + esc(txt) + "</" + tag + ">";
-    }
-    html += "</tr>";
-  }
-  html += "</table>";
-  return html;
-}
-
-async function kopyalaRenkliAoa(aoa, msgEl, twoRowHdr) {
-  const text = DisaAktar.tsv(aoa);
-  const html = aoaToStyledHtml(aoa, twoRowHdr);
-  let ok = false;
-  if (navigator.clipboard && window.ClipboardItem) {
-    try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": new Blob([html], { type: "text/html" }),
-          "text/plain": new Blob([text], { type: "text/plain" })
-        })
-      ]);
-      ok = true;
-    } catch (e) {}
-  }
-  if (!ok) {
-    const div = document.createElement("div");
-    div.contentEditable = "true";
-    div.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-    div.innerHTML = html;
-    document.body.appendChild(div);
-    try {
-      const range = document.createRange();
-      range.selectNodeContents(div);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      ok = document.execCommand("copy");
-      sel.removeAllRanges();
-    } catch (e2) {}
-    div.remove();
-  }
-  if (!ok) return DisaAktar.kopyala(aoa, msgEl);
-  if (msgEl) msgEl.textContent = "Renkli kopyalandı ✓ – Excel'e yapıştırabilirsiniz.";
-}
-
-
-/* ==================== NAKİL GÖRÜŞME BİLGİLERİ (NGB) ALANLARI ==================== */
-const NGB_FIELDS = {
-  talepTarihi: "Talep Tarihi",
-  sysTakip: "Sys Takip No",
-  nakilTuru: "Nakil Türü",
-  tc: "Hasta TC/Pasaport No",
-  hastaAd: "Hasta Adı Soyadı",
-  sevkIl: "Sevk Eden İl",
-  sevkIlce: "Sevk Eden İlçe",
-  sevkHastane: "Sevk Eden Hastane",
-  sevkKlinik: "Sevk Eden Klinik",
-  sevkNedeni: "Sevk Nedeni",
-  gorusmeZamani: "Görüşme Zamanı",
-  gorusulenKkmIli: "Görüşülen KKM İli",
-  gorusulenKkm: "Görüşülen KKM",
-  gorusulenHastane: "Görüşülen Hastane",
-  gorusenPersonel: "Görüşen Personel",
-  gorusmeTipi: "Görüşme Tipi",
-  gorusmeSonucu: "Görüşme Sonucu",
-  redNedeni: "Nakil Talep Red Nedeni",
-  iptalNedeni: "Nakil Talep İptal Nedeni",
-  aciklama: "Açıklama"
-};
-const NGB_ZORUNLU = new Set(["sevkIl", "gorusulenKkm", "gorusmeSonucu", "redNedeni", "iptalNedeni"]);
-
-const ngbColLetter = idx => {
-  let n = idx + 1, s = "";
-  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
-  return s;
-};
-
-function mapNgbHeaders(rows) {
-  const keys = Object.keys(NGB_FIELDS);
-  let best = { hdrRow: 0, hits: -1, pos: {} };
-  for (let R = 0; R < Math.min(rows.length, 10); R++) {
-    const row = rows[R]; if (!row) continue;
-    const pos = {};
-    for (let c = 0; c < row.length; c++) {
-      const t = Yardimci.hucreMetni(row[c]).trim(); if (!t) continue;
-      (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
-    }
-    const hits = keys.filter(k => pos[hkey(NGB_FIELDS[k])]).length;
-    if (hits > best.hits) best = { hdrRow: R, hits, pos };
-  }
-  const idx = {}, found = [], missing = [];
-  const allPosKeys = Object.keys(best.pos);
-  keys.forEach(k => {
-    let cols = best.pos[hkey(NGB_FIELDS[k])];
-    if (!cols && k === "tc") {
-      const alt = allPosKeys.find(h => h === hkey("T.C. Kimlik No") || h === hkey("TC Kimlik No") || (h.includes("TC") && (h.includes("PASAPORT") || h.includes("KİMLİK") || h.includes("KIMLIK"))));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "hastaAd") {
-      const alt = allPosKeys.find(h => h === hkey("Hasta Adı Soyadı") || h === hkey("Hasta Adı"));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "sevkIl") {
-      const alt = allPosKeys.find(h => h === hkey("Sevk Eden İl") || h === hkey("Sevk Eden Il"));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "sevkHastane") {
-      const alt = allPosKeys.find(h => h === hkey("Sevk Eden Hastane"));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "gorusulenKkm") {
-      const alt = allPosKeys.find(h => h === hkey("Görüşülen KKM"));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "gorusmeSonucu") {
-      const alt = allPosKeys.find(h => h === hkey("Görüşme Sonucu"));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "redNedeni") {
-      const alt = allPosKeys.find(h => h.includes(hkey("Red Nedeni")));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols && k === "iptalNedeni") {
-      const alt = allPosKeys.find(h => h.includes(hkey("İptal Nedeni")) || h.includes(hkey("Iptal Nedeni")));
-      if (alt) cols = best.pos[alt];
-    }
-    if (!cols) {
-      idx[k] = -1;
-      if (NGB_ZORUNLU.has(k)) missing.push(NGB_FIELDS[k]);
-    } else {
-      idx[k] = cols[0];
-      if (NGB_ZORUNLU.has(k) || k === "tc") found.push(NGB_FIELDS[k] + " (" + ngbColLetter(cols[0]) + ")");
-    }
-  });
-  return { hdrRow: best.hdrRow, idx, found, missing };
-}
-
-/* ==================== NAKİL VAKA TALEPLERİ (NVT) ALANLARI ==================== */
-const NVT_FIELDS = {
-  talepTarihi: "Talep Tarihi",
-  olusturmaTarihi: "Oluşturma Tarihi",
-  beklemeSuresi: "Bekleme Süresi",
-  nakilTipi: "Nakil Tipi",
-  talepKaynagi: "Talep Kaynağı",
-  vakaSorumlusu: "Vaka Sorumlusu",
-  il: "İl",
-  ilce: "İlçe",
-  talepHastane: "Nakil Talep Eden Hastane",
-  bulunduguKlinik: "Bulunduğu Klinik",
-  tc: "Hasta T.C. Kimlik No",
-  hastaAd: "Hasta Ad",
-  hastaSoyad: "Hasta Soyad",
-  sevkNedeni: "Sevk Nedeni",
-  istenenKlinik: "Nakledilmesi İstenen Klinik",
-  durum: "Durum",
-  nakilDurumu: "Nakil Durumu",
-  kabulHastane: "Kabul Eden Hastane",
-  kabulKlinik: "Kabul Eden Klinik",
-  iptalNedeni: "Iptal Nedeni",
-  iptalEden: "İptal Eden",
-  iptalTarihi: "İptal Tarihi",
-  tasiyanEkip: "Taşıyan Ekip / Veriliş Saati",
-  kkmAciklama: "KKM Açıklaması",
-  ekipTalepDurumu: "Ekip Talep Durumu",
-  ekipOncelik: "Ekip Öncelik Durumu",
-  ekipBelirlenmeTarihi: "Ekip Belirlenme Tarihi",
-  vakaEkibeVerilisTarihi: "Vakanın Ekibe Veriliş Tarihi"
-};
-const NVT_ZORUNLU = new Set(["il", "talepHastane", "durum", "nakilDurumu", "kabulHastane", "iptalNedeni", "iptalEden", "ekipTalepDurumu"]);
-
-function mapNvtHeaders(rows) {
-  const keys = Object.keys(NVT_FIELDS);
-  const hkFold = s => normKeyTr(s).replace(/[^A-Z0-9]/g, "");
-  let best = { hdrRow: 0, hits: -1, pos: {}, posFold: {} };
-  for (let R = 0; R < Math.min(rows.length, 10); R++) {
-    const row = rows[R]; if (!row) continue;
-    const pos = {}, posFold = {};
-    for (let c = 0; c < row.length; c++) {
-      const t = Yardimci.hucreMetni(row[c]).trim(); if (!t) continue;
-      (pos[hkey(t)] = pos[hkey(t)] || []).push(c);
-      (posFold[hkFold(t)] = posFold[hkFold(t)] || []).push(c);
-    }
-    const hits = keys.filter(k => pos[hkey(NVT_FIELDS[k])] || posFold[hkFold(NVT_FIELDS[k])]).length;
-    if (hits > best.hits) best = { hdrRow: R, hits, pos, posFold };
-  }
-  const idx = {}, found = [], missing = [];
-  const allFoldKeys = Object.keys(best.posFold);
-  keys.forEach(k => {
-    let cols = best.pos[hkey(NVT_FIELDS[k])] || best.posFold[hkFold(NVT_FIELDS[k])];
-    if (!cols && k === "il") {
-      const alt = allFoldKeys.find(h => h === "IL" || h === "NAKILTALEPEDENIL" || h === "TALEPEDENIL");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "talepHastane") {
-      const alt = allFoldKeys.find(h => h === "NAKILTALEPEDENHASTANE" || h === "TALEPEDENHASTANE");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "durum") {
-      const alt = allFoldKeys.find(h => h === "DURUM");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "nakilDurumu") {
-      const alt = allFoldKeys.find(h => h === "NAKILDURUMU");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "kabulHastane") {
-      const alt = allFoldKeys.find(h => h === "KABULEDENHASTANE");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "iptalNedeni") {
-      const alt = allFoldKeys.find(h => h === "IPTALNEDENI" || h.includes("IPTALNEDENI"));
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "iptalEden") {
-      const alt = allFoldKeys.find(h => h === "IPTALEDEN");
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "ekipTalepDurumu") {
-      const alt = allFoldKeys.find(h => h === "EKIPTALEPDURUMU" || h.includes("EKIPTALEP"));
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "tasiyanEkip") {
-      const alt = allFoldKeys.find(h => h.includes("TASIYANEKIP"));
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols && k === "tc") {
-      const alt = allFoldKeys.find(h => h.includes("TCKIMLIK") || (h.includes("TC") && h.includes("NO")));
-      if (alt) cols = best.posFold[alt];
-    }
-    if (!cols) {
-      idx[k] = -1;
-      if (NVT_ZORUNLU.has(k)) missing.push(NVT_FIELDS[k]);
-    } else {
-      idx[k] = cols[0];
-      if (NVT_ZORUNLU.has(k) || k === "tasiyanEkip") found.push(NVT_FIELDS[k] + " (" + ngbColLetter(cols[0]) + ")");
-    }
-  });
-  return { hdrRow: best.hdrRow, idx, found, missing };
-}
-
-const SKKM_MODS = [
-  { id: "ngb", ad: "Nakil Görüşme Bilgileri", kaynak: "Sadece ASOS/Raporlar/Hastane Koordinasyon/Nakil Vaka Görüşme Bilgileri Raporu ile çalışır." },
-  { id: "nva", ad: "Nakil Vaka Araştırma" },
-  { id: "nvi", ad: "Nakil Vaka İstatistik" },
-  { id: "nvt", ad: "Nakil Vaka Talepleri", kaynak: "Sadece ASOS/Raporlar/Hastane Koordinasyon/Nakil Vaka Talepleri Raporu ile çalışır." }
+/* ---- A Tipi ASHİ ekipleri (kod, istasyon). Sıra başlangıcı sunucudaki sevk_kuyruk tablosundan gelir. ---- */
+const EKIPLER = [
+  ["1701","MERKEZ 1 NOLU ASHİ"],["1702","MERKEZ 2 NOLU ASHİ"],["1703","MERKEZ 3 NOLU ASHİ"],["1704","MERKEZ 4 NOLU ASHİ"],
+  ["1705","MERKEZ 5 NOLU ASHİ"],["1707","MERKEZ 7 NOLU ASHİ (UMKE)"],["1708","MERKEZ 8 NOLU ASHİ"],["1709","MERKEZ 9 NOLU ASHİ"],
+  ["1720","AYVACIK 1 NOLU ASHİ"],["1721","AYVACIK 2 NOLU ASHİ (KÜÇÜKKUYU)"],["1722","AYVACIK 3 NOLU ASHİ (GÜLPINAR)"],["1723","AYVACIK 4 NOLU ASHİ"],
+  ["1730","BAYRAMİÇ 1 NOLU ASHİ"],["1731","BAYRAMİÇ 2 NOLU ASHİ"],
+  ["1740","BİGA 1 NOLU ASHİ"],["1741","BİGA 2 NOLU ASHİ"],["1742","BİGA 3 NOLU ASHİ"],["1743","BİGA 4 NOLU ASHİ (BALIKLIÇEŞME)"],["1744","BİGA 5 NOLU ASHİ (KARABİGA)"],
+  ["1751","BOZCAADA 2 NOLU ASHİ"],
+  ["1760","ÇAN 1 NOLU ASHİ"],["1761","ÇAN 2 NOLU ASHİ"],["1762","ÇAN 3 NOLU ASHİ (ETİLİ)"],
+  ["1770","ECEABAT 1 NOLU ASHİ"],["1771","ECEABAT 2 NOLU ASHİ"],
+  ["1780","EZİNE 1 NOLU ASHİ"],["1781","EZİNE 2 NOLU ASHİ (GEYİKLİ)"],["1782","EZİNE 3 NOLU ASHİ"],
+  ["1790","GELİBOLU 1 NOLU ASHİ"],["1791","GELİBOLU 2 NOLU ASHİ"],["1792","GELİBOLU 3 NOLU ASHİ (EVREŞE)"],
+  ["17111","GÖKÇEADA 3 NOLU ASHİ"],
+  ["17120","LAPSEKİ 1 NOLU ASHİ"],["17121","LAPSEKİ 2 NOLU ASHİ (ÇARDAK)"],
+  ["17130","YENİCE 1 NOLU ASHİ"],["17131","YENİCE 2 NOLU ASHİ (KALKIM)"],["17132","YENİCE 3 NOLU ASHİ"]
 ];
+const ILCE_SIRALARI = ["kentsel","kirsal","nakil"];
+const MERKEZ_SIRALARI = ["Havalimanı bekleme","Cezaevi","Heliport","Nakil sırası"];
+const TUR = { kentsel:"Kentsel vaka sırası", kirsal:"Kırsal vaka sırası", nakil:"Nakil vaka sırası" };
+const GUN2 = 2 * 24 * 60 * 60 * 1000;
 
-const skkmState = {};
-let skkmActiveTab = "ngb";
-let ngbUi = { view: "sonuc", fIl: "ÇANAKKALE", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
-let nvtUi = { view: "durum", fIl: "ÇANAKKALE", fHastane: "", fGenelDurum: "", fDurum: "", fKabul: "", search: "", ekipMod: "eksik", durumMod: "birlesik" };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ilceAdi = ist => ist.replace(/ \d+ NOLU.*$/, "");
+const ekipAdi = ist => ist.replace(/ NOLU ASHİ/, "");
+const ISIM = {};
+EKIPLER.forEach(([kod, ist]) => ISIM[kod] = ekipAdi(ist));
+const ILCELER = [...new Set(EKIPLER.map(([, ist]) => ilceAdi(ist)))];
+const KUYRUK_AD = k => { const [y, t] = k.split("|"); return y === "Merkez" ? t : (y + " · " + TUR[t]); };
 
-function buildSkkmViews() {
-  const wrap = $("#skkmViews");
-  wrap.innerHTML = SKKM_MODS.map((m, idx) => `
-    <div id="view_${m.id}"${idx > 0 ? ' style="display:none"' : ""}>
-      <div class="upl-row">
-        <div id="drop_${m.id}" class="kal-drop" data-drop="${m.id}">
-          <strong>${esc(m.ad)} Excel dosyasını buraya bırak ya da tıkla</strong>
-          <span>.xls / .xlsx dosyası – Sütunlar başlık adına göre bulunur. Kişisel veriler internete gönderilmez.</span>
-          ${m.kaynak ? `<span><b>${esc(m.kaynak)}</b></span>` : ""}
-          <input id="file_${m.id}" type="file" accept=".xlsx,.xlsm,.xls" hidden>
-        </div>
-        <div id="warn_${m.id}" class="kal-warn"></div>
-      </div>
-      <div id="status_${m.id}" class="note" style="margin:8px 2px;font-size:12.5px"></div>
-      <div id="sum_${m.id}" style="display:none"></div>
-      <section id="sec_${m.id}" class="panel-box" style="display:none">
-        <div class="d-head">
-          <h3 class="sec" style="font-size:15px;margin:0" id="title_${m.id}">📊 ${esc(m.ad)}</h3>
-          <span class="note" id="stats_${m.id}"></span>
-        </div>
-        <div id="body_${m.id}"></div>
-      </section>
-    </div>`).join("");
+/* ---- Sunucu durumu ---- */
+let K = {};            // kuyruk -> sıralı ekip kodları
+let VAKADA = new Set();
+let GOREV = [];        // son 2 günün görevleri
 
-  SKKM_MODS.forEach(m => {
-    skkmState[m.id] = { rows: [], headers: [], fileName: "", sheetName: "", ngbMap: null };
-    const drop = $("#drop_" + m.id), fi = $("#file_" + m.id);
-    drop.addEventListener("click", () => fi.click());
-    fi.addEventListener("change", () => { if (fi.files[0]) handleSkkmFile(m.id, fi.files[0]); fi.value = ""; });
-    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
-    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-    drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleSkkmFile(m.id, f); });
-  });
+function durumYaz(metin, hata) {
+  const el = document.getElementById("durum");
+  el.textContent = metin;
+  el.style.color = hata ? "#c62828" : "";
 }
 
-function setSkkmStatus(id, msg, err) {
-  const el = $("#status_" + id);
-  if (!el) return;
-  el.textContent = msg || "";
-  el.style.color = err ? "var(--warn)" : "var(--mut)";
-}
-
-async function handleSkkmFile(id, file) {
-  try {
-    if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
-    const wEl = $("#warn_" + id);
-    wEl.style.display = "none";
-    setSkkmStatus(id, "Dosya okunuyor…");
-    await new Promise(r => setTimeout(r, 25));
-
-    const buf = new Uint8Array(await file.arrayBuffer());
-    const wbInfo = XLSX.read(buf, { type: "array", bookSheets: true });
-    const sheetName = wbInfo.SheetNames[0];
-    const wb = XLSX.read(buf, { type: "array", sheets: sheetName, dense: true, cellNF: true });
-    const ws = wb.Sheets[sheetName];
-    const rawRows = ws["!data"] || XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-    if (!Array.isArray(rawRows) || !rawRows.length) throw new Error("Sayfada veri bulunamadı.");
-
-    if (id === "ngb") {
-      const map = mapNgbHeaders(rawRows);
-      const eksik = map.missing.length > 0;
-      wEl.style.display = "block";
-      wEl.className = "kal-warn" + (eksik ? "" : " ok");
-      wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun doğrulama:</b> " +
-        (eksik
-          ? "Bulunamayan zorunlu başlıklar: <b>" + map.missing.map(esc).join(", ") + "</b>"
-          : "Gerekli tüm başlıklar bulundu (" + map.found.map(esc).join(" · ") + ").");
-      if (eksik) throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
-
-      const hdrRow = rawRows[map.hdrRow] || [];
-      const headers = hdrRow.map(c => Yardimci.hucreMetni(c).trim());
-      const records = [];
-      for (let R = map.hdrRow + 1; R < rawRows.length; R++) {
-        const row = rawRows[R]; if (!row) continue;
-        const get = k => map.idx[k] >= 0 ? Yardimci.hucreMetni(row[map.idx[k]]).trim() : "";
-        const sevkIl = get("sevkIl");
-        const sevkHastane = get("sevkHastane");
-        const gorusulenKkm = get("gorusulenKkm");
-        const gorusmeSonucu = get("gorusmeSonucu");
-        const redNedeni = get("redNedeni");
-        const iptalNedeni = get("iptalNedeni");
-        if (!sevkIl && !sevkHastane && !gorusulenKkm && !gorusmeSonucu && !redNedeni && !iptalNedeni) continue;
-        const tcHam = get("tc");
-        const sevkIlNorm = normAd(sevkIl) || "(BELİRTİLMEMİŞ)";
-        records.push({
-          talepTarihi: get("talepTarihi"),
-          sysTakip: get("sysTakip"),
-          nakilTuru: get("nakilTuru"),
-          tc: tcHam,
-          tcKey: normTc(tcHam),
-          hastaAd: get("hastaAd"),
-          sevkIl: sevkIl || "(Belirtilmemiş)",
-          sevkIlNorm,
-          sevkIlce: get("sevkIlce"),
-          sevkHastane,
-          sevkHastaneKisa: kisaHastane(sevkHastane) || "—",
-          sevkKlinik: get("sevkKlinik"),
-          sevkNedeni: get("sevkNedeni"),
-          gorusmeZamani: get("gorusmeZamani"),
-          gorusulenKkmIli: get("gorusulenKkmIli"),
-          gorusulenKkm: gorusulenKkm || "(Belirtilmemiş)",
-          gorusulenHastane: get("gorusulenHastane"),
-          gorusenPersonel: get("gorusenPersonel"),
-          gorusmeTipi: get("gorusmeTipi"),
-          gorusmeSonucu: gorusmeSonucu || "(Boş)",
-          redNedeni,
-          iptalNedeni,
-          aciklama: get("aciklama")
-        });
-      }
-
-      skkmState.ngb = { rows: records, headers, fileName: file.name, sheetName, ngbMap: map };
-      const hasCanakkale = records.some(r => r.sevkIlNorm === "ÇANAKKALE");
-      ngbUi = { view: "sonuc", fIl: hasCanakkale ? "ÇANAKKALE" : "", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
-      $("#drop_ngb").classList.add("compact");
-      if (!records.length) {
-        $("#sum_ngb").style.display = "none";
-        $("#sec_ngb").style.display = "none";
-        setSkkmStatus("ngb", "Dosya okundu (" + file.name + ") fakat veri satırı bulunamadı (sadece başlık satırı var).", true);
-        return;
-      }
-      setSkkmStatus("ngb", records.length.toLocaleString("tr-TR") + " görüşme satırı okundu (" + file.name + " · " + sheetName + ").");
-      renderSkkmTab("ngb");
-      return;
-    }
-
-    if (id === "nvt") {
-      const map = mapNvtHeaders(rawRows);
-      const eksik = map.missing.length > 0;
-      wEl.style.display = "block";
-      wEl.className = "kal-warn" + (eksik ? "" : " ok");
-      wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun doğrulama:</b> " +
-        (eksik
-          ? "Bulunamayan zorunlu başlıklar: <b>" + map.missing.map(esc).join(", ") + "</b>"
-          : "Gerekli tüm başlıklar bulundu (" + map.found.map(esc).join(" · ") + ").");
-      if (eksik) throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
-
-      const hdrRow = rawRows[map.hdrRow] || [];
-      const headers = hdrRow.map(c => Yardimci.hucreMetni(c).trim());
-      const records = [];
-      for (let R = map.hdrRow + 1; R < rawRows.length; R++) {
-        const row = rawRows[R]; if (!row) continue;
-        const get = k => map.idx[k] >= 0 ? Yardimci.hucreMetni(row[map.idx[k]]).trim() : "";
-        const il = get("il");
-        const talepHastane = get("talepHastane");
-        const nakilDurumu = get("nakilDurumu");
-        const kabulHastane = get("kabulHastane");
-        const iptalNedeni = get("iptalNedeni");
-        const iptalEden = get("iptalEden");
-        const ekipTalepDurumu = get("ekipTalepDurumu");
-        if (!il && !talepHastane && !nakilDurumu && !kabulHastane && !iptalNedeni && !ekipTalepDurumu) continue;
-        const hastaAdSoyad = [get("hastaAd"), get("hastaSoyad")].filter(Boolean).join(" ").trim();
-        const ilNorm = normAd(il) || "(BELİRTİLMEMİŞ)";
-        records.push({
-          talepTarihi: get("talepTarihi"),
-          olusturmaTarihi: get("olusturmaTarihi"),
-          beklemeSuresi: get("beklemeSuresi"),
-          nakilTipi: get("nakilTipi"),
-          talepKaynagi: get("talepKaynagi"),
-          vakaSorumlusu: get("vakaSorumlusu"),
-          il: il || "(Belirtilmemiş)",
-          ilNorm,
-          ilce: get("ilce"),
-          talepHastane: talepHastane || "(Belirtilmemiş)",
-          talepHastaneKisa: kisaHastane(talepHastane) || "(Belirtilmemiş)",
-          bulunduguKlinik: get("bulunduguKlinik"),
-          tc: get("tc"),
-          tcKey: normTc(get("tc")),
-          hastaAdSoyad,
-          sevkNedeni: get("sevkNedeni"),
-          istenenKlinik: get("istenenKlinik"),
-          durum: get("durum") || "(Boş)",
-          nakilDurumu: nakilDurumu || "(Boş)",
-          kabulHastane,
-          kabulHastaneKisa: kisaHastane(kabulHastane),
-          kabulKlinik: get("kabulKlinik"),
-          iptalNedeni,
-          iptalEden,
-          iptalTarihi: get("iptalTarihi"),
-          tasiyanEkip: get("tasiyanEkip"),
-          kkmAciklama: get("kkmAciklama"),
-          ekipTalepDurumu,
-          ekipOncelik: get("ekipOncelik"),
-          ekipBelirlenmeTarihi: get("ekipBelirlenmeTarihi"),
-          vakaEkibeVerilisTarihi: get("vakaEkibeVerilisTarihi")
-        });
-      }
-
-      skkmState.nvt = { rows: records, headers, fileName: file.name, sheetName, nvtMap: map };
-      const hasCanakkale = records.some(r => r.ilNorm === "ÇANAKKALE");
-      nvtUi = { view: "durum", fIl: hasCanakkale ? "ÇANAKKALE" : "", fHastane: "", fGenelDurum: "", fDurum: "", fKabul: "", search: "", ekipMod: "eksik", durumMod: "birlesik" };
-      $("#drop_nvt").classList.add("compact");
-      if (!records.length) {
-        $("#sum_nvt").style.display = "none";
-        $("#sec_nvt").style.display = "none";
-        setSkkmStatus("nvt", "Dosya okundu (" + file.name + ") fakat veri satırı bulunamadı (sadece başlık satırı var).", true);
-        return;
-      }
-      setSkkmStatus("nvt", records.length.toLocaleString("tr-TR") + " nakil talebi okundu (" + file.name + " · " + sheetName + ").");
-      renderSkkmTab("nvt");
-      return;
-    }
-
-    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-    const hdrRow = aoa.findIndex(r => r.some(c => String(c ?? "").trim() !== ""));
-    if (hdrRow < 0) throw new Error("Başlık satırı bulunamadı.");
-    const headers = aoa[hdrRow].map(c => String(c ?? "").trim());
-    const rows = aoa.slice(hdrRow + 1).filter(r => r.some(c => String(c ?? "").trim() !== ""));
-
-    skkmState[id] = { rows, headers, fileName: file.name, sheetName };
-    $("#drop_" + id).classList.add("compact");
-    wEl.style.display = "block";
-    wEl.className = "kal-warn ok";
-    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun sayısı:</b> " + headers.filter(Boolean).length + " · <b>Satır:</b> " + rows.length.toLocaleString("tr-TR");
-    setSkkmStatus(id, rows.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + ").");
-    renderSkkmTab(id);
-  } catch (e) {
-    setSkkmStatus(id, "Dosya okunamadı: " + e.message, true);
-  }
-}
-
-/* ==================== NAKİL GÖRÜŞME BİLGİLERİ RAPOR MOTORU ==================== */
-function buildNgbPivot(records, fieldKey) {
-  const colTotals = new Map();
-  const kkmMap = new Map();
-  let totalValid = 0;
-
-  for (const r of records) {
-    const val = String(r[fieldKey] ?? "").trim();
-    if (!val) continue;
-    totalValid++;
-    colTotals.set(val, (colTotals.get(val) || 0) + 1);
-    const kkm = r.gorusulenKkm;
-    let rowObj = kkmMap.get(kkm);
-    if (!rowObj) {
-      rowObj = { kkm, il: r.gorusulenKkmIli || "", counts: new Map(), top: 0 };
-      kkmMap.set(kkm, rowObj);
-    }
-    if (!rowObj.il && r.gorusulenKkmIli) rowObj.il = r.gorusulenKkmIli;
-    rowObj.counts.set(val, (rowObj.counts.get(val) || 0) + 1);
-    rowObj.top++;
-  }
-
-  const cols = [...colTotals.entries()]
-    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "tr"))
-    .map(([ad, top]) => ({ ad, top, oran: totalValid > 0 ? (top / totalValid) * 100 : 0 }));
-
-  const rows = [...kkmMap.values()]
-    .sort((a, b) => (b.top - a.top) || a.kkm.localeCompare(b.kkm, "tr"))
-    .map(r => ({
-      ...r,
-      oran: totalValid > 0 ? (r.top / totalValid) * 100 : 0
-    }));
-
-  return { cols, rows, totalValid };
-}
-
-function buildNgbTcTekrar(records) {
-  const byTc = new Map();
-  let bosTc = 0;
-  for (const r of records) {
-    if (!r.tcKey) { bosTc++; continue; }
-    let g = byTc.get(r.tcKey);
-    if (!g) {
-      g = {
-        tc: r.tcKey,
-        hastaAd: r.hastaAd || "",
-        kayitlar: [],
-        hastaneler: new Set(),
-        kkmler: new Set(),
-        sonuclar: new Map(),
-        redler: new Map(),
-        iptaller: new Map()
-      };
-      byTc.set(r.tcKey, g);
-    }
-    if (!g.hastaAd && r.hastaAd) g.hastaAd = r.hastaAd;
-    g.kayitlar.push(r);
-    if (r.sevkHastaneKisa || r.sevkHastane) g.hastaneler.add(r.sevkHastaneKisa || r.sevkHastane);
-    if (r.gorusulenKkm) g.kkmler.add(r.gorusulenKkm);
-    if (r.gorusmeSonucu && r.gorusmeSonucu !== "(Boş)") g.sonuclar.set(r.gorusmeSonucu, (g.sonuclar.get(r.gorusmeSonucu) || 0) + 1);
-    if (r.redNedeni) g.redler.set(r.redNedeni, (g.redler.get(r.redNedeni) || 0) + 1);
-    if (r.iptalNedeni) g.iptaller.set(r.iptalNedeni, (g.iptaller.get(r.iptalNedeni) || 0) + 1);
-  }
-
-  const fmtMap = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => v > 1 ? k + " (" + v + ")" : k).join(", ");
-  const tcCountMap = new Map();
-  const tekrarGruplar = [];
-  let tekrarSatir = 0;
-
-  for (const g of byTc.values()) {
-    const adet = g.kayitlar.length;
-    tcCountMap.set(g.tc, adet);
-    if (adet >= 2) {
-      tekrarSatir += adet;
-      tekrarGruplar.push({
-        tc: g.tc,
-        hastaAd: g.hastaAd,
-        adet,
-        fazla: adet - 1,
-        hastaneler: [...g.hastaneler].join(", "),
-        kkmler: [...g.kkmler].join(", "),
-        sonuclar: fmtMap(g.sonuclar),
-        redler: fmtMap(g.redler),
-        iptaller: fmtMap(g.iptaller),
-        kayitlar: g.kayitlar
-      });
-    }
-  }
-
-  tekrarGruplar.sort((a, b) => (b.adet - a.adet) || a.tc.localeCompare(b.tc, "tr"));
-  const tekrarSatirListe = [];
-  tekrarGruplar.forEach(g => {
-    g.kayitlar.forEach(r => tekrarSatirListe.push({ ...r, tcAdet: g.adet }));
-  });
-
-  return {
-    benzersizTc: byTc.size,
-    tekrarKisi: tekrarGruplar.length,
-    tekrarSatir,
-    fazlaKayit: tekrarSatir - tekrarGruplar.length,
-    bosTc,
-    gruplar: tekrarGruplar,
-    satirlar: tekrarSatirListe,
-    tcCountMap
-  };
-}
-
-function buildNgbPivotAoa(piv, forXlsx) {
-  const hdr = ["Görüşülen KKM", "KKM İli", ...piv.cols.map(c => c.ad), "TOPLAM", "ORAN (%)"];
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const body = piv.rows.map(r => [
-    r.kkm,
-    r.il || "—",
-    ...piv.cols.map(c => r.counts.get(c.ad) || 0),
-    r.top,
-    forXlsx ? r2(r.oran) : fmtOran(r.oran)
+async function yukle() {
+  const iki = new Date(Date.now() - GUN2).toISOString();
+  const [a, b, c] = await Promise.all([
+    db.from("sevk_kuyruk").select("kuyruk,ekipler"),
+    db.from("sevk_vakada").select("ekip_kodu").eq("acik", true),
+    db.from("sevk_gorev").select("kuyruk,ekip_kodu,zaman").gte("zaman", iki).order("zaman", { ascending: false })
   ]);
-  const sumRow = [
-    "GENEL TOPLAM",
-    "",
-    ...piv.cols.map(c => c.top),
-    piv.totalValid,
-    forXlsx ? (piv.totalValid > 0 ? 100 : 0) : (piv.totalValid > 0 ? "100,00" : "0,00")
-  ];
-  return [hdr, ...body, sumRow];
-}
-
-function buildNgbOzetAoa(piv, baslikAd, forXlsx) {
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return [
-    [baslikAd, "Adet", "Oran (%)"],
-    ...piv.cols.map(c => [c.ad, c.top, forXlsx ? r2(c.oran) : fmtOran(c.oran)]),
-    ["TOPLAM", piv.totalValid, forXlsx ? (piv.totalValid > 0 ? 100 : 0) : (piv.totalValid > 0 ? "100,00" : "0,00")]
-  ];
-}
-
-function buildNgbTekrarOzetAoa(tcStats) {
-  const hdr = [
-    "Hasta TC/Pasaport No", "Hasta Adı Soyadı", "Kayıt Sayısı", "Fazla Tekrar",
-    "Sevk Eden Hastane(ler)", "Görüşülen KKM(ler)", "Görüşme Sonuçları",
-    "Red Nedenleri", "İptal Nedenleri"
-  ];
-  return [
-    hdr,
-    ...tcStats.gruplar.map(g => [
-      g.tc, g.hastaAd, g.adet, g.fazla,
-      g.hastaneler, g.kkmler, g.sonuclar, g.redler, g.iptaller
-    ]),
-    ["TOPLAM", tcStats.tekrarKisi + " farklı TC", tcStats.tekrarSatir, tcStats.fazlaKayit, "", "", "", "", ""]
-  ];
-}
-
-function buildNgbDetailAoa(records, tcCountMap) {
-  const hdr = [
-    "Talep Tarihi", "Sys Takip No", "Hasta TC/Pasaport No", "TC Tekrar", "Hasta Adı Soyadı",
-    "Nakil Türü", "Sevk Eden İl", "Sevk Eden Hastane", "Görüşülen KKM", "Görüşülen KKM İli",
-    "Görüşülen Hastane", "Görüşme Sonucu", "Nakil Talep Red Nedeni",
-    "Nakil Talep İptal Nedeni", "Görüşen Personel", "Açıklama"
-  ];
-  return [hdr, ...records.map(r => [
-    r.talepTarihi, r.sysTakip, r.tc, r.tcKey ? (tcCountMap.get(r.tcKey) || 1) : "", r.hastaAd,
-    r.nakilTuru, r.sevkIl, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli,
-    r.gorusulenHastane, r.gorusmeSonucu, r.redNedeni,
-    r.iptalNedeni, r.gorusenPersonel, r.aciklama
-  ])];
-}
-
-function exportNgbExcel(filteredRecords, tcStats, mode) {
-  if (!window.XLSX) return;
-  const wb = XLSX.utils.book_new();
-  const eklePivot = (piv, sayfaAd) => {
-    const aoa = buildNgbPivotAoa(piv, true);
-    const maxC = aoa[0].length;
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    DisaAktar.stilUygula(ws, aoa);
-    for (let R = 1; R < aoa.length; R++) {
-      for (let C = 2; C < maxC - 1; C++) {
-        const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
-        if (cell && typeof cell.v === "number") cell.z = "#,##0";
-      }
-      const cOran = ws[XLSX.utils.encode_cell({ r: R, c: maxC - 1 })];
-      if (cOran && typeof cOran.v === "number") cOran.z = "0.00";
-    }
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  const ekleTekrar = (sayfaAd) => {
-    const aoa = ngbUi.tekrarMod === "detay" && mode === "tekrar"
-      ? buildNgbDetailAoa(tcStats.satirlar, tcStats.tcCountMap)
-      : buildNgbTekrarOzetAoa(tcStats);
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    DisaAktar.stilUygula(ws, aoa);
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  const ekleDetay = (recs, sayfaAd) => {
-    const aoa = buildNgbDetailAoa(recs, tcStats.tcCountMap);
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    DisaAktar.stilUygula(ws, aoa);
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  let ad = "NAKIL_GORUSME_BILGILERI";
-  if (mode === "all") {
-    eklePivot(buildNgbPivot(filteredRecords, "gorusmeSonucu"), "Görüşme Sonucu");
-    eklePivot(buildNgbPivot(filteredRecords, "redNedeni"), "Red Nedenleri");
-    eklePivot(buildNgbPivot(filteredRecords, "iptalNedeni"), "İptal Nedenleri");
-    ekleTekrar("Tekrar Eden TC");
-    ekleDetay(filteredRecords, "Kayıt Listesi");
-    ad += "_TUMU";
-  } else if (mode === "sonuc") {
-    eklePivot(buildNgbPivot(filteredRecords, "gorusmeSonucu"), "Görüşme Sonucu");
-    ad += "_GORUSME_SONUCU";
-  } else if (mode === "red") {
-    eklePivot(buildNgbPivot(filteredRecords, "redNedeni"), "Red Nedenleri");
-    ad += "_RED_NEDENLERI";
-  } else if (mode === "iptal") {
-    eklePivot(buildNgbPivot(filteredRecords, "iptalNedeni"), "İptal Nedenleri");
-    ad += "_IPTAL_NEDENLERI";
-  } else if (mode === "tekrar") {
-    ekleTekrar("Tekrar Eden TC");
-    ad += "_TEKRAR_EDEN_TC";
-  } else {
-    ekleDetay(filteredRecords, "Kayıt Listesi");
-    ad += "_KAYIT_LISTESI";
-  }
-  const d = new Date(), pd = n => String(n).padStart(2, "0");
-  XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
-}
-
-function renderNgb() {
-  const st = skkmState.ngb;
-  const sumBox = $("#sum_ngb"), sec = $("#sec_ngb"), body = $("#body_ngb"), stats = $("#stats_ngb"), titleEl = $("#title_ngb");
-  if (!st || !st.rows.length) {
-    sumBox.style.display = "none"; sumBox.innerHTML = "";
-    sec.style.display = "none"; body.innerHTML = ""; stats.textContent = "";
+  if (a.error || b.error || c.error) {
+    durumYaz("Veri alınamadı: " + ((a.error || b.error || c.error).message), true);
     return;
   }
-
-  const allRows = st.rows;
-  const ilCounts = new Map();
-  for (const r of allRows) {
-    ilCounts.set(r.sevkIlNorm, (ilCounts.get(r.sevkIlNorm) || 0) + 1);
-  }
-  const iller = [...ilCounts.keys()].sort((a, b) => {
-    if (a === "ÇANAKKALE") return -1;
-    if (b === "ÇANAKKALE") return 1;
-    return a.localeCompare(b, "tr");
-  });
-  if (ngbUi.fIl && !ilCounts.has(ngbUi.fIl)) ngbUi.fIl = "";
-
-  const ilScope = ngbUi.fIl ? allRows.filter(r => r.sevkIlNorm === ngbUi.fIl) : allRows;
-
-  const hastaneler = [...new Set(ilScope.map(r => r.sevkHastane).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-  const kkmler = [...new Set(ilScope.map(r => r.gorusulenKkm))].sort((a, b) => a.localeCompare(b, "tr"));
-  const turler = [...new Set(ilScope.map(r => r.nakilTuru).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-
-  if (ngbUi.fHastane && !hastaneler.includes(ngbUi.fHastane)) ngbUi.fHastane = "";
-  if (ngbUi.fKkm && !kkmler.includes(ngbUi.fKkm)) ngbUi.fKkm = "";
-  if (ngbUi.fTur && !turler.includes(ngbUi.fTur)) ngbUi.fTur = "";
-
-  const q = tr(ngbUi.search.trim());
-  const filtered = ilScope.filter(r => {
-    if (ngbUi.fHastane && r.sevkHastane !== ngbUi.fHastane) return false;
-    if (ngbUi.fKkm && r.gorusulenKkm !== ngbUi.fKkm) return false;
-    if (ngbUi.fTur && r.nakilTuru !== ngbUi.fTur) return false;
-    if (q && !tr([r.tc, r.hastaAd, r.sevkIl, r.sevkHastane, r.gorusulenKkm, r.gorusulenKkmIli, r.gorusulenHastane, r.gorusmeSonucu, r.redNedeni, r.iptalNedeni, r.gorusenPersonel, r.sysTakip, r.aciklama].join(" ")).includes(q)) return false;
-    return true;
-  });
-
-  const pivSonuc = buildNgbPivot(filtered, "gorusmeSonucu");
-  const pivRed = buildNgbPivot(filtered, "redNedeni");
-  const pivIptal = buildNgbPivot(filtered, "iptalNedeni");
-  const tcStats = buildNgbTcTekrar(filtered);
-
-  const ilEtiket = ngbUi.fIl || "TÜM İLLER";
-  const selCls = v => ngbUi.view === v ? " ngb-sel" : "";
-  sumBox.style.display = "block";
-  sumBox.innerHTML =
-    '<section class="panel-box">' +
-      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📊 Nakil Görüşme Özeti — Sevk Eden İl: ' + esc(ilEtiket) + '</h3>' +
-      '<span class="note">' + esc(st.fileName) + ' · Toplam ' + allRows.length.toLocaleString("tr-TR") + ' kayıt (Görünüm değiştirmek için kutulara tıklayın)</span></div>' +
-      '<div class="cards-grid" style="margin-top:8px">' +
-        '<div class="card ok' + selCls("sonuc") + '" data-ngbview="sonuc" title="Görüşülen KKM × Görüşme Sonucu raporunu göster"><div class="t">📋 Görüşme Sonucu<br><span style="font-weight:500;color:var(--mut)">' + pivSonuc.rows.length + ' KKM · ' + pivSonuc.cols.length + ' sonuç · ' + tcStats.benzersizTc.toLocaleString("tr-TR") + ' tekil TC</span></div><div class="n">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (pivRed.totalValid ? "bad" : "ok") + selCls("red") + '" data-ngbview="red" title="Görüşülen KKM × Nakil Talep Red Nedeni raporunu göster"><div class="t">⛔ Nakil Talep Red Nedeni<br><span style="font-weight:500;color:var(--mut)">' + pivRed.rows.length + ' KKM · ' + pivRed.cols.length + ' red nedeni</span></div><div class="n">' + pivRed.totalValid.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (pivIptal.totalValid ? "bad" : "ok") + selCls("iptal") + '" data-ngbview="iptal" title="Görüşülen KKM × Nakil Talep İptal Nedeni raporunu göster"><div class="t">🚫 Nakil Talep İptal Nedeni<br><span style="font-weight:500;color:var(--mut)">' + pivIptal.rows.length + ' KKM · ' + pivIptal.cols.length + ' iptal nedeni</span></div><div class="n">' + pivIptal.totalValid.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (tcStats.tekrarKisi ? "bad" : "ok") + selCls("tekrar") + '" data-ngbview="tekrar" title="TC Kimlik No tekrar eden kayıtları incele"><div class="t">🔁 Tekrar Eden TC Kayıtları<br><span style="font-weight:500;color:var(--mut)">' + tcStats.tekrarKisi.toLocaleString("tr-TR") + ' farklı TC · ' + tcStats.fazlaKayit.toLocaleString("tr-TR") + ' fazla görüşme</span></div><div class="n">' + tcStats.tekrarSatir.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card' + selCls("detay") + '" data-ngbview="detay" title="Filtrelenen tüm görüşme kayıtlarını listele"><div class="t">📑 Kayıt Detay Listesi<br><span style="font-weight:500;color:var(--mut)">' + hastaneler.length + ' sevk eden hastane</span></div><div class="n" style="color:var(--acc)">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
-      '</div>' +
-    '</section>';
-
-  const viewTitles = {
-    sonuc: "📋 Görüşülen KKM Bazlı — Görüşme Sonucu Dağılımı",
-    red: "⛔ Görüşülen KKM Bazlı — Nakil Talep Red Nedeni Dağılımı",
-    iptal: "🚫 Görüşülen KKM Bazlı — Nakil Talep İptal Nedeni Dağılımı",
-    tekrar: "🔁 TC Kimlik Numarasına Göre Tekrar Eden Kayıtlar",
-    detay: "📑 Nakil Görüşme Kayıt Detay Listesi"
-  };
-  titleEl.textContent = viewTitles[ngbUi.view] || viewTitles.sonuc;
-  stats.textContent = "Sevk Eden İl: " + ilEtiket + " · " + filtered.length.toLocaleString("tr-TR") + " görüşme · Tekil TC: " + tcStats.benzersizTc.toLocaleString("tr-TR") + " · Tekrar eden TC: " + tcStats.tekrarKisi.toLocaleString("tr-TR") + " (" + tcStats.tekrarSatir.toLocaleString("tr-TR") + " kayıt)";
-
-  const tcChipsHtml =
-    '<div class="chips">' +
-      (filtered.length !== allRows.length ? '<span class="chip">Dosya Toplamı: ' + allRows.length.toLocaleString("tr-TR") + '</span>' : '') +
-      '<span class="chip">Seçili Görüşme: ' + filtered.length.toLocaleString("tr-TR") + '</span>' +
-      '<span class="chip ok">Tekil (Benzersiz) TC: ' + tcStats.benzersizTc.toLocaleString("tr-TR") + '</span>' +
-      '<span class="chip ' + (tcStats.tekrarKisi ? 'warn' : 'ok') + '">Tekrar Eden TC (Kişi): ' + tcStats.tekrarKisi.toLocaleString("tr-TR") + '</span>' +
-      '<span class="chip ' + (tcStats.tekrarSatir ? 'bad' : 'ok') + '">Tekrar Eden Toplam Kayıt: ' + tcStats.tekrarSatir.toLocaleString("tr-TR") + '</span>' +
-      '<span class="chip">Fazla (Mükerrer) Görüşme: ' + tcStats.fazlaKayit.toLocaleString("tr-TR") + '</span>' +
-      (tcStats.bosTc ? '<span class="chip">TC Boş Kayıt: ' + tcStats.bosTc.toLocaleString("tr-TR") + '</span>' : '') +
-    '</div>';
-
-  const filterBar =
-    '<div class="bar">' +
-      '<select id="ngbSelIl" style="min-width:190px;font-weight:600;border-color:#93b4e8;background:#f4f8ff">' +
-        '<option value="">Sevk Eden İl: Tümü (' + iller.length + ' il · ' + allRows.length.toLocaleString("tr-TR") + ')</option>' +
-        iller.map(il => '<option value="' + esc(il) + '"' + (il === ngbUi.fIl ? " selected" : "") + '>Sevk Eden İl: ' + esc(il) + ' (' + ilCounts.get(il).toLocaleString("tr-TR") + ')</option>').join("") +
-      '</select>' +
-      '<select id="ngbSelHastane" style="max-width:280px"><option value="">Sevk Eden Hastane: Tümü (' + hastaneler.length + ')</option>' +
-        hastaneler.map(h => '<option value="' + esc(h) + '"' + (h === ngbUi.fHastane ? " selected" : "") + '>' + esc(kisaHastane(h)) + '</option>').join("") + '</select>' +
-      '<select id="ngbSelKkm" style="max-width:220px"><option value="">Görüşülen KKM: Tümü (' + kkmler.length + ')</option>' +
-        kkmler.map(k => '<option value="' + esc(k) + '"' + (k === ngbUi.fKkm ? " selected" : "") + '>' + esc(k) + '</option>').join("") + '</select>' +
-      (turler.length > 1 ? '<select id="ngbSelTur"><option value="">Nakil Türü: Tümü</option>' +
-        turler.map(t => '<option value="' + esc(t) + '"' + (t === ngbUi.fTur ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' : '') +
-      '<input type="search" id="ngbSearchInp" value="' + esc(ngbUi.search) + '" placeholder="TC, hasta, KKM, hastane veya neden ara…" style="min-width:220px">' +
-      '<button type="button" class="okbtn" id="btnNgbCopy" style="margin-left:auto">Kopyala</button>' +
-      '<span class="dx-grp"><button type="button" id="btnNgbXlsxTek" class="dx-ico" title="Excel’e aktar (Bu Tablo)" aria-label="Excel’e aktar (Bu Tablo)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar (Bu Tablo)" aria-label="PDF’e aktar (Bu Tablo)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
-      '<span class="dx-grp"><button type="button" class="dx-ico pri" id="btnNgbXlsxAll" title="Excel’e aktar (Tümü 5 Sayfa)" aria-label="Excel’e aktar (Tümü 5 Sayfa)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico pri" title="PDF’e aktar (Tümü 5 Sayfa)" aria-label="PDF’e aktar (Tümü 5 Sayfa)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
-      '<span class="note" id="ngbMsg"></span>' +
-    '</div>';
-
-  let contentHtml = "";
-  let activeAoa = [];
-  let ozetAoa = [];
-
-  if (ngbUi.view === "tekrar") {
-    const isDet = ngbUi.tekrarMod === "detay";
-    activeAoa = isDet ? buildNgbDetailAoa(tcStats.satirlar, tcStats.tcCountMap) : buildNgbTekrarOzetAoa(tcStats);
-    const modBar =
-      '<div class="subtabs" style="margin:6px 0 8px;padding-bottom:6px">' +
-        '<button type="button" class="stab' + (!isDet ? " active" : "") + '" data-tmod="ozet">👤 TC Bazlı Özet (' + tcStats.tekrarKisi.toLocaleString("tr-TR") + ' kişi)</button>' +
-        '<button type="button" class="stab' + (isDet ? " active" : "") + '" data-tmod="detay">📑 Tüm Tekrarlı Satırlar (' + tcStats.tekrarSatir.toLocaleString("tr-TR") + ' kayıt)</button>' +
-      '</div>';
-
-    if (!tcStats.tekrarKisi) {
-      contentHtml = modBar + '<div class="empty">Bu filtrede TC Kimlik Numarası tekrar eden kayıt bulunmuyor ✓</div>';
-    } else if (!isDet) {
-      contentHtml = modBar +
-        '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-          '<th>#</th>' +
-          '<th class="sticky-col">Hasta TC/Pasaport No</th>' +
-          '<th>Hasta Adı Soyadı</th>' +
-          '<th class="ngb-num">Kayıt Sayısı</th>' +
-          '<th class="ngb-num">Fazla Tekrar</th>' +
-          '<th>Sevk Eden Hastane(ler)</th>' +
-          '<th>Görüşülen KKM(ler)</th>' +
-          '<th>Görüşme Sonuçları</th>' +
-          '<th>Red / İptal Nedenleri</th>' +
-        '</tr></thead><tbody>' +
-        tcStats.gruplar.map((g, i) => {
-          const nedenler = [g.redler ? "Red: " + g.redler : "", g.iptaller ? "İptal: " + g.iptaller : ""].filter(Boolean).join(" | ");
-          return '<tr>' +
-            '<td class="rn">' + (i + 1) + '</td>' +
-            '<td class="sticky-col"><b>' + esc(g.tc) + '</b></td>' +
-            '<td>' + esc(g.hastaAd || "—") + '</td>' +
-            '<td class="ngb-num"><span class="ngb-tc-badge' + (g.adet >= 4 ? ' hi' : '') + '">' + g.adet + '</span></td>' +
-            '<td class="ngb-num">' + g.fazla + '</td>' +
-            '<td class="wrap-cell">' + esc(g.hastaneler || "—") + '</td>' +
-            '<td class="wrap-cell">' + esc(g.kkmler || "—") + '</td>' +
-            '<td class="wrap-cell">' + esc(g.sonuclar || "—") + '</td>' +
-            '<td class="wrap-cell">' + esc(nedenler || "—") + '</td>' +
-          '</tr>';
-        }).join("") +
-        '<tr class="ngb-sum">' +
-          '<td></td>' +
-          '<td class="sticky-col">TOPLAM</td>' +
-          '<td>' + tcStats.tekrarKisi.toLocaleString("tr-TR") + ' farklı TC</td>' +
-          '<td class="ngb-num">' + tcStats.tekrarSatir.toLocaleString("tr-TR") + '</td>' +
-          '<td class="ngb-num">' + tcStats.fazlaKayit.toLocaleString("tr-TR") + '</td>' +
-          '<td colspan="4"></td>' +
-        '</tr></tbody></table></div>';
-    } else {
-      const LIM = 1000;
-      contentHtml = modBar +
-        '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-          '<th>#</th><th class="sticky-col">Hasta TC/Pasaport No</th><th class="ngb-num">Tekrar</th><th>Hasta Adı Soyadı</th>' +
-          '<th>Talep Tarihi</th><th>Sevk Eden İl</th><th>Sevk Eden Hastane</th><th>Görüşülen KKM</th>' +
-          '<th>Görüşme Sonucu</th><th>Nakil Talep Red Nedeni</th><th>Nakil Talep İptal Nedeni</th><th>Açıklama</th>' +
-        '</tr></thead><tbody>' +
-        tcStats.satirlar.slice(0, LIM).map((r, i) => '<tr>' +
-          '<td class="rn">' + (i + 1) + '</td>' +
-          '<td class="sticky-col"><b>' + esc(r.tc) + '</b></td>' +
-          '<td class="ngb-num"><span class="ngb-tc-badge' + (r.tcAdet >= 4 ? ' hi' : '') + '">' + r.tcAdet + '</span></td>' +
-          '<td>' + esc(r.hastaAd || "—") + '</td>' +
-          '<td>' + esc(r.talepTarihi || "—") + '</td>' +
-          '<td>' + esc(r.sevkIl) + '</td>' +
-          '<td>' + esc(r.sevkHastaneKisa) + '</td>' +
-          '<td><b>' + esc(r.gorusulenKkm) + '</b></td>' +
-          '<td>' + esc(r.gorusmeSonucu) + '</td>' +
-          '<td>' + esc(r.redNedeni || "—") + '</td>' +
-          '<td>' + esc(r.iptalNedeni || "—") + '</td>' +
-          '<td class="wrap-cell">' + esc(r.aciklama || "—") + '</td>' +
-        '</tr>').join("") +
-        '</tbody></table></div>' +
-        (tcStats.satirlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + tcStats.satirlar.length.toLocaleString("tr-TR") + ' satırı içerir.</div>' : "");
-    }
-  } else if (ngbUi.view === "detay") {
-    activeAoa = buildNgbDetailAoa(filtered, tcStats.tcCountMap);
-    const LIM = 1000;
-    if (!filtered.length) {
-      contentHtml = '<div class="empty">Seçili filtrelere uyan kayıt bulunamadı.</div>';
-    } else {
-      contentHtml = '<div class="tw"><table><thead><tr>' +
-        '<th>#</th><th>Talep Tarihi</th><th>Sys Takip No</th><th>Hasta TC/Pasaport No</th><th class="ngb-num">TC Tekrar</th><th>Hasta Adı Soyadı</th><th>Nakil Türü</th><th>Sevk Eden İl</th><th>Sevk Eden Hastane</th>' +
-        '<th>Görüşülen KKM</th><th>Görüşülen Hastane</th><th>Görüşme Sonucu</th>' +
-        '<th>Nakil Talep Red Nedeni</th><th>Nakil Talep İptal Nedeni</th><th>Görüşen Personel</th><th>Açıklama</th>' +
-        '</tr></thead><tbody>' +
-        filtered.slice(0, LIM).map((r, i) => {
-          const tcN = r.tcKey ? (tcStats.tcCountMap.get(r.tcKey) || 1) : 0;
-          const tcBadge = tcN >= 2 ? '<span class="ngb-tc-badge' + (tcN >= 4 ? ' hi' : '') + '">' + tcN + '</span>' : (tcN === 1 ? '1' : '—');
-          return '<tr>' +
-            '<td class="rn">' + (i + 1) + '</td>' +
-            '<td>' + esc(r.talepTarihi || "—") + '</td>' +
-            '<td>' + esc(r.sysTakip || "—") + '</td>' +
-            '<td>' + esc(r.tc || "—") + '</td>' +
-            '<td class="ngb-num">' + tcBadge + '</td>' +
-            '<td>' + esc(r.hastaAd || "—") + '</td>' +
-            '<td>' + esc(r.nakilTuru || "—") + '</td>' +
-            '<td>' + esc(r.sevkIl) + '</td>' +
-            '<td><b>' + esc(r.sevkHastaneKisa) + '</b></td>' +
-            '<td><b>' + esc(r.gorusulenKkm) + '</b></td>' +
-            '<td>' + esc(kisaHastane(r.gorusulenHastane) || "—") + '</td>' +
-            '<td>' + esc(r.gorusmeSonucu) + '</td>' +
-            '<td>' + esc(r.redNedeni || "—") + '</td>' +
-            '<td>' + esc(r.iptalNedeni || "—") + '</td>' +
-            '<td>' + esc(r.gorusenPersonel || "—") + '</td>' +
-            '<td class="wrap-cell">' + esc(r.aciklama || "—") + '</td>' +
-          '</tr>';
-        }).join("") +
-        '</tbody></table></div>' +
-        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
-    }
-  } else {
-    const piv = ngbUi.view === "sonuc" ? pivSonuc : ngbUi.view === "red" ? pivRed : pivIptal;
-    const baslikAd = ngbUi.view === "sonuc" ? "Görüşme Sonucu" : ngbUi.view === "red" ? "Nakil Talep Red Nedeni" : "Nakil Talep İptal Nedeni";
-    activeAoa = buildNgbPivotAoa(piv, false);
-    ozetAoa = buildNgbOzetAoa(piv, baslikAd, false);
-
-    if (!piv.rows.length || !piv.cols.length) {
-      contentHtml = '<div class="empty">Seçili filtrede dolu “' + esc(baslikAd) + '” verisi bulunamadı.</div>';
-    } else {
-      const fmtOran = n => "%" + (Math.round(n * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const pivotTbl =
-        '<div class="ngb-block">' +
-          '<div class="ngb-subh"><span>🏥 Görüşülen KKM × ' + esc(baslikAd) + ' Tablosu</span><span class="note">' + piv.rows.length + ' KKM · ' + piv.cols.length + ' sütun (genişse yatay kaydırılabilir)</span></div>' +
-          '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-            '<th class="sticky-col">Görüşülen KKM</th>' +
-            '<th>KKM İli</th>' +
-            piv.cols.map(c => '<th class="ngb-num" style="white-space:normal;min-width:95px;max-width:155px;vertical-align:bottom">' + esc(c.ad) + '</th>').join("") +
-            '<th class="ngb-num" style="background:#dde8fa">TOPLAM</th>' +
-            '<th class="ngb-num" style="background:#dde8fa">ORAN</th>' +
-          '</tr></thead><tbody>' +
-          piv.rows.map(r => '<tr>' +
-            '<td class="sticky-col"><b>' + esc(r.kkm) + '</b></td>' +
-            '<td>' + esc(r.il || "—") + '</td>' +
-            piv.cols.map(c => {
-              const v = r.counts.get(c.ad) || 0;
-              return '<td class="ngb-num">' + (v > 0 ? '<span class="ngb-pos">' + v.toLocaleString("tr-TR") + '</span>' : '<span class="ngb-zero">0</span>') + '</td>';
-            }).join("") +
-            '<td class="ngb-num"><b>' + r.top.toLocaleString("tr-TR") + '</b></td>' +
-            '<td class="ngb-num">' + fmtOran(r.oran) + '</td>' +
-          '</tr>').join("") +
-          '<tr class="ngb-sum">' +
-            '<td class="sticky-col">GENEL TOPLAM</td>' +
-            '<td></td>' +
-            piv.cols.map(c => '<td class="ngb-num">' + c.top.toLocaleString("tr-TR") + '</td>').join("") +
-            '<td class="ngb-num">' + piv.totalValid.toLocaleString("tr-TR") + '</td>' +
-            '<td class="ngb-num">%100,00</td>' +
-          '</tr></tbody></table></div>' +
-        '</div>';
-
-      const ozetTbl =
-        '<div class="ngb-block ngb-ozet-wrap">' +
-          '<div class="ngb-subh"><span>📌 Genel ' + esc(baslikAd) + ' Özeti</span><button type="button" class="okbtn" id="btnNgbCopyOzet" style="padding:3px 10px;font-size:12px">Özeti Kopyala</button></div>' +
-          '<div class="tw" style="max-height:360px"><table class="ngb-tbl"><thead><tr>' +
-            '<th>' + esc(baslikAd) + '</th>' +
-            '<th class="ngb-num">Adet</th>' +
-            '<th class="ngb-num">Oran</th>' +
-          '</tr></thead><tbody>' +
-          piv.cols.map(c => '<tr>' +
-            '<td style="white-space:normal">' + esc(c.ad) + '</td>' +
-            '<td class="ngb-num"><b>' + c.top.toLocaleString("tr-TR") + '</b></td>' +
-            '<td class="ngb-num">' + fmtOran(c.oran) + '</td>' +
-          '</tr>').join("") +
-          '<tr class="ngb-sum">' +
-            '<td>TOPLAM</td>' +
-            '<td class="ngb-num">' + piv.totalValid.toLocaleString("tr-TR") + '</td>' +
-            '<td class="ngb-num">%100,00</td>' +
-          '</tr></tbody></table></div>' +
-        '</div>';
-
-      contentHtml = pivotTbl + ozetTbl;
-    }
-  }
-
-  sec.style.display = "block";
-  body.innerHTML =
-    tcChipsHtml +
-    filterBar +
-    contentHtml;
-
-  body.querySelector("#ngbSelIl").addEventListener("change", ev => { ngbUi.fIl = ev.target.value; ngbUi.fHastane = ""; renderNgb(); });
-  body.querySelector("#ngbSelHastane").addEventListener("change", ev => { ngbUi.fHastane = ev.target.value; renderNgb(); });
-  body.querySelector("#ngbSelKkm").addEventListener("change", ev => { ngbUi.fKkm = ev.target.value; renderNgb(); });
-  const tSel = body.querySelector("#ngbSelTur");
-  if (tSel) tSel.addEventListener("change", ev => { ngbUi.fTur = ev.target.value; renderNgb(); });
-  body.querySelector("#ngbSearchInp").addEventListener("input", ev => {
-    ngbUi.search = ev.target.value;
-    const pos = ev.target.selectionStart;
-    renderNgb();
-    const inp = $("#ngbSearchInp");
-    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
-  });
-  body.querySelector("#btnNgbCopy").onclick = () => { if (activeAoa.length > 1) kopyalaRenkliAoa(activeAoa, $("#ngbMsg")); };
-  const btnOzetCopy = body.querySelector("#btnNgbCopyOzet");
-  if (btnOzetCopy) btnOzetCopy.onclick = () => { if (ozetAoa.length > 1) kopyalaRenkliAoa(ozetAoa, $("#ngbMsg")); };
-  body.querySelector("#btnNgbXlsxTek").onclick = () => exportNgbExcel(filtered, tcStats, ngbUi.view);
-  body.querySelector("#btnNgbXlsxAll").onclick = () => exportNgbExcel(filtered, tcStats, "all");
-  body.querySelectorAll("button[data-tmod]").forEach(b => b.addEventListener("click", () => { ngbUi.tekrarMod = b.dataset.tmod; renderNgb(); }));
+  K = Object.fromEntries(a.data.map(r => [r.kuyruk, r.ekipler || []]));
+  VAKADA = new Set(b.data.map(r => r.ekip_kodu));
+  GOREV = c.data;
+  render();
 }
 
-/* ==================== NAKİL VAKA TALEPLERİ (NVT) RAPOR MOTORU ==================== */
-function nvtIsYerAyarlandi(r) {
-  return normKeyTr(r.durum).includes("YER AYARLANDI");
+/* Sıradaki ekip: sırada ilk, vakada olmayan */
+const sonraki = k => (K[k] || []).find(kod => !VAKADA.has(kod)) || null;
+
+/* ---- İşlemler: hepsi sunucuda tek adımda yapılır ---- */
+async function gorevVer(k) {
+  const { error } = await db.rpc("sevk_gorev_ver", { p_kuyruk: k });
+  if (error) alert("Görev verilemedi: " + error.message);
+  await yukle();
 }
-
-function nvtTextNaklediyor(s) {
-  const f = normKeyTr(s).replace(/[^A-Z0-9]/g, "");
-  return f.includes("NAKLEDIYOR") ||
-         f.includes("NAKLEDILIYOR") ||
-         f.includes("NAKILEDIYOR") ||
-         f.includes("NAKILEDILIYOR") ||
-         f.includes("NAKILDEVAM") ||
-         f.includes("EKIPNAKILDE");
+async function vakadaAyarla(kod, acik) {
+  const { error } = await db.rpc("sevk_vakada_ayarla", { p_kod: kod, p_acik: acik });
+  if (error) alert("Kaydedilemedi: " + error.message);
+  await yukle();
 }
-
-function nvtIsEksikEkipKaydi(r) {
-  const dur = normKeyTr(r.durum);
-  const nd = normKeyTr(r.nakilDurumu);
-  const ndFlat = nd.replace(/[^A-Z0-9]/g, "");
-  if (dur.includes("IPTAL") || dur.includes("RED")) return false;
-  if (nd.includes("IPTAL") || nd.includes("RED") || nd.includes("TAMAMLANDI") || ndFlat.includes("NAKLEDILDI") || ndFlat.includes("NAKILEDILDI")) return false;
-  if (nvtIsYerAyarlandi(r) && (ndFlat.includes("NAKILBEKLIYOR") || ndFlat === "BEKLIYOR")) return true;
-  if (nvtTextNaklediyor(r.nakilDurumu) || nvtTextNaklediyor(r.ekipTalepDurumu) || nvtTextNaklediyor(r.durum)) return true;
-  return false;
-}
-
-function buildNvtPivot(records, rowKey, colKey, rowSubKey) {
-  const colTotals = new Map();
-  const rowMap = new Map();
-  let totalValid = 0;
-
-  for (const r of records) {
-    const colVal = String(r[colKey] ?? "").trim();
-    if (!colVal) continue;
-    totalValid++;
-    colTotals.set(colVal, (colTotals.get(colVal) || 0) + 1);
-    const rVal = String(r[rowKey] ?? "").trim() || "(Belirtilmemiş)";
-    let rowObj = rowMap.get(rVal);
-    if (!rowObj) {
-      rowObj = { ad: rVal, sub: rowSubKey ? (String(r[rowSubKey] ?? "").trim() || "—") : "", counts: new Map(), top: 0 };
-      rowMap.set(rVal, rowObj);
-    }
-    rowObj.counts.set(colVal, (rowObj.counts.get(colVal) || 0) + 1);
-    rowObj.top++;
-  }
-
-  const cols = [...colTotals.entries()]
-    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "tr"))
-    .map(([ad, top]) => ({ ad, top, oran: totalValid > 0 ? (top / totalValid) * 100 : 0 }));
-
-  const rows = [...rowMap.values()]
-    .sort((a, b) => (b.top - a.top) || a.ad.localeCompare(b.ad, "tr"))
-    .map(r => ({
-      ...r,
-      oran: totalValid > 0 ? (r.top / totalValid) * 100 : 0
-    }));
-
-  return { cols, rows, totalValid };
-}
-
-function buildNvtDurumBirlesik(records) {
-  const grpMap = new Map();
-  const rowMap = new Map();
-  let totalValid = 0;
-
-  for (const r of records) {
-    const dur = String(r.durum ?? "").trim() || "(Boş)";
-    const nd = String(r.nakilDurumu ?? "").trim() || "(Boş)";
-    const key = dur + "\u0001" + nd;
-    totalValid++;
-
-    let g = grpMap.get(dur);
-    if (!g) {
-      g = { durum: dur, top: 0, subMap: new Map() };
-      grpMap.set(dur, g);
-    }
-    g.top++;
-    g.subMap.set(nd, (g.subMap.get(nd) || 0) + 1);
-
-    const hAd = String(r.talepHastaneKisa ?? "").trim() || "(Belirtilmemiş)";
-    let rowObj = rowMap.get(hAd);
-    if (!rowObj) {
-      rowObj = { ad: hAd, sub: String(r.il ?? "").trim() || "—", counts: new Map(), top: 0 };
-      rowMap.set(hAd, rowObj);
-    }
-    rowObj.counts.set(key, (rowObj.counts.get(key) || 0) + 1);
-    rowObj.top++;
-  }
-
-  const groups = [...grpMap.values()]
-    .sort((a, b) => (b.top - a.top) || a.durum.localeCompare(b.durum, "tr"))
-    .map(g => ({
-      durum: g.durum,
-      top: g.top,
-      oran: totalValid > 0 ? (g.top / totalValid) * 100 : 0,
-      cols: [...g.subMap.entries()]
-        .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "tr"))
-        .map(([nd, top]) => ({
-          key: g.durum + "\u0001" + nd,
-          durum: g.durum,
-          nd,
-          top,
-          oran: totalValid > 0 ? (top / totalValid) * 100 : 0
-        }))
-    }));
-
-  const cols = [];
-  groups.forEach((g, gi) => {
-    g.cols.forEach((c, ci) => cols.push({ ...c, grpIdx: gi, isFirstInGrp: ci === 0 }));
-  });
-
-  const rows = [...rowMap.values()]
-    .sort((a, b) => (b.top - a.top) || a.ad.localeCompare(b.ad, "tr"))
-    .map(r => ({
-      ...r,
-      oran: totalValid > 0 ? (r.top / totalValid) * 100 : 0
-    }));
-
-  return { groups, cols, rows, totalValid };
-}
-
-function buildNvtBirlesikAoa(bpiv, forXlsx) {
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const hdr1 = ["Nakil Talep Eden Hastane", "İl"];
-  const hdr2 = ["", ""];
-  const merges = [
-    { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
-    { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }
-  ];
-  let colIdx = 2;
-  bpiv.groups.forEach(g => {
-    const startC = colIdx;
-    g.cols.forEach((c, i) => {
-      hdr1.push(i === 0 ? g.durum : "");
-      hdr2.push(c.nd);
-      colIdx++;
-    });
-    if (g.cols.length > 1) {
-      merges.push({ s: { r: 0, c: startC }, e: { r: 0, c: colIdx - 1 } });
-    }
-  });
-  hdr1.push("TOPLAM", "ORAN (%)");
-  hdr2.push("", "");
-  merges.push(
-    { s: { r: 0, c: colIdx }, e: { r: 1, c: colIdx } },
-    { s: { r: 0, c: colIdx + 1 }, e: { r: 1, c: colIdx + 1 } }
-  );
-
-  const body = bpiv.rows.map(r => [
-    r.ad,
-    r.sub,
-    ...bpiv.cols.map(c => r.counts.get(c.key) || 0),
-    r.top,
-    forXlsx ? r2(r.oran) : fmtOran(r.oran)
-  ]);
-  const sumRow = [
-    "GENEL TOPLAM",
-    "",
-    ...bpiv.cols.map(c => c.top),
-    bpiv.totalValid,
-    forXlsx ? (bpiv.totalValid > 0 ? 100 : 0) : (bpiv.totalValid > 0 ? "100,00" : "0,00")
-  ];
-  return { aoa: [hdr1, hdr2, ...body, sumRow], merges };
-}
-
-function buildNvtBirlesikOzetAoa(bpiv, forXlsx) {
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return [
-    ["Durum", "Nakil Durumu", "Adet", "Oran (%)"],
-    ...bpiv.cols.map(c => [c.durum, c.nd, c.top, forXlsx ? r2(c.oran) : fmtOran(c.oran)]),
-    ["TOPLAM", "", bpiv.totalValid, forXlsx ? (bpiv.totalValid > 0 ? 100 : 0) : (bpiv.totalValid > 0 ? "100,00" : "0,00")]
-  ];
-}
-
-function renderNvtBirlesikBlocks(bpiv, fmtOran) {
-  const grpRenk = ["#dbeafe", "#e0f2fe", "#ede9fe", "#fef3c7", "#fce7f3", "#dcfce7"];
-  const durumChips =
-    '<div class="chips" style="margin:6px 0">' +
-      bpiv.groups.map(g => '<span class="chip">' + esc(g.durum) + ': ' + g.top.toLocaleString("tr-TR") + ' (' + fmtOran(g.oran) + ')</span>').join("") +
-    '</div>';
-
-  const pivotTbl =
-    '<div class="ngb-block">' +
-      '<div class="ngb-subh"><span>🏥 Nakil Talep Eden Hastane × Durum & Nakil Durumu Tablosu</span><span class="note">' + bpiv.rows.length + ' hastane · ' + bpiv.groups.length + ' durum · ' + bpiv.cols.length + ' alt sütun (genişse yatay kaydırılabilir)</span></div>' +
-      durumChips +
-      '<div class="tw"><table class="ngb-tbl"><thead class="ngb-hdr2">' +
-        '<tr>' +
-          '<th class="sticky-col" rowspan="2">Nakil Talep Eden Hastane</th>' +
-          '<th rowspan="2">İl</th>' +
-          bpiv.groups.map((g, gi) => '<th colspan="' + g.cols.length + '" class="ngb-grp-sep" style="text-align:center;background:' + grpRenk[gi % grpRenk.length] + ';color:#12233f">' + esc(g.durum) + ' (' + g.top.toLocaleString("tr-TR") + ')</th>').join("") +
-          '<th class="ngb-num ngb-grp-sep" rowspan="2" style="background:#dde8fa">TOPLAM</th>' +
-          '<th class="ngb-num" rowspan="2" style="background:#dde8fa">ORAN</th>' +
-        '</tr>' +
-        '<tr>' +
-          bpiv.cols.map(c => '<th class="ngb-num' + (c.isFirstInGrp ? ' ngb-grp-sep' : '') + '" style="white-space:normal;min-width:92px;max-width:150px;vertical-align:bottom">' + esc(c.nd) + '</th>').join("") +
-        '</tr>' +
-      '</thead><tbody>' +
-      bpiv.rows.map(r => '<tr>' +
-        '<td class="sticky-col"><b>' + esc(r.ad) + '</b></td>' +
-        '<td>' + esc(r.sub || "—") + '</td>' +
-        bpiv.cols.map(c => {
-          const v = r.counts.get(c.key) || 0;
-          return '<td class="ngb-num' + (c.isFirstInGrp ? ' ngb-grp-sep' : '') + '">' + (v > 0 ? '<span class="ngb-pos">' + v.toLocaleString("tr-TR") + '</span>' : '<span class="ngb-zero">0</span>') + '</td>';
-        }).join("") +
-        '<td class="ngb-num ngb-grp-sep"><b>' + r.top.toLocaleString("tr-TR") + '</b></td>' +
-        '<td class="ngb-num">' + fmtOran(r.oran) + '</td>' +
-      '</tr>').join("") +
-      '<tr class="ngb-sum">' +
-        '<td class="sticky-col">GENEL TOPLAM</td>' +
-        '<td></td>' +
-        bpiv.cols.map(c => '<td class="ngb-num' + (c.isFirstInGrp ? ' ngb-grp-sep' : '') + '">' + c.top.toLocaleString("tr-TR") + '</td>').join("") +
-        '<td class="ngb-num ngb-grp-sep">' + bpiv.totalValid.toLocaleString("tr-TR") + '</td>' +
-        '<td class="ngb-num">%100,00</td>' +
-      '</tr></tbody></table></div>' +
-    '</div>';
-
-  const ozetTbl =
-    '<div class="ngb-block ngb-ozet-wrap">' +
-      '<div class="ngb-subh"><span>📌 Genel Durum & Nakil Durumu Özeti</span><button type="button" class="okbtn" id="btnNvtCopyOzet" style="padding:3px 10px;font-size:12px">Özeti Kopyala</button></div>' +
-      '<div class="tw" style="max-height:380px"><table class="ngb-tbl"><thead><tr>' +
-        '<th>Durum</th>' +
-        '<th>Nakil Durumu</th>' +
-        '<th class="ngb-num">Adet</th>' +
-        '<th class="ngb-num">Oran</th>' +
-      '</tr></thead><tbody>' +
-      bpiv.cols.map((c, idx) => '<tr' + (c.isFirstInGrp && idx > 0 ? ' class="ngb-grp-row"' : '') + '>' +
-        '<td style="white-space:normal"><b>' + esc(c.durum) + '</b></td>' +
-        '<td style="white-space:normal">' + esc(c.nd) + '</td>' +
-        '<td class="ngb-num"><b>' + c.top.toLocaleString("tr-TR") + '</b></td>' +
-        '<td class="ngb-num">' + fmtOran(c.oran) + '</td>' +
-      '</tr>').join("") +
-      '<tr class="ngb-sum">' +
-        '<td>TOPLAM</td>' +
-        '<td></td>' +
-        '<td class="ngb-num">' + bpiv.totalValid.toLocaleString("tr-TR") + '</td>' +
-        '<td class="ngb-num">%100,00</td>' +
-      '</tr></tbody></table></div>' +
-    '</div>';
-
-  return pivotTbl + ozetTbl;
-}
-
-function buildNvtPivotAoa(piv, firstColLabel, subColLabel, forXlsx) {
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const hdr = subColLabel
-    ? [firstColLabel, subColLabel, ...piv.cols.map(c => c.ad), "TOPLAM", "ORAN (%)"]
-    : [firstColLabel, ...piv.cols.map(c => c.ad), "TOPLAM", "ORAN (%)"];
-  const body = piv.rows.map(r => {
-    const base = subColLabel ? [r.ad, r.sub] : [r.ad];
-    return [...base, ...piv.cols.map(c => r.counts.get(c.ad) || 0), r.top, forXlsx ? r2(r.oran) : fmtOran(r.oran)];
-  });
-  const sumBase = subColLabel ? ["GENEL TOPLAM", ""] : ["GENEL TOPLAM"];
-  const sumRow = [...sumBase, ...piv.cols.map(c => c.top), piv.totalValid, forXlsx ? (piv.totalValid > 0 ? 100 : 0) : (piv.totalValid > 0 ? "100,00" : "0,00")];
-  return [hdr, ...body, sumRow];
-}
-
-function buildNvtOzetAoa(piv, baslikAd, forXlsx) {
-  const fmtOran = n => r2(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return [
-    [baslikAd, "Adet", "Oran (%)"],
-    ...piv.cols.map(c => [c.ad, c.top, forXlsx ? r2(c.oran) : fmtOran(c.oran)]),
-    ["TOPLAM", piv.totalValid, forXlsx ? (piv.totalValid > 0 ? 100 : 0) : (piv.totalValid > 0 ? "100,00" : "0,00")]
-  ];
-}
-
-function buildNvtListAoa(records) {
-  const hdr = [
-    "Talep Tarihi", "İl", "Nakil Talep Eden Hastane", "Nakil Durumu",
-    "Kabul Eden Hastane", "Iptal Nedeni", "Ekip Talep Durumu"
-  ];
-  return [hdr, ...records.map(r => [
-    r.talepTarihi, r.il, r.talepHastane, r.nakilDurumu,
-    r.kabulHastane, r.iptalNedeni, r.ekipTalepDurumu
-  ])];
-}
-
-function exportNvtExcel(filteredRecords, eksikEkipKayitlar, yerAyarlananlar, mode) {
-  if (!window.XLSX) return;
-  const wb = XLSX.utils.book_new();
-  const eklePivot = (piv, firstCol, subCol, sayfaAd) => {
-    const aoa = buildNvtPivotAoa(piv, firstCol, subCol, true);
-    const maxC = aoa[0].length;
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    DisaAktar.stilUygula(ws, aoa);
-    const startNum = subCol ? 2 : 1;
-    for (let R = 1; R < aoa.length; R++) {
-      for (let C = startNum; C < maxC - 1; C++) {
-        const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
-        if (cell && typeof cell.v === "number") cell.z = "#,##0";
-      }
-      const cOran = ws[XLSX.utils.encode_cell({ r: R, c: maxC - 1 })];
-      if (cOran && typeof cOran.v === "number") cOran.z = "0.00";
-    }
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  const ekleBirlesik = (bpiv, sayfaAd) => {
-    const { aoa, merges } = buildNvtBirlesikAoa(bpiv, true);
-    const maxC = aoa[0].length;
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!merges"] = merges;
-    DisaAktar.stilUygula(ws, aoa, merges);
-    for (let R = 2; R < aoa.length; R++) {
-      for (let C = 2; C < maxC - 1; C++) {
-        const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
-        if (cell && typeof cell.v === "number") cell.z = "#,##0";
-      }
-      const cOran = ws[XLSX.utils.encode_cell({ r: R, c: maxC - 1 })];
-      if (cOran && typeof cOran.v === "number") cOran.z = "0.00";
-    }
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  const ekleList = (aoa, sayfaAd) => {
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    DisaAktar.stilUygula(ws, aoa);
-    XLSX.utils.book_append_sheet(wb, ws, sayfaAd.slice(0, 31));
-  };
-
-  let ad = "NAKIL_VAKA_TALEPLERI";
-  if (mode === "all") {
-    ekleBirlesik(buildNvtDurumBirlesik(filteredRecords), "Durum ve Nakil Durumu");
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "kabulHastaneKisa", "il"), "Nakil Talep Eden Hastane", "İl", "Kabul Eden Hastane");
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "iptalNedeni", "il"), "Nakil Talep Eden Hastane", "İl", "İptal Nedeni");
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "iptalEden", "il"), "Nakil Talep Eden Hastane", "İl", "İptal Eden");
-    ekleList(buildNvtListAoa(eksikEkipKayitlar), "Eksik Ekip Kaydı");
-    ekleList(buildNvtListAoa(filteredRecords), "Kayıt Listesi");
-    ad += "_TUMU";
-  } else if (mode === "durum") {
-    if (nvtUi.durumMod === "genel_durum") {
-      eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "durum", "il"), "Nakil Talep Eden Hastane", "İl", "Durum");
-      ad += "_DURUM";
-    } else if (nvtUi.durumMod === "nakil_durumu") {
-      eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "nakilDurumu", "il"), "Nakil Talep Eden Hastane", "İl", "Nakil Durumu");
-      ad += "_NAKIL_DURUMU";
-    } else {
-      ekleBirlesik(buildNvtDurumBirlesik(filteredRecords), "Durum ve Nakil Durumu");
-      ad += "_DURUM_VE_NAKIL_DURUMU";
-    }
-  } else if (mode === "kabul") {
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "kabulHastaneKisa", "il"), "Nakil Talep Eden Hastane", "İl", "Kabul Eden Hastane");
-    ad += "_KABUL_EDEN_HASTANE";
-  } else if (mode === "iptal_neden") {
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "iptalNedeni", "il"), "Nakil Talep Eden Hastane", "İl", "İptal Nedeni");
-    ad += "_IPTAL_NEDENI";
-  } else if (mode === "iptal_eden") {
-    eklePivot(buildNvtPivot(filteredRecords, "talepHastaneKisa", "iptalEden", "il"), "Nakil Talep Eden Hastane", "İl", "İptal Eden");
-    ad += "_IPTAL_EDEN";
-  } else if (mode === "ekip_yok") {
-    if (nvtUi.ekipMod === "yer_ozet") {
-      const piv = buildNvtPivot(yerAyarlananlar, "talepHastaneKisa", "nakilDurumu", "il");
-      eklePivot(piv, "Nakil Talep Eden Hastane", "İl", "Yer Ayarlandı Özeti");
-      ad += "_YER_AYARLANDI_OZET";
-    } else {
-      ekleList(buildNvtListAoa(eksikEkipKayitlar), "Eksik Ekip Kaydı");
-      ad += "_EKSIK_EKIP_KAYDI";
-    }
-  } else {
-    ekleList(buildNvtListAoa(filteredRecords), "Kayıt Listesi");
-    ad += "_KAYIT_LISTESI";
-  }
-  const d = new Date(), pd = n => String(n).padStart(2, "0");
-  XLSX.writeFile(wb, ad + "_" + d.getFullYear() + pd(d.getMonth() + 1) + pd(d.getDate()) + ".xlsx");
-}
-
-function renderNvt() {
-  const st = skkmState.nvt;
-  const sumBox = $("#sum_nvt"), sec = $("#sec_nvt"), body = $("#body_nvt"), stats = $("#stats_nvt"), titleEl = $("#title_nvt");
-  if (!st || !st.rows.length) {
-    sumBox.style.display = "none"; sumBox.innerHTML = "";
-    sec.style.display = "none"; body.innerHTML = ""; stats.textContent = "";
-    return;
-  }
-
-  const allRows = st.rows;
-  const ilCounts = new Map();
-  for (const r of allRows) {
-    ilCounts.set(r.ilNorm, (ilCounts.get(r.ilNorm) || 0) + 1);
-  }
-  const iller = [...ilCounts.keys()].sort((a, b) => {
-    if (a === "ÇANAKKALE") return -1;
-    if (b === "ÇANAKKALE") return 1;
-    return a.localeCompare(b, "tr");
-  });
-  if (nvtUi.fIl && !ilCounts.has(nvtUi.fIl)) nvtUi.fIl = "";
-
-  const ilScope = nvtUi.fIl ? allRows.filter(r => r.ilNorm === nvtUi.fIl) : allRows;
-
-  const hastaneler = [...new Set(ilScope.map(r => r.talepHastane).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-  const genelDurumlar = [...new Set(ilScope.map(r => r.durum).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-  const durumlar = [...new Set(ilScope.map(r => r.nakilDurumu).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-  const kabuller = [...new Set(ilScope.map(r => r.kabulHastane).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
-
-  if (nvtUi.fHastane && !hastaneler.includes(nvtUi.fHastane)) nvtUi.fHastane = "";
-  if (nvtUi.fGenelDurum && !genelDurumlar.includes(nvtUi.fGenelDurum)) nvtUi.fGenelDurum = "";
-  if (nvtUi.fDurum && !durumlar.includes(nvtUi.fDurum)) nvtUi.fDurum = "";
-  if (nvtUi.fKabul && !kabuller.includes(nvtUi.fKabul)) nvtUi.fKabul = "";
-
-  const q = tr(nvtUi.search.trim());
-  const filtered = ilScope.filter(r => {
-    if (nvtUi.fHastane && r.talepHastane !== nvtUi.fHastane) return false;
-    if (nvtUi.fGenelDurum && r.durum !== nvtUi.fGenelDurum) return false;
-    if (nvtUi.fDurum && r.nakilDurumu !== nvtUi.fDurum) return false;
-    if (nvtUi.fKabul && r.kabulHastane !== nvtUi.fKabul) return false;
-    if (q && !tr([r.talepTarihi, r.il, r.talepHastane, r.durum, r.nakilDurumu, r.kabulHastane, r.iptalNedeni, r.iptalEden, r.ekipTalepDurumu].join(" ")).includes(q)) return false;
-    return true;
-  });
-
-  const pivBirlesik = buildNvtDurumBirlesik(filtered);
-  const pivGenelDurum = buildNvtPivot(filtered, "talepHastaneKisa", "durum", "il");
-  const pivDurum = buildNvtPivot(filtered, "talepHastaneKisa", "nakilDurumu", "il");
-  const pivKabul = buildNvtPivot(filtered, "talepHastaneKisa", "kabulHastaneKisa", "il");
-  const pivIptalNeden = buildNvtPivot(filtered, "talepHastaneKisa", "iptalNedeni", "il");
-  const pivIptalEden = buildNvtPivot(filtered, "talepHastaneKisa", "iptalEden", "il");
-  const yerAyarlananlar = filtered.filter(nvtIsYerAyarlandi);
-  const eksikEkipKayitlar = filtered.filter(nvtIsEksikEkipKaydi);
-
-  const ilEtiket = nvtUi.fIl || "TÜM İLLER";
-  const selCls = v => nvtUi.view === v ? " ngb-sel" : "";
-
-  sumBox.style.display = "block";
-  sumBox.innerHTML =
-    '<section class="panel-box">' +
-      '<div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📊 Nakil Vaka Talepleri Özeti — Talep Eden İl: ' + esc(ilEtiket) + '</h3>' +
-      '<span class="note">' + esc(st.fileName) + ' · Toplam ' + allRows.length.toLocaleString("tr-TR") + ' talep (Görünüm değiştirmek için kutulara tıklayın)</span></div>' +
-      '<div class="cards-grid" style="margin-top:8px">' +
-        '<div class="card ok' + selCls("durum") + '" data-nvtview="durum" title="Talep Eden Hastane × Durum & Nakil Durumu raporunu göster"><div class="t">📋 Durum &amp; Nakil Durumu<br><span style="font-weight:500;color:var(--mut)">' + pivGenelDurum.cols.length + ' durum · ' + pivDurum.cols.length + ' nakil durumu</span></div><div class="n">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card' + selCls("kabul") + '" data-nvtview="kabul" title="Kabul Eden Hastane dağılımını göster"><div class="t">🏥 Kabul Eden Hastane<br><span style="font-weight:500;color:var(--mut)">' + pivKabul.cols.length + ' kabul eden hastane</span></div><div class="n" style="color:var(--acc)">' + pivKabul.totalValid.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (pivIptalNeden.totalValid ? "bad" : "ok") + selCls("iptal_neden") + '" data-nvtview="iptal_neden" title="İptal Nedeni dağılımını göster"><div class="t">🚫 İptal Nedeni<br><span style="font-weight:500;color:var(--mut)">' + pivIptalNeden.cols.length + ' farklı neden</span></div><div class="n">' + pivIptalNeden.totalValid.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (pivIptalEden.totalValid ? "bad" : "ok") + selCls("iptal_eden") + '" data-nvtview="iptal_eden" title="İptal Eden dağılımını göster"><div class="t">👤 İptal Eden<br><span style="font-weight:500;color:var(--mut)">' + pivIptalEden.cols.length + ' iptal eden türü</span></div><div class="n">' + pivIptalEden.totalValid.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card ' + (eksikEkipKayitlar.length ? "bad" : "ok") + selCls("ekip_yok") + '" data-nvtview="ekip_yok" title="Durumu Yer Ayarlandı olup Nakil Bekliyor / Ekip Naklediyor olan eksik kayıtları göster"><div class="t">🚑 Eksik Ekip Kaydı<br><span style="font-weight:500;color:var(--mut)">Yer Ayarlandı (' + yerAyarlananlar.length.toLocaleString("tr-TR") + ') · Bekliyor / Naklediyor</span></div><div class="n">' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + '</div></div>' +
-        '<div class="card' + selCls("detay") + '" data-nvtview="detay" title="Filtrelenen tüm nakil taleplerini listele"><div class="t">📑 Kayıt Detay Listesi<br><span style="font-weight:500;color:var(--mut)">' + hastaneler.length + ' talep eden hastane</span></div><div class="n" style="color:var(--acc)">' + filtered.length.toLocaleString("tr-TR") + '</div></div>' +
-      '</div>' +
-    '</section>';
-
-  const durumViewTitle = nvtUi.durumMod === "genel_durum"
-    ? "📋 Nakil Talep Eden Hastane × Durum"
-    : nvtUi.durumMod === "nakil_durumu"
-      ? "📋 Nakil Talep Eden Hastane × Nakil Durumu"
-      : "📋 Nakil Talep Eden Hastane × Durum & Nakil Durumu";
-
-  const viewTitles = {
-    durum: durumViewTitle,
-    kabul: "🏥 Kabul Eden Hastane Dağılımı",
-    iptal_neden: "🚫 İptal Nedeni Dağılımı",
-    iptal_eden: "👤 İptal Eden Dağılımı",
-    ekip_yok: "🚑 Eksik Ekip Kaydı — Yer Ayarlandı (Nakil Bekliyor / Ekip Naklediyor)",
-    detay: "📑 Nakil Vaka Talepleri Kayıt Listesi"
-  };
-  titleEl.textContent = viewTitles[nvtUi.view] || viewTitles.durum;
-  stats.textContent = "Talep Eden İl: " + ilEtiket + " · " + filtered.length.toLocaleString("tr-TR") + " talep · Yer Ayarlandı: " + yerAyarlananlar.length.toLocaleString("tr-TR") + " · Eksik Ekip Kaydı: " + eksikEkipKayitlar.length.toLocaleString("tr-TR");
-
-  const filterBar =
-    '<div class="bar">' +
-      '<select id="nvtSelIl" style="min-width:180px;font-weight:600;border-color:#93b4e8;background:#f4f8ff">' +
-        '<option value="">Talep Eden İl: Tümü (' + iller.length + ' il · ' + allRows.length.toLocaleString("tr-TR") + ')</option>' +
-        iller.map(il => '<option value="' + esc(il) + '"' + (il === nvtUi.fIl ? " selected" : "") + '>Talep Eden İl: ' + esc(il) + ' (' + ilCounts.get(il).toLocaleString("tr-TR") + ')</option>').join("") +
-      '</select>' +
-      '<select id="nvtSelHastane" style="max-width:240px"><option value="">Talep Eden Hastane: Tümü (' + hastaneler.length + ')</option>' +
-        hastaneler.map(h => '<option value="' + esc(h) + '"' + (h === nvtUi.fHastane ? " selected" : "") + '>' + esc(kisaHastane(h)) + '</option>').join("") + '</select>' +
-      '<select id="nvtSelGenelDurum" style="max-width:190px"><option value="">Durum: Tümü (' + genelDurumlar.length + ')</option>' +
-        genelDurumlar.map(d => '<option value="' + esc(d) + '"' + (d === nvtUi.fGenelDurum ? " selected" : "") + '>Durum: ' + esc(d) + '</option>').join("") + '</select>' +
-      '<select id="nvtSelDurum" style="max-width:190px"><option value="">Nakil Durumu: Tümü (' + durumlar.length + ')</option>' +
-        durumlar.map(d => '<option value="' + esc(d) + '"' + (d === nvtUi.fDurum ? " selected" : "") + '>' + esc(d) + '</option>').join("") + '</select>' +
-      '<select id="nvtSelKabul" style="max-width:220px"><option value="">Kabul Eden Hastane: Tümü (' + kabuller.length + ')</option>' +
-        kabuller.map(h => '<option value="' + esc(h) + '"' + (h === nvtUi.fKabul ? " selected" : "") + '>' + esc(kisaHastane(h)) + '</option>').join("") + '</select>' +
-      '<input type="search" id="nvtSearchInp" value="' + esc(nvtUi.search) + '" placeholder="Hastane, durum, iptal veya ekip ara…" style="min-width:190px">' +
-      '<button type="button" class="okbtn" id="btnNvtCopy" style="margin-left:auto">Kopyala</button>' +
-      '<span class="dx-grp"><button type="button" id="btnNvtXlsxTek" class="dx-ico" title="Excel’e aktar (Bu Tablo)" aria-label="Excel’e aktar (Bu Tablo)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar (Bu Tablo)" aria-label="PDF’e aktar (Bu Tablo)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
-      '<span class="dx-grp"><button type="button" class="dx-ico pri" id="btnNvtXlsxAll" title="Excel’e aktar (Tümü 6 Sayfa)" aria-label="Excel’e aktar (Tümü 6 Sayfa)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico pri" title="PDF’e aktar (Tümü 6 Sayfa)" aria-label="PDF’e aktar (Tümü 6 Sayfa)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>' +
-      '<span class="note" id="nvtMsg"></span>' +
-    '</div>';
-
-  const fmtOran = n => "%" + (Math.round(n * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  let contentHtml = "";
-  let activeAoa = [];
-  let activeTwoRowHdr = false;
-  let ozetAoa = [];
-
-  if (nvtUi.view === "durum") {
-    const dMod = nvtUi.durumMod || "birlesik";
-    const dModBar =
-      '<div class="subtabs" style="margin:6px 0 8px;padding-bottom:6px">' +
-        '<button type="button" class="stab' + (dMod === "birlesik" ? " active" : "") + '" data-dmod="birlesik">📊 Durum + Nakil Durumu (' + pivBirlesik.cols.length + ' kırılım)</button>' +
-        '<button type="button" class="stab' + (dMod === "genel_durum" ? " active" : "") + '" data-dmod="genel_durum">📌 Sadece Durum (' + pivGenelDurum.cols.length + ')</button>' +
-        '<button type="button" class="stab' + (dMod === "nakil_durumu" ? " active" : "") + '" data-dmod="nakil_durumu">📋 Sadece Nakil Durumu (' + pivDurum.cols.length + ')</button>' +
-      '</div>';
-
-    if (dMod === "birlesik") {
-      const built = buildNvtBirlesikAoa(pivBirlesik, false);
-      activeAoa = built.aoa;
-      activeTwoRowHdr = true;
-      ozetAoa = buildNvtBirlesikOzetAoa(pivBirlesik, false);
-      if (!pivBirlesik.rows.length || !pivBirlesik.cols.length) {
-        contentHtml = dModBar + '<div class="empty">Seçili filtrede kayıt bulunamadı.</div>';
-      } else {
-        contentHtml = dModBar + renderNvtBirlesikBlocks(pivBirlesik, fmtOran);
-      }
-    } else if (dMod === "genel_durum") {
-      activeAoa = buildNvtPivotAoa(pivGenelDurum, "Nakil Talep Eden Hastane", "İl", false);
-      ozetAoa = buildNvtOzetAoa(pivGenelDurum, "Durum", false);
-      if (!pivGenelDurum.rows.length || !pivGenelDurum.cols.length) {
-        contentHtml = dModBar + '<div class="empty">Seçili filtrede dolu “Durum” verisi bulunamadı.</div>';
-      } else {
-        contentHtml = dModBar + renderNvtPivotBlocks(pivGenelDurum, "Nakil Talep Eden Hastane", "İl", "Durum", fmtOran);
-      }
-    } else {
-      activeAoa = buildNvtPivotAoa(pivDurum, "Nakil Talep Eden Hastane", "İl", false);
-      ozetAoa = buildNvtOzetAoa(pivDurum, "Nakil Durumu", false);
-      if (!pivDurum.rows.length || !pivDurum.cols.length) {
-        contentHtml = dModBar + '<div class="empty">Seçili filtrede dolu “Nakil Durumu” verisi bulunamadı.</div>';
-      } else {
-        contentHtml = dModBar + renderNvtPivotBlocks(pivDurum, "Nakil Talep Eden Hastane", "İl", "Nakil Durumu", fmtOran);
-      }
-    }
-  } else if (nvtUi.view === "ekip_yok") {
-    const isOzet = nvtUi.ekipMod === "yer_ozet";
-    const modBar =
-      '<div class="subtabs" style="margin:6px 0 8px;padding-bottom:6px">' +
-        '<button type="button" class="stab' + (!isOzet ? " active" : "") + '" data-ekmod="eksik">⚠️ Eksik Ekip Kaydı (' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + ')</button>' +
-        '<button type="button" class="stab' + (isOzet ? " active" : "") + '" data-ekmod="yer_ozet">📊 Tüm Yer Ayarlandı – Nakil Durumu Özeti (' + yerAyarlananlar.length.toLocaleString("tr-TR") + ')</button>' +
-      '</div>';
-
-    if (!isOzet) {
-      activeAoa = buildNvtListAoa(eksikEkipKayitlar);
-      const pivEksikNd = buildNvtPivot(eksikEkipKayitlar, "talepHastaneKisa", "nakilDurumu", "il");
-      ozetAoa = buildNvtOzetAoa(pivEksikNd, "Nakil Durumu (Eksik Kayıt)", false);
-
-      if (!eksikEkipKayitlar.length) {
-        contentHtml = modBar + '<div class="empty">Durumu “Yer Ayarlandı” olup Nakil Durumu “Nakil Bekliyor” veya “Ekip Naklediyor” olan eksik kayıt bulunmuyor ✓</div>';
-      } else {
-        const LIM = 1000;
-        const ozetHtml =
-          '<div class="ngb-block ngb-ozet-wrap">' +
-            '<div class="ngb-subh"><span>📌 Eksik Ekip Kayıtlarının “Nakil Durumu” Dağılımı</span><button type="button" class="okbtn" id="btnNvtCopyOzet" style="padding:3px 10px;font-size:12px">Özeti Kopyala</button></div>' +
-            '<div class="tw" style="max-height:240px"><table class="ngb-tbl"><thead><tr><th>Nakil Durumu</th><th class="ngb-num">Adet</th><th class="ngb-num">Oran</th></tr></thead><tbody>' +
-            pivEksikNd.cols.map(c => '<tr><td><b>' + esc(c.ad) + '</b></td><td class="ngb-num"><b>' + c.top.toLocaleString("tr-TR") + '</b></td><td class="ngb-num">' + fmtOran(c.oran) + '</td></tr>').join("") +
-            '<tr class="ngb-sum"><td>TOPLAM</td><td class="ngb-num">' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + '</td><td class="ngb-num">%100,00</td></tr>' +
-            '</tbody></table></div>' +
-          '</div>';
-
-        const listHtml =
-          '<div class="ngb-block">' +
-            '<div class="ngb-subh"><span>🚑 Eksik Ekip Kaydı Listesi</span><span class="note">' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + ' eksik kayıt</span></div>' +
-            '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-              '<th>#</th><th>Talep Tarihi</th><th>İl</th><th class="sticky-col">Nakil Talep Eden Hastane</th>' +
-              '<th>Nakil Durumu</th><th>Kabul Eden Hastane</th><th>Iptal Nedeni</th><th>Ekip Talep Durumu</th>' +
-            '</tr></thead><tbody>' +
-            eksikEkipKayitlar.slice(0, LIM).map((r, i) => '<tr>' +
-              '<td class="rn">' + (i + 1) + '</td>' +
-              '<td>' + esc(r.talepTarihi || "—") + '</td>' +
-              '<td>' + esc(r.il) + '</td>' +
-              '<td class="sticky-col"><b>' + esc(r.talepHastaneKisa) + '</b></td>' +
-              '<td><span class="ngb-tc-badge hi">' + esc(r.nakilDurumu) + '</span></td>' +
-              '<td>' + esc(r.kabulHastaneKisa || "—") + '</td>' +
-              '<td class="wrap-cell">' + esc(r.iptalNedeni || "—") + '</td>' +
-              '<td>' + esc(r.ekipTalepDurumu || "—") + '</td>' +
-            '</tr>').join("") +
-            '</tbody></table></div>' +
-            (eksikEkipKayitlar.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + eksikEkipKayitlar.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "") +
-          '</div>';
-
-        contentHtml = modBar +
-          '<div class="dil-note" style="background:#fff4d6;border-color:#f0d9a0;color:#6b4700"><b>Eksik Ekip Kaydı Kriteri:</b> İptal/Tamamlandı olmayan olumlu kayıtlardan <b>Nakil Durumu</b> <b>“Nakil Bekliyor”</b> (Yer Ayarlandı) veya <b>“Ekip Naklediyor / Nakil Ediyor”</b> olarak kalan tüm eksik kayıtlar listelenir.</div>' +
-          listHtml + ozetHtml;
-      }
-    } else {
-      const pivYerOzet = buildNvtPivot(yerAyarlananlar, "talepHastaneKisa", "nakilDurumu", "il");
-      activeAoa = buildNvtPivotAoa(pivYerOzet, "Nakil Talep Eden Hastane", "İl", false);
-      ozetAoa = buildNvtOzetAoa(pivYerOzet, "Nakil Durumu (Yer Ayarlandı)", false);
-      if (!pivYerOzet.rows.length) {
-        contentHtml = modBar + '<div class="empty">Bu filtrede Durumu “Yer Ayarlandı” olan kayıt bulunamadı.</div>';
-      } else {
-        contentHtml = modBar + renderNvtPivotBlocks(pivYerOzet, "Nakil Talep Eden Hastane", "İl", "Nakil Durumu (Yer Ayarlandı)", fmtOran);
-      }
-    }
-  } else if (nvtUi.view === "detay") {
-    activeAoa = buildNvtListAoa(filtered);
-    const LIM = 1000;
-    if (!filtered.length) {
-      contentHtml = '<div class="empty">Seçili filtrelere uyan kayıt bulunamadı.</div>';
-    } else {
-      contentHtml = '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-        '<th>#</th><th>Talep Tarihi</th><th>İl</th><th class="sticky-col">Nakil Talep Eden Hastane</th>' +
-        '<th>Nakil Durumu</th><th>Kabul Eden Hastane</th><th>Iptal Nedeni</th><th>Ekip Talep Durumu</th>' +
-        '</tr></thead><tbody>' +
-        filtered.slice(0, LIM).map((r, i) => {
-          const eksik = nvtIsEksikEkipKaydi(r);
-          return '<tr>' +
-            '<td class="rn">' + (i + 1) + '</td>' +
-            '<td>' + esc(r.talepTarihi || "—") + '</td>' +
-            '<td>' + esc(r.il) + '</td>' +
-            '<td class="sticky-col"><b>' + esc(r.talepHastaneKisa) + '</b></td>' +
-            '<td>' + (eksik ? '<span class="ngb-tc-badge hi">' + esc(r.nakilDurumu) + '</span>' : esc(r.nakilDurumu)) + '</td>' +
-            '<td>' + esc(r.kabulHastaneKisa || "—") + '</td>' +
-            '<td class="wrap-cell">' + esc(r.iptalNedeni || "—") + '</td>' +
-            '<td>' + esc(r.ekipTalepDurumu || "—") + '</td>' +
-          '</tr>';
-        }).join("") +
-        '</tbody></table></div>' +
-        (filtered.length > LIM ? '<div class="note" style="margin-top:6px">İlk ' + LIM + ' kayıt gösteriliyor; Kopyala, Excel ve PDF aktarımı tüm ' + filtered.length.toLocaleString("tr-TR") + ' kaydı içerir.</div>' : "");
-    }
-  } else {
-    const piv = nvtUi.view === "kabul" ? pivKabul : nvtUi.view === "iptal_neden" ? pivIptalNeden : pivIptalEden;
-    const baslikAd = nvtUi.view === "kabul" ? "Kabul Eden Hastane" : nvtUi.view === "iptal_neden" ? "İptal Nedeni" : "İptal Eden";
-    activeAoa = buildNvtPivotAoa(piv, "Nakil Talep Eden Hastane", "İl", false);
-    ozetAoa = buildNvtOzetAoa(piv, baslikAd, false);
-
-    if (!piv.rows.length || !piv.cols.length) {
-      contentHtml = '<div class="empty">Seçili filtrede dolu “' + esc(baslikAd) + '” verisi bulunamadı.</div>';
-    } else {
-      contentHtml = renderNvtPivotBlocks(piv, "Nakil Talep Eden Hastane", "İl", baslikAd, fmtOran);
-    }
-  }
-
-  sec.style.display = "block";
-  body.innerHTML = filterBar + contentHtml;
-
-  body.querySelector("#nvtSelIl").addEventListener("change", ev => { nvtUi.fIl = ev.target.value; nvtUi.fHastane = ""; renderNvt(); });
-  body.querySelector("#nvtSelHastane").addEventListener("change", ev => { nvtUi.fHastane = ev.target.value; renderNvt(); });
-  body.querySelector("#nvtSelGenelDurum").addEventListener("change", ev => { nvtUi.fGenelDurum = ev.target.value; renderNvt(); });
-  body.querySelector("#nvtSelDurum").addEventListener("change", ev => { nvtUi.fDurum = ev.target.value; renderNvt(); });
-  body.querySelector("#nvtSelKabul").addEventListener("change", ev => { nvtUi.fKabul = ev.target.value; renderNvt(); });
-  body.querySelector("#nvtSearchInp").addEventListener("input", ev => {
-    nvtUi.search = ev.target.value;
-    const pos = ev.target.selectionStart;
-    renderNvt();
-    const inp = $("#nvtSearchInp");
-    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
-  });
-  body.querySelector("#btnNvtCopy").onclick = () => { if (activeAoa.length > 1) kopyalaRenkliAoa(activeAoa, $("#nvtMsg"), activeTwoRowHdr); };
-  const btnOzet = body.querySelector("#btnNvtCopyOzet");
-  if (btnOzet) btnOzet.onclick = () => { if (ozetAoa.length > 1) kopyalaRenkliAoa(ozetAoa, $("#nvtMsg")); };
-  body.querySelector("#btnNvtXlsxTek").onclick = () => exportNvtExcel(filtered, eksikEkipKayitlar, yerAyarlananlar, nvtUi.view);
-  body.querySelector("#btnNvtXlsxAll").onclick = () => exportNvtExcel(filtered, eksikEkipKayitlar, yerAyarlananlar, "all");
-  body.querySelectorAll("button[data-ekmod]").forEach(b => b.addEventListener("click", () => { nvtUi.ekipMod = b.dataset.ekmod; renderNvt(); }));
-  body.querySelectorAll("button[data-dmod]").forEach(b => b.addEventListener("click", () => { nvtUi.durumMod = b.dataset.dmod; renderNvt(); }));
-}
-
-function renderNvtPivotBlocks(piv, firstCol, subCol, baslikAd, fmtOran) {
-  const pivotTbl =
-    '<div class="ngb-block">' +
-      '<div class="ngb-subh"><span>🏥 ' + esc(firstCol) + ' × ' + esc(baslikAd) + ' Tablosu</span><span class="note">' + piv.rows.length + ' satır · ' + piv.cols.length + ' sütun (genişse yatay kaydırılabilir)</span></div>' +
-      '<div class="tw"><table class="ngb-tbl"><thead><tr>' +
-        '<th class="sticky-col">' + esc(firstCol) + '</th>' +
-        (subCol ? '<th>' + esc(subCol) + '</th>' : '') +
-        piv.cols.map(c => '<th class="ngb-num" style="white-space:normal;min-width:95px;max-width:160px;vertical-align:bottom">' + esc(c.ad) + '</th>').join("") +
-        '<th class="ngb-num" style="background:#dde8fa">TOPLAM</th>' +
-        '<th class="ngb-num" style="background:#dde8fa">ORAN</th>' +
-      '</tr></thead><tbody>' +
-      piv.rows.map(r => '<tr>' +
-        '<td class="sticky-col"><b>' + esc(r.ad) + '</b></td>' +
-        (subCol ? '<td>' + esc(r.sub || "—") + '</td>' : '') +
-        piv.cols.map(c => {
-          const v = r.counts.get(c.ad) || 0;
-          return '<td class="ngb-num">' + (v > 0 ? '<span class="ngb-pos">' + v.toLocaleString("tr-TR") + '</span>' : '<span class="ngb-zero">0</span>') + '</td>';
-        }).join("") +
-        '<td class="ngb-num"><b>' + r.top.toLocaleString("tr-TR") + '</b></td>' +
-        '<td class="ngb-num">' + fmtOran(r.oran) + '</td>' +
-      '</tr>').join("") +
-      '<tr class="ngb-sum">' +
-        '<td class="sticky-col">GENEL TOPLAM</td>' +
-        (subCol ? '<td></td>' : '') +
-        piv.cols.map(c => '<td class="ngb-num">' + c.top.toLocaleString("tr-TR") + '</td>').join("") +
-        '<td class="ngb-num">' + piv.totalValid.toLocaleString("tr-TR") + '</td>' +
-        '<td class="ngb-num">%100,00</td>' +
-      '</tr></tbody></table></div>' +
-    '</div>';
-
-  const ozetTbl =
-    '<div class="ngb-block ngb-ozet-wrap">' +
-      '<div class="ngb-subh"><span>📌 Genel ' + esc(baslikAd) + ' Özeti</span><button type="button" class="okbtn" id="btnNvtCopyOzet" style="padding:3px 10px;font-size:12px">Özeti Kopyala</button></div>' +
-      '<div class="tw" style="max-height:360px"><table class="ngb-tbl"><thead><tr>' +
-        '<th>' + esc(baslikAd) + '</th>' +
-        '<th class="ngb-num">Adet</th>' +
-        '<th class="ngb-num">Oran</th>' +
-      '</tr></thead><tbody>' +
-      piv.cols.map(c => '<tr>' +
-        '<td style="white-space:normal">' + esc(c.ad) + '</td>' +
-        '<td class="ngb-num"><b>' + c.top.toLocaleString("tr-TR") + '</b></td>' +
-        '<td class="ngb-num">' + fmtOran(c.oran) + '</td>' +
-      '</tr>').join("") +
-      '<tr class="ngb-sum">' +
-        '<td>TOPLAM</td>' +
-        '<td class="ngb-num">' + piv.totalValid.toLocaleString("tr-TR") + '</td>' +
-        '<td class="ngb-num">%100,00</td>' +
-      '</tr></tbody></table></div>' +
-    '</div>';
-
-  return pivotTbl + ozetTbl;
-}
-
-function renderSkkmTab(id) {
-  if (id === "ngb") { renderNgb(); return; }
-  if (id === "nvt") { renderNvt(); return; }
-  const st = skkmState[id];
-  const sec = $("#sec_" + id), body = $("#body_" + id), stats = $("#stats_" + id);
-  if (!st || !st.rows.length) {
-    sec.style.display = "none";
-    body.innerHTML = "";
-    stats.textContent = "";
-    return;
-  }
-  sec.style.display = "block";
-  stats.textContent = st.rows.length.toLocaleString("tr-TR") + " kayıt · " + st.fileName;
-  const cols = st.headers.filter(Boolean);
-  body.innerHTML = '<div class="note">Dosya yüklendi. Algılanan sütunlar (' + cols.length + '): <b>' + cols.map(esc).join(", ") + '</b></div>';
-}
-
-function resetSkkmOne(id, silent) {
-  skkmState[id] = { rows: [], headers: [], fileName: "", sheetName: "", ngbMap: null, nvtMap: null };
-  if (id === "ngb") ngbUi = { view: "sonuc", fIl: "ÇANAKKALE", fHastane: "", fKkm: "", fTur: "", search: "", tekrarMod: "ozet" };
-  if (id === "nvt") nvtUi = { view: "durum", fIl: "ÇANAKKALE", fHastane: "", fGenelDurum: "", fDurum: "", fKabul: "", search: "", ekipMod: "eksik", durumMod: "birlesik" };
-  $("#drop_" + id).classList.remove("compact");
-  $("#file_" + id).value = "";
-  $("#warn_" + id).style.display = "none"; $("#warn_" + id).innerHTML = "";
-  $("#sum_" + id).style.display = "none"; $("#sum_" + id).innerHTML = "";
-  $("#sec_" + id).style.display = "none"; $("#body_" + id).innerHTML = ""; $("#stats_" + id).textContent = "";
-  const mod = SKKM_MODS.find(m => m.id === id);
-  setSkkmStatus(id, silent ? "" : (mod ? mod.ad + " verileri temizlendi." : "Veriler temizlendi."));
-}
-
-function resetSkkmAll(silent) {
-  SKKM_MODS.forEach(m => resetSkkmOne(m.id, silent));
-}
-
-function switchSkkmMainTab(mid) {
-  document.querySelectorAll("#skkmMainTabs .mtab").forEach(b => b.classList.toggle("active", b.dataset.mtab === mid));
-  document.querySelectorAll("#wrapSkkm > div[id^=main_]").forEach(v => { v.style.display = v.id === "main_" + mid ? "block" : "none"; });
-}
-
-function switchSkkmTab(id) {
-  if (!skkmState[id]) id = "ngb";
-  skkmActiveTab = id;
-  document.querySelectorAll("#skkmTabs .stab").forEach(b => b.classList.toggle("active", b.dataset.stab === id));
-  SKKM_MODS.forEach(m => { $("#view_" + m.id).style.display = m.id === id ? "block" : "none"; });
-  renderSkkmTab(id);
-}
-
-buildSkkmViews();
-
-$("#sum_ngb").addEventListener("click", ev => {
-  const c = ev.target.closest("[data-ngbview]");
-  if (!c) return;
-  ngbUi.view = c.dataset.ngbview;
-  renderNgb();
+document.getElementById("sifirlaBtn").addEventListener("click", async () => {
+  if (!confirm("Tüm sıralar başlangıç durumuna dönecek, vakada işaretleri kalkacak ve son 2 günün kayıtları silinecek. Devam edilsin mi?")) return;
+  const { error } = await db.rpc("sevk_sifirla");
+  if (error) alert("Sıfırlanamadı: " + error.message);
+  await yukle();
 });
 
-$("#sum_nvt").addEventListener("click", ev => {
-  const c = ev.target.closest("[data-nvtview]");
-  if (!c) return;
-  nvtUi.view = c.dataset.nvtview;
-  renderNvt();
-});
+/* ---- Görünüm ---- */
+function kart(k, baslik, alt) {
+  const q = K[k] || [];
+  const ekip = sonraki(k);
+  const vakadaKodlar = q.filter(kod => VAKADA.has(kod));
 
-$("#skkmMainTabs").addEventListener("click", ev => {
-  const b = ev.target.closest(".mtab"); if (!b) return;
-  switchSkkmMainTab(b.dataset.mtab);
-});
+  const ust = ekip
+    ? `<div class="next"><small>SIRADAKİ SEVK EKİBİ</small><b>${esc(ISIM[ekip] || ekip)}</b><i>${esc(ekip)}</i></div>`
+    : `<div class="empty">${q.length ? "Uygun ekip yok (hepsi vakada)" : "Bu sırada ekip yok"}</div>`;
 
-$("#skkmTabs").addEventListener("click", ev => {
-  const b = ev.target.closest(".stab"); if (!b) return;
-  switchSkkmTab(b.dataset.stab);
-});
+  const acts = ekip
+    ? `<div class="acts">
+         <button class="btn ok" data-islem="gorev" data-k="${esc(k)}">Görev verildi</button>
+         <label class="vk"><input type="checkbox" data-islem="vakada" data-kod="${esc(ekip)}"> Vakada</label>
+       </div>`
+    : "";
 
-$("#btnSkkmTemizle").addEventListener("click", () => {
-  const hasAny = SKKM_MODS.some(m => skkmState[m.id].rows.length > 0);
-  if (!hasAny) {
-    setSkkmStatus(skkmActiveTab, "Temizlenecek yüklü veri yok.");
-    return;
+  const vk = vakadaKodlar.length
+    ? `<div class="vakada"><div class="t">Vakadaki ekipler (sıraları korunuyor)</div>` +
+      vakadaKodlar.map(kod => `<label><input type="checkbox" checked data-islem="vakada" data-kod="${esc(kod)}"> ${esc(ISIM[kod] || kod)}</label>`).join("") +
+      `</div>`
+    : "";
+
+  return `<div class="card"><h3>${esc(baslik)}${alt ? `<small>${esc(alt)}</small>` : ""}</h3>${ust}${acts}${vk}</div>`;
+}
+
+function render() {
+  const parcalar = [];
+  for (const ilce of ILCELER) {
+    for (const tur of ILCE_SIRALARI) parcalar.push(kart(ilce + "|" + tur, ilce, TUR[tur]));
   }
-  if (!confirm("SKKM bölümüne yüklenen tüm Excel verileri temizlensin mi?")) return;
-  resetSkkmAll(false);
+  parcalar.push(`<div class="baslik">Merkez</div>`);
+  for (const ad of MERKEZ_SIRALARI) parcalar.push(kart("Merkez|" + ad, ad));
+  document.getElementById("icerik").innerHTML = parcalar.join("");
+
+  const ilk = GOREV.length ? new Date(Math.min(...GOREV.map(g => new Date(g.zaman).getTime()))) : null;
+  durumYaz("Son 2 günün görev sayısı: " + GOREV.length + (ilk ? " · en eski kayıt: " + ilk.toLocaleString("tr-TR") : "") + " · Sıralar kaldığı yerden devam eder.", false);
+
+  const satirlar = GOREV.map(g => {
+    const zaman = new Date(g.zaman).toLocaleString("tr-TR");
+    return `<tr><td>${esc(zaman)}</td><td>${esc(KUYRUK_AD(g.kuyruk))}</td><td>${esc(ISIM[g.ekip_kodu] || g.ekip_kodu)}</td></tr>`;
+  }).join("");
+  document.getElementById("kayitlar").innerHTML = satirlar
+    ? `<table><tr><th>Zaman</th><th>Sıra</th><th>Ekip</th></tr>${satirlar}</table>`
+    : `<p class="note">Son 2 günde kayıt yok.</p>`;
+
+  const ozet = {};
+  GOREV.forEach(g => { (ozet[g.ekip_kodu] = ozet[g.ekip_kodu] || []).push(new Date(g.zaman).getTime()); });
+  const ozetSatir = EKIPLER.filter(([kod]) => ozet[kod]).map(([kod]) => {
+    const ts = ozet[kod].slice().sort((x, y) => x - y);
+    const saatler = ts.map(t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })).join(", ");
+    return `<tr><td>${esc(ISIM[kod])} <span class="note">${esc(kod)}</span></td><td><b>${ts.length}</b></td><td>${esc(saatler)}</td></tr>`;
+  }).join("");
+  document.getElementById("ozet").innerHTML = ozetSatir
+    ? `<table><tr><th>Ekip</th><th>Görev</th><th>Saatler</th></tr>${ozetSatir}</table>`
+    : `<p class="note">Son 2 günde görev verilen ekip yok.</p>`;
+}
+
+document.getElementById("icerik").addEventListener("click", e => {
+  const b = e.target.closest("button[data-islem='gorev']");
+  if (b) gorevVer(b.dataset.k);
+});
+document.getElementById("icerik").addEventListener("change", e => {
+  const c = e.target.closest("input[data-islem='vakada']");
+  if (c) vakadaAyarla(c.dataset.kod, c.checked);
 });
 
-window.addEventListener("pagehide", () => { try { resetSkkmAll(true); } catch (e) {} });
-document.addEventListener("click", ev => { if (ev.target.closest("#out")) { try { resetSkkmAll(true); } catch (e) {} } }, true);
-
+/* ---- Açılış: oturum ve yetki denetimi (birim-sayfasi.js ile aynı) ---- */
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
   const { data: { user } } = await db.auth.getUser();
   if (!user) { location.href = "index.html"; return; }
   const { data: p } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!p || !p.aktif) { location.href = "index.html"; return; }
-  if (!ortakKullanici(p)) return;           // yetki (admin / SKKM Birimi) ortak.js içinde denetlenir
-  await hastaneKisaYukle(db);
-  $("#app").classList.remove("hide");
-  switchSkkmTab("ngb");
+  if (!ortakKullanici(p)) return;
+  document.getElementById("app").classList.remove("hide");
+  await yukle();
+  setInterval(yukle, 60000);   // iki kişi aynı anda kullanırsa ekranlar güncel kalsın
 })();
 </script>
 </body>
