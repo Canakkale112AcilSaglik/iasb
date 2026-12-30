@@ -11,52 +11,126 @@
 <title>SKKM Sevk Sırası · Çanakkale 112 İASB</title>
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
-  body { background:#f4f6f8; }
-  .sira-ust { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:14px 22px 0; }
-  .sira-ust h2 { margin:0; font-size:20px; color:#1e2f4f; }
-  .note { font-size:12px; color:#6b7584; }
-  .sira-wrap { padding:14px 22px 24px; }
-  .wall { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
-  .baslik { grid-column:1 / -1; font-size:13px; color:#6b7584; text-transform:uppercase; letter-spacing:.06em; margin-top:8px; border-bottom:2px solid #dde2e8; padding-bottom:4px; }
-  .card { background:#fff; border:1px solid #dde2e8; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; }
-  .card h3 { margin:0; font-size:16px; color:#1e2f4f; }
-  .card h3 small { display:block; font-size:12px; font-weight:400; color:#6b7584; margin-top:2px; }
-  .next { background:#c62828; color:#fff; border-radius:10px; padding:14px 10px; text-align:center; }
-  .next small { display:block; font-size:11px; opacity:.9; letter-spacing:.06em; }
-  .next b { display:block; font-size:22px; line-height:1.2; margin-top:4px; }
-  .next i { font-style:normal; font-size:13px; opacity:.85; }
-  .empty { background:#dde2e8; color:#6b7584; border-radius:10px; padding:14px 10px; text-align:center; font-size:14px; }
-  .acts { display:flex; flex-direction:column; gap:8px; }
-  .btn { padding:10px; border:1px solid #dde2e8; background:#fff; color:#1b2432; border-radius:9px; font-size:14px; cursor:pointer; font-family:inherit; }
-  .btn.ok { background:#2e7d32; border-color:#2e7d32; color:#fff; font-weight:600; font-size:15px; }
-  .btn.danger { color:#c62828; }
-  .btn:disabled { opacity:.5; cursor:default; }
-  label.vk { display:flex; align-items:center; gap:8px; font-size:14px; border:1px solid #dde2e8; border-radius:9px; padding:9px 10px; cursor:pointer; user-select:none; background:#fff; }
-  label.vk input, .vakada input { width:18px; height:18px; }
-  .vakada { border-top:1px dashed #dde2e8; padding-top:8px; font-size:13px; }
-  .vakada .t { font-size:12px; color:#6b7584; margin-bottom:4px; }
-  .vakada label { display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; }
-  details { margin:0 22px 24px; background:#fff; border:1px solid #dde2e8; border-radius:12px; padding:10px 14px; }
-  details table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
-  details td, details th { border-bottom:1px solid #dde2e8; padding:6px 4px; text-align:left; }
+  :root { --ink:#1b2432; --muted:#5b6678; --line:#dfe4ea; --bg:#f3f5f8; --card:#fff; --navy:#1e2f4f; --red:#c62828; --green:#2e7d32; --amber:#8a5a00; --focus:#2563eb; }
+  body { background:var(--bg); color:var(--ink); }
+  #app { max-width:1280px; margin:0 auto; padding:0 18px 28px; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+
+  /* Üst bilgi */
+  .top { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; padding:18px 0 12px; }
+  .top h2 { margin:0; font-size:24px; color:var(--navy); }
+  .top .sub { font-size:14px; color:var(--muted); margin-top:4px; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* Özet kutuları */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin-bottom:14px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat .n { font-size:26px; font-weight:700; color:var(--navy); line-height:1.1; }
+  .stat .l { font-size:13px; color:var(--muted); margin-top:2px; }
+
+  /* Filtre */
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 16px; }
+  .chip { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:8px 14px; font-size:14px; cursor:pointer; min-height:40px; }
+  .chip[aria-pressed="true"] { background:var(--navy); border-color:var(--navy); color:#fff; font-weight:600; }
+
+  /* Bölüm başlıkları */
+  .group { margin:22px 0 10px; display:flex; align-items:baseline; gap:10px; }
+  .group h3 { margin:0; font-size:17px; color:var(--navy); }
+  .group .cnt { font-size:13px; color:var(--muted); }
+  .group::after { content:""; flex:1; height:1px; background:var(--line); }
+
+  /* Kartlar */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:12px; }
+  .card-h { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .card-h b { font-size:15px; }
+  .badge { font-size:12px; font-weight:600; border-radius:999px; padding:3px 9px; background:#e8edf5; color:var(--navy); white-space:nowrap; }
+  .badge.kirsal { background:#e6f4ea; color:#1d5e2a; }
+  .badge.nakil { background:#fff3e0; color:var(--amber); }
+  .badge.merkez { background:#ece7fb; color:#4b2fa0; }
+
+  .next { background:#fdecec; border:2px solid var(--red); border-radius:12px; padding:14px 10px; text-align:center; }
+  .next .lbl { font-size:12px; font-weight:700; letter-spacing:.06em; color:var(--red); }
+  .next .name { font-size:22px; font-weight:800; color:var(--ink); line-height:1.2; margin-top:4px; }
+  .next .code { font-size:13px; color:var(--muted); margin-top:2px; }
+  .empty { background:#eef1f5; color:var(--muted); border-radius:12px; padding:16px 10px; text-align:center; font-size:14px; }
+
+  .actions { display:flex; flex-direction:column; gap:10px; }
+  .btn { font-family:inherit; font-size:15px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:11px 14px; min-height:44px; cursor:pointer; }
+  .btn:hover:not(:disabled) { border-color:#b8c2d0; }
+  .btn.primary { background:var(--green); border-color:var(--green); color:#fff; font-weight:700; font-size:16px; }
+  .btn.primary:hover:not(:disabled) { background:#276b2b; }
+  .btn.danger { color:var(--red); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+  /* Vakada anahtarı */
+  .switch { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; min-height:44px; user-select:none; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .switch .track { width:44px; height:24px; border-radius:999px; background:#c9d1dc; position:relative; flex:none; transition:background .15s; }
+  .switch .track::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + .track { background:var(--amber); }
+  .switch input:checked + .track::after { transform:translateX(20px); }
+  .switch input:focus-visible + .track { outline:3px solid var(--focus); outline-offset:2px; }
+  .switch .txt { font-size:14px; }
+
+  .hold { border-top:1px dashed var(--line); padding-top:10px; }
+  .hold .t { font-size:12px; font-weight:700; color:var(--amber); margin-bottom:6px; letter-spacing:.03em; }
+  .hold label { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; font-size:14px; cursor:pointer; }
+  .hold input { width:20px; height:20px; accent-color:var(--amber); }
+
+  /* Kayıtlar */
+  details { margin-top:22px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 16px; }
+  summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:15px; min-height:32px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  .note { font-size:13px; color:var(--muted); }
+
+  /* Bildirim */
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0; background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; font-size:14px; transition:all .2s; pointer-events:none; z-index:50; max-width:90vw; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast.err { background:var(--red); }
+
+  @media (max-width:560px) {
+    .top h2 { font-size:21px; }
+    .grid { grid-template-columns:1fr; }
+    .stat .n { font-size:22px; }
+  }
 </style>
 </head>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="skkm"></div>
 
-<div class="sira-ust">
+<div class="top">
   <div>
     <h2>SKKM Sevk Sırası</h2>
-    <div class="note" id="durum">Yükleniyor…</div>
+    <div class="sub" id="durum">Yükleniyor…</div>
   </div>
-  <button class="btn danger" id="sifirlaBtn">Tüm sıraları sıfırla</button>
+  <div class="tools">
+    <button class="btn" id="yenileBtn" type="button">↻ Yenile</button>
+    <button class="btn danger" id="sifirlaBtn" type="button">Tüm sıraları sıfırla</button>
+  </div>
 </div>
 
-<div class="sira-wrap"><div class="wall" id="icerik"></div></div>
+<div class="stats" aria-live="polite">
+  <div class="stat"><div class="n" id="stSira">–</div><div class="l">Sıra sayısı</div></div>
+  <div class="stat"><div class="n" id="stVakada">–</div><div class="l">Vakadaki ekip</div></div>
+  <div class="stat"><div class="n" id="stGorev">–</div><div class="l">Son 2 günde görev</div></div>
+</div>
+
+<div class="filters" role="group" aria-label="Sıra türüne göre filtrele">
+  <button class="chip" type="button" data-f="hepsi" aria-pressed="true">Tümü</button>
+  <button class="chip" type="button" data-f="kentsel" aria-pressed="false">Kentsel</button>
+  <button class="chip" type="button" data-f="kirsal" aria-pressed="false">Kırsal</button>
+  <button class="chip" type="button" data-f="nakil" aria-pressed="false">Nakil</button>
+  <button class="chip" type="button" data-f="merkez" aria-pressed="false">Merkez</button>
+</div>
+
+<main id="icerik"></main>
 
 <details>
-  <summary>Son 2 günün sevk kayıtları</summary>
+  <summary>Son 2 günün görev kayıtları</summary>
   <div id="kayitlar"></div>
 </details>
 
@@ -66,12 +140,14 @@
 </details>
 </div>
 
+<div id="toast" role="status" aria-live="polite"></div>
+
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
 <script src="ortaklar/ortak.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
-/* ---- A Tipi ASHİ ekipleri (kod, istasyon). Sıra başlangıcı sunucudaki sevk_kuyruk tablosundan gelir. ---- */
+/* ---- A Tipi ASHİ ekipleri (kod, istasyon). Başlangıç sırası sunucudaki sevk_kuyruk tablosundan gelir. ---- */
 const EKIPLER = [
   ["1701","MERKEZ 1 NOLU ASHİ"],["1702","MERKEZ 2 NOLU ASHİ"],["1703","MERKEZ 3 NOLU ASHİ"],["1704","MERKEZ 4 NOLU ASHİ"],
   ["1705","MERKEZ 5 NOLU ASHİ"],["1707","MERKEZ 7 NOLU ASHİ (UMKE)"],["1708","MERKEZ 8 NOLU ASHİ"],["1709","MERKEZ 9 NOLU ASHİ"],
@@ -89,7 +165,7 @@ const EKIPLER = [
 ];
 const ILCE_SIRALARI = ["kentsel","kirsal","nakil"];
 const MERKEZ_SIRALARI = ["Havalimanı bekleme","Cezaevi","Heliport","Nakil sırası"];
-const TUR = { kentsel:"Kentsel vaka sırası", kirsal:"Kırsal vaka sırası", nakil:"Nakil vaka sırası" };
+const TUR = { kentsel:"Kentsel", kirsal:"Kırsal", nakil:"Nakil" };
 const GUN2 = 2 * 24 * 60 * 60 * 1000;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -98,125 +174,187 @@ const ekipAdi = ist => ist.replace(/ NOLU ASHİ/, "");
 const ISIM = {};
 EKIPLER.forEach(([kod, ist]) => ISIM[kod] = ekipAdi(ist));
 const ILCELER = [...new Set(EKIPLER.map(([, ist]) => ilceAdi(ist)))];
-const KUYRUK_AD = k => { const [y, t] = k.split("|"); return y === "Merkez" ? t : (y + " · " + TUR[t]); };
+const saat = t => new Date(t).toLocaleString("tr-TR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
 
-/* ---- Sunucu durumu ---- */
-let K = {};            // kuyruk -> sıralı ekip kodları
+/* ---- Durum ---- */
+let K = {};              // kuyruk -> sıralı ekip kodları
 let VAKADA = new Set();
-let GOREV = [];        // son 2 günün görevleri
+let GOREV = [];          // son 2 günün görevleri
+let FILTRE = "hepsi";
+let MESGUL = false;
 
-function durumYaz(metin, hata) {
-  const el = document.getElementById("durum");
-  el.textContent = metin;
-  el.style.color = hata ? "#c62828" : "";
+/* ---- Bildirim ---- */
+let toastZaman;
+function bildir(metin, hata) {
+  const t = document.getElementById("toast");
+  t.textContent = metin;
+  t.classList.toggle("err", !!hata);
+  t.classList.add("show");
+  clearTimeout(toastZaman);
+  toastZaman = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function mesgul(d) {
+  MESGUL = d;
+  document.querySelectorAll("#icerik button, #icerik input, #yenileBtn, #sifirlaBtn").forEach(el => el.disabled = d);
 }
 
-async function yukle() {
+/* ---- Veri ---- */
+async function yukle(sessiz) {
   const iki = new Date(Date.now() - GUN2).toISOString();
   const [a, b, c] = await Promise.all([
     db.from("sevk_kuyruk").select("kuyruk,ekipler"),
     db.from("sevk_vakada").select("ekip_kodu").eq("acik", true),
-    db.from("sevk_gorev").select("kuyruk,ekip_kodu,zaman").gte("zaman", iki).order("zaman", { ascending: false })
+    db.from("sevk_gorev").select("kuyruk,ekip_kodu,zaman").gte("zaman", iki).order("zaman", { ascending:false })
   ]);
-  if (a.error || b.error || c.error) {
-    durumYaz("Veri alınamadı: " + ((a.error || b.error || c.error).message), true);
+  const hata = a.error || b.error || c.error;
+  if (hata) {
+    document.getElementById("durum").textContent = "Veri alınamadı: " + hata.message;
+    document.getElementById("durum").style.color = "var(--red)";
+    if (!sessiz) bildir("Veri alınamadı", true);
     return;
   }
+  document.getElementById("durum").style.color = "";
   K = Object.fromEntries(a.data.map(r => [r.kuyruk, r.ekipler || []]));
   VAKADA = new Set(b.data.map(r => r.ekip_kodu));
   GOREV = c.data;
   render();
 }
 
-/* Sıradaki ekip: sırada ilk, vakada olmayan */
 const sonraki = k => (K[k] || []).find(kod => !VAKADA.has(kod)) || null;
 
-/* ---- İşlemler: hepsi sunucuda tek adımda yapılır ---- */
-async function gorevVer(k) {
-  const { error } = await db.rpc("sevk_gorev_ver", { p_kuyruk: k });
-  if (error) alert("Görev verilemedi: " + error.message);
-  await yukle();
+/* ---- İşlemler (sunucuda tek adım) ---- */
+async function islem(ad, args, basari) {
+  if (MESGUL) return;
+  mesgul(true);
+  const { error } = await db.rpc(ad, args);
+  if (error) bildir("İşlem yapılamadı: " + error.message, true);
+  else if (basari) bildir(basari);
+  await yukle(true);
+  mesgul(false);
 }
-async function vakadaAyarla(kod, acik) {
-  const { error } = await db.rpc("sevk_vakada_ayarla", { p_kod: kod, p_acik: acik });
-  if (error) alert("Kaydedilemedi: " + error.message);
-  await yukle();
-}
-document.getElementById("sifirlaBtn").addEventListener("click", async () => {
+document.getElementById("yenileBtn").addEventListener("click", async () => { mesgul(true); await yukle(); mesgul(false); bildir("Liste yenilendi"); });
+document.getElementById("sifirlaBtn").addEventListener("click", () => {
   if (!confirm("Tüm sıralar başlangıç durumuna dönecek, vakada işaretleri kalkacak ve son 2 günün kayıtları silinecek. Devam edilsin mi?")) return;
-  const { error } = await db.rpc("sevk_sifirla");
-  if (error) alert("Sıfırlanamadı: " + error.message);
-  await yukle();
+  islem("sevk_sifirla", {}, "Sıralar sıfırlandı");
 });
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+  FILTRE = b.dataset.f;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
 
 /* ---- Görünüm ---- */
-function kart(k, baslik, alt) {
+function rozet(tur, merkez) {
+  if (merkez) return `<span class="badge merkez">Merkez</span>`;
+  return `<span class="badge ${tur}">${TUR[tur]}</span>`;
+}
+
+function kart(k, baslik, tur, merkez) {
   const q = K[k] || [];
   const ekip = sonraki(k);
-  const vakadaKodlar = q.filter(kod => VAKADA.has(kod));
+  const bekleyen = q.filter(kod => VAKADA.has(kod));
 
   const ust = ekip
-    ? `<div class="next"><small>SIRADAKİ SEVK EKİBİ</small><b>${esc(ISIM[ekip] || ekip)}</b><i>${esc(ekip)}</i></div>`
-    : `<div class="empty">${q.length ? "Uygun ekip yok (hepsi vakada)" : "Bu sırada ekip yok"}</div>`;
+    ? `<div class="next"><div class="lbl">SIRADAKİ SEVK EKİBİ</div><div class="name">${esc(ISIM[ekip] || ekip)}</div><div class="code">Kod ${esc(ekip)}</div></div>`
+    : `<div class="empty">${q.length ? "Uygun ekip yok, hepsi vakada" : "Bu sırada henüz ekip yok"}</div>`;
 
-  const acts = ekip
-    ? `<div class="acts">
-         <button class="btn ok" data-islem="gorev" data-k="${esc(k)}">Görev verildi</button>
-         <label class="vk"><input type="checkbox" data-islem="vakada" data-kod="${esc(ekip)}"> Vakada</label>
+  const eylem = ekip
+    ? `<div class="actions">
+         <button class="btn primary" type="button" data-islem="gorev" data-k="${esc(k)}">✓ Görev verildi</button>
+         <label class="switch">
+           <span class="txt">Vakada</span>
+           <input type="checkbox" data-islem="vakada" data-kod="${esc(ekip)}" aria-label="${esc(ISIM[ekip])} vakada">
+           <span class="track" aria-hidden="true"></span>
+         </label>
        </div>`
     : "";
 
-  const vk = vakadaKodlar.length
-    ? `<div class="vakada"><div class="t">Vakadaki ekipler (sıraları korunuyor)</div>` +
-      vakadaKodlar.map(kod => `<label><input type="checkbox" checked data-islem="vakada" data-kod="${esc(kod)}"> ${esc(ISIM[kod] || kod)}</label>`).join("") +
+  const bekleyenHtml = bekleyen.length
+    ? `<div class="hold"><div class="t">VAKADAKİ EKİPLER · sıraları korunuyor</div>` +
+      bekleyen.map(kod => `<label><span>${esc(ISIM[kod] || kod)}</span><input type="checkbox" checked data-islem="vakada" data-kod="${esc(kod)}" aria-label="${esc(ISIM[kod])} vakadan çık"></label>`).join("") +
       `</div>`
     : "";
 
-  return `<div class="card"><h3>${esc(baslik)}${alt ? `<small>${esc(alt)}</small>` : ""}</h3>${ust}${acts}${vk}</div>`;
+  return `<article class="card" data-tur="${tur}" data-merkez="${merkez ? 1 : 0}">
+    <div class="card-h"><b>${esc(baslik)}</b>${rozet(tur, merkez)}</div>
+    ${ust}${eylem}${bekleyenHtml}
+  </article>`;
+}
+
+function gorunur(tur, merkez) {
+  if (FILTRE === "hepsi") return true;
+  if (FILTRE === "merkez") return merkez;
+  return !merkez && tur === FILTRE;
 }
 
 function render() {
-  const parcalar = [];
+  const bolumler = [];
+  let sayiSira = 0;
+
   for (const ilce of ILCELER) {
-    for (const tur of ILCE_SIRALARI) parcalar.push(kart(ilce + "|" + tur, ilce, TUR[tur]));
+    const kartlar = ILCE_SIRALARI.filter(t => gorunur(t, false)).map(t => {
+      sayiSira++;
+      return kart(ilce + "|" + t, ilce, t, false);
+    });
+    if (kartlar.length) bolumler.push(`<section><div class="group"><h3>${esc(ilce)}</h3><span class="cnt">${kartlar.length} sıra</span></div><div class="grid">${kartlar.join("")}</div></section>`);
   }
-  parcalar.push(`<div class="baslik">Merkez</div>`);
-  for (const ad of MERKEZ_SIRALARI) parcalar.push(kart("Merkez|" + ad, ad));
-  document.getElementById("icerik").innerHTML = parcalar.join("");
 
-  const ilk = GOREV.length ? new Date(Math.min(...GOREV.map(g => new Date(g.zaman).getTime()))) : null;
-  durumYaz("Son 2 günün görev sayısı: " + GOREV.length + (ilk ? " · en eski kayıt: " + ilk.toLocaleString("tr-TR") : "") + " · Sıralar kaldığı yerden devam eder.", false);
+  if (gorunur("", true)) {
+    const kartlar = MERKEZ_SIRALARI.map(ad => { sayiSira++; return kart("Merkez|" + ad, ad, "", true); });
+    bolumler.push(`<section><div class="group"><h3>Merkez</h3><span class="cnt">${kartlar.length} sıra</span></div><div class="grid">${kartlar.join("")}</div></section>`);
+  }
 
+  document.getElementById("icerik").innerHTML = bolumler.length
+    ? bolumler.join("")
+    : `<div class="empty">Bu filtrede sıra yok.</div>`;
+
+  // Özet kutuları
+  const toplamVakada = VAKADA.size;
+  document.getElementById("stSira").textContent = Object.keys(K).length;
+  document.getElementById("stVakada").textContent = toplamVakada;
+  document.getElementById("stGorev").textContent = GOREV.length;
+
+  const ilk = GOREV.length ? Math.min(...GOREV.map(g => new Date(g.zaman).getTime())) : null;
+  document.getElementById("durum").textContent =
+    "Sıralar kaldığı yerden devam eder" + (ilk ? " · en eski kayıt " + saat(ilk) : "");
+
+  // Kayıtlar
   const satirlar = GOREV.map(g => {
-    const zaman = new Date(g.zaman).toLocaleString("tr-TR");
-    return `<tr><td>${esc(zaman)}</td><td>${esc(KUYRUK_AD(g.kuyruk))}</td><td>${esc(ISIM[g.ekip_kodu] || g.ekip_kodu)}</td></tr>`;
+    const [yer, t] = g.kuyruk.split("|");
+    const ad = yer === "Merkez" ? t : `${yer} · ${TUR[t]}`;
+    return `<tr><td>${esc(saat(g.zaman))}</td><td>${esc(ad)}</td><td>${esc(ISIM[g.ekip_kodu] || g.ekip_kodu)}</td></tr>`;
   }).join("");
   document.getElementById("kayitlar").innerHTML = satirlar
-    ? `<table><tr><th>Zaman</th><th>Sıra</th><th>Ekip</th></tr>${satirlar}</table>`
+    ? `<table><thead><tr><th>Saat</th><th>Sıra</th><th>Ekip</th></tr></thead><tbody>${satirlar}</tbody></table>`
     : `<p class="note">Son 2 günde kayıt yok.</p>`;
 
+  // Ekip özeti
   const ozet = {};
   GOREV.forEach(g => { (ozet[g.ekip_kodu] = ozet[g.ekip_kodu] || []).push(new Date(g.zaman).getTime()); });
   const ozetSatir = EKIPLER.filter(([kod]) => ozet[kod]).map(([kod]) => {
     const ts = ozet[kod].slice().sort((x, y) => x - y);
-    const saatler = ts.map(t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })).join(", ");
-    return `<tr><td>${esc(ISIM[kod])} <span class="note">${esc(kod)}</span></td><td><b>${ts.length}</b></td><td>${esc(saatler)}</td></tr>`;
+    return `<tr><td>${esc(ISIM[kod])} <span class="note">${esc(kod)}</span></td><td><b>${ts.length}</b></td><td>${esc(ts.map(saat).join(", "))}</td></tr>`;
   }).join("");
   document.getElementById("ozet").innerHTML = ozetSatir
-    ? `<table><tr><th>Ekip</th><th>Görev</th><th>Saatler</th></tr>${ozetSatir}</table>`
+    ? `<table><thead><tr><th>Ekip</th><th>Görev</th><th>Saatler</th></tr></thead><tbody>${ozetSatir}</tbody></table>`
     : `<p class="note">Son 2 günde görev verilen ekip yok.</p>`;
 }
 
+/* ---- Olaylar ---- */
 document.getElementById("icerik").addEventListener("click", e => {
   const b = e.target.closest("button[data-islem='gorev']");
-  if (b) gorevVer(b.dataset.k);
+  if (b) {
+    const k = b.dataset.k;
+    const kod = sonraki(k);
+    islem("sevk_gorev_ver", { p_kuyruk: k }, (kod ? (ISIM[kod] || kod) + " için görev verildi" : "Görev verildi"));
+  }
 });
 document.getElementById("icerik").addEventListener("change", e => {
   const c = e.target.closest("input[data-islem='vakada']");
-  if (c) vakadaAyarla(c.dataset.kod, c.checked);
+  if (c) islem("sevk_vakada_ayarla", { p_kod: c.dataset.kod, p_acik: c.checked }, c.checked ? "Vakada işaretlendi" : "Vakadan çıkarıldı");
 });
 
-/* ---- Açılış: oturum ve yetki denetimi (birim-sayfasi.js ile aynı) ---- */
+/* ---- Açılış: oturum ve yetki denetimi ---- */
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
   const { data: { user } } = await db.auth.getUser();
@@ -226,7 +364,7 @@ document.getElementById("icerik").addEventListener("change", e => {
   if (!ortakKullanici(p)) return;
   document.getElementById("app").classList.remove("hide");
   await yukle();
-  setInterval(yukle, 60000);   // iki kişi aynı anda kullanırsa ekranlar güncel kalsın
+  setInterval(() => { if (!MESGUL) yukle(true); }, 60000);
 })();
 </script>
 </body>
