@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1e2f4f">
-<title>SKKM Sevk Sırası · Çanakkale 112 İASB</title>
+<title>Ekip Takip · Çanakkale 112 İASB</title>
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
   :root { --ink:#1b2432; --muted:#5b6678; --line:#dfe4ea; --bg:#f3f5f8; --card:#fff; --navy:#1e2f4f; --red:#c62828; --green:#2e7d32; --amber:#8a5a00; --focus:#2563eb; }
@@ -130,6 +130,24 @@
   #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   #toast.err { background:var(--red); }
 
+  /* Ekip görev grafiği */
+  .grafik { margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .grafik h3 { margin:0; font-size:18px; color:var(--navy); }
+  .g-ust { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; }
+  .g-donem { display:flex; gap:6px; flex-wrap:wrap; }
+  .g-donem .btn[aria-pressed="true"] { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .g-lejant { display:flex; flex-wrap:wrap; gap:14px; margin:12px 0 6px; font-size:14px; }
+  .g-lejant i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .g-kaydir { overflow-x:auto; }
+  .g-alan { display:flex; gap:3px; min-width:max-content; padding-top:8px; }
+  .g-sutun { flex:1 0 30px; font-family:inherit; border:0; background:none; padding:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; color:var(--ink); border-radius:6px; }
+  .g-sutun:hover, .g-sutun[aria-pressed="true"] { background:#eef1f6; }
+  .g-cubuk { height:220px; width:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border-bottom:2px solid #b8c2d0; }
+  .g-cubuk b { font-size:12px; margin-bottom:2px; }
+  .g-cubuk span { display:block; width:20px; flex:none; }
+  .g-kod { font-size:11px; padding:5px 0; font-variant-numeric:tabular-nums; }
+  .k-kentsel { background:var(--kentsel); } .k-kirsal { background:var(--kirsal); } .k-nakil { background:var(--nakil); } .k-merkez { background:var(--merkez); }
+
   @media (max-width:760px) {
     .stats { grid-template-columns:1fr; }
     .panel { grid-template-columns:1fr; }
@@ -143,7 +161,7 @@
 
 <div class="top">
   <div>
-    <h2>SKKM Sevk Sırası</h2>
+    <h2>Ekip Takip</h2>
     <div class="sub" id="durum">Yükleniyor…</div>
   </div>
   <div class="tools">
@@ -167,6 +185,21 @@
   </div>
 </div>
 
+<section class="grafik" aria-labelledby="grafikBaslik">
+  <div class="g-ust">
+    <h3 id="grafikBaslik">Ekiplerin görev grafiği</h3>
+    <div class="g-donem" id="gDonem">
+      <button class="btn" type="button" data-gun="2" aria-pressed="false">2 gün</button>
+      <button class="btn" type="button" data-gun="7" aria-pressed="false">7 gün</button>
+      <button class="btn" type="button" data-gun="30" aria-pressed="true">30 gün</button>
+      <button class="btn" type="button" data-gun="0" aria-pressed="false">Tümü</button>
+    </div>
+  </div>
+  <div class="g-lejant" id="gLejant"></div>
+  <div class="g-kaydir" id="gKaydir"><div class="g-alan" id="gAlan"></div></div>
+  <div class="note" id="gDetay" aria-live="polite"></div>
+</section>
+
 <details>
   <summary>Son 2 günün görev kayıtları</summary>
   <div id="kayitlar"></div>
@@ -182,7 +215,7 @@
 
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=1"></script>
-<script src="ortaklar/ortak.js?v=3"></script>
+<script src="ortaklar/ortak.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 /* ---- A Tipi ASHİ ekipleri (kod, istasyon). Başlangıç sırası sunucudaki sevk_kuyruk tablosundan gelir. ---- */
@@ -238,6 +271,84 @@ function mesgul(d) {
   document.querySelectorAll("#app button, #app input").forEach(el => el.disabled = d);
 }
 
+/* ---- Grafik: ekip koduna göre kentsel / kırsal / nakil görevleri ---- */
+const G_TUR = [["kentsel","Kentsel"],["kirsal","Kırsal"],["nakil","Nakil"],["merkez","Merkez diğer"]];
+let G_GUN = 30;          // 0 = tümü
+let G_KAYIT = [];
+let G_SECILI = null;
+let G_HATA = "";
+let G_ISTEK = 0;
+
+/* "BİGA|kentsel" -> kentsel; "Merkez|Nakil sırası" -> nakil; diğer merkez sıraları -> merkez */
+function gorevTuru(kuyruk) {
+  const [yer, t] = kuyruk.split("|");
+  if (yer !== "Merkez") return t;
+  return t === "Nakil sırası" ? "nakil" : "merkez";
+}
+
+async function grafikYukle() {
+  const istek = ++G_ISTEK, gun = G_GUN, tum = [];
+  for (let bas = 0; ; bas += 1000) {                       // sunucu tek seferde en çok 1000 satır verir
+    let q = db.from("sevk_gorev").select("kuyruk,ekip_kodu,zaman").order("zaman", { ascending:false }).range(bas, bas + 999);
+    if (gun) q = q.gte("zaman", new Date(Date.now() - gun * 86400000).toISOString());
+    const { data, error } = await q;
+    if (istek !== G_ISTEK) return;                         // bu arada başka dönem seçildi
+    if (error) { G_HATA = error.message; G_KAYIT = []; grafikCiz(); return; }
+    tum.push(...data);
+    if (data.length < 1000) break;
+  }
+  G_HATA = ""; G_KAYIT = tum;
+  grafikCiz();
+}
+
+function grafikCiz() {
+  const say = {};
+  EKIPLER.forEach(([kod]) => say[kod] = { kentsel:0, kirsal:0, nakil:0, merkez:0, top:0 });
+  const genel = { kentsel:0, kirsal:0, nakil:0, merkez:0 };
+  G_KAYIT.forEach(g => {
+    const s = say[g.ekip_kodu], t = gorevTuru(g.kuyruk);
+    if (!s || !(t in genel)) return;
+    s[t]++; s.top++; genel[t]++;
+  });
+  const enCok = Math.max(1, ...Object.values(say).map(s => s.top));
+
+  document.getElementById("gLejant").innerHTML = G_TUR.map(([t, ad]) =>
+    `<span><i class="k-${t}"></i>${ad}: <b>${genel[t]}</b></span>`).join("");
+
+  document.getElementById("gAlan").innerHTML = EKIPLER.map(([kod]) => {
+    const s = say[kod];
+    const ozet = `${kod} ${ISIM[kod]}: ${G_TUR.map(([t, ad]) => ad + " " + s[t]).join(", ")}`;
+    const parcalar = G_TUR.slice().reverse().map(([t]) =>
+      s[t] ? `<span class="k-${t}" style="height:${s[t] / enCok * 200}px"></span>` : "").join("");
+    return `<button type="button" class="g-sutun" data-kod="${kod}" aria-pressed="${G_SECILI === kod}" title="${esc(ozet)}" aria-label="${esc(ozet)}">
+      <span class="g-cubuk">${s.top ? `<b>${s.top}</b>` : ""}${parcalar}</span><span class="g-kod">${kod}</span></button>`;
+  }).join("");
+
+  const d = document.getElementById("gDetay");
+  if (G_HATA) d.textContent = "Grafik verisi alınamadı: " + G_HATA;
+  else if (G_SECILI) {
+    const s = say[G_SECILI];
+    d.innerHTML = `<b>${G_SECILI} · ${esc(ISIM[G_SECILI])}</b>: ${G_TUR.map(([t, ad]) => ad + " " + s[t]).join(", ")} · toplam ${s.top}`;
+  } else if (!G_KAYIT.length) d.textContent = "Bu dönemde görev kaydı yok.";
+  else d.textContent = "En eski kayıt " + saat(G_KAYIT[G_KAYIT.length - 1].zaman) + ". Ayrıntı için bir sütuna dokunun.";
+}
+
+document.getElementById("gDonem").addEventListener("click", e => {
+  const b = e.target.closest("button[data-gun]");
+  if (!b) return;
+  G_GUN = Number(b.dataset.gun);
+  document.querySelectorAll("#gDonem button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  grafikYukle();
+});
+document.getElementById("gAlan").addEventListener("click", e => {
+  const b = e.target.closest("button[data-kod]");
+  if (!b) return;
+  G_SECILI = G_SECILI === b.dataset.kod ? null : b.dataset.kod;
+  const x = document.getElementById("gKaydir").scrollLeft;
+  grafikCiz();
+  document.getElementById("gKaydir").scrollLeft = x;
+});
+
 /* ---- Veri ---- */
 async function yukle(sessiz) {
   const iki = new Date(Date.now() - GUN2).toISOString();
@@ -259,6 +370,7 @@ async function yukle(sessiz) {
   VAKADA = new Set(b.data.map(r => r.ekip_kodu));
   GOREV = c.data;
   render();
+  await grafikYukle();
 }
 
 const sonraki = k => (K[k] || []).find(kod => !VAKADA.has(kod)) || null;
