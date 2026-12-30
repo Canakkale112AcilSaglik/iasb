@@ -17,7 +17,39 @@
     "Hasta doktora: \"Doktor bey, her şeyi unutuyorum.\" Doktor: \"Ne zamandan beri?\" Hasta: \"Ne zamandan beri neyi?\"",
     "Kahve neden iyi bir arkadaş? Sabah sabah seni uyandırır.",
     "Nöbetçiye sormuşlar: \"Sistem çöktü mü?\" \"Hayır, sadece biraz uyudu.\"",
-    "Bugün hava çok sıcak. \"Evet, güneş ayakkabımı bile ısıtıyor.\""
+    "Bugün hava çok sıcak. \"Evet, güneş ayakkabımı bile ısıtıyor.\"",
+    "Ambulans neden hiç geç kalmaz? Çünkü her zaman acil durumdadır.",
+    "Termometre neden hep kendinden emindir? Çünkü derecesi vardır.",
+    "Steteskop neden iyi dinleyicidir? Çünkü kalpten dinler.",
+    "Serum neden hiç gerilmez? Çünkü damla damla rahatlar.",
+    "Defibrilatör neden iyi motivasyon konuşmacısıdır? Herkesi tek şokta ayağa kaldırır.",
+    "Tansiyon aleti neden hep gergindir? Çünkü işi insanları sıkıştırmaktır.",
+    "Maske neden iyi sır tutar? Çünkü ağzı sıkıdır.",
+    "Eldiven neden güvenilirdir? Çünkü hep elinin altındadır.",
+    "Hemşire neden iyi bir dedektiftir? Çünkü nabzı hemen yakalar.",
+    "Röntgen neden yalan söylemez? Çünkü her şeyin içyüzünü görür.",
+    "Kalp neden hiç izin kullanmaz? Çünkü bir an dursa iş durur.",
+    "Telsiz neden iyi arkadaştır? Çünkü hep \"tamam, anlaşıldı\" der.",
+    "Nöbet devri neden zordur? Çünkü kimse uykusunu devretmiyor.",
+    "Nöbetten çıkan arkadaş: \"Uyku diye bir şey duymuştum, nasıl bir şeydi?\"",
+    "Truva atı neden iyi bir ekipti? Çünkü içindekiler hep göreve hazırdı.",
+    "Çanakkale'de martı neden diyet yapmaz? Çünkü simit herkese yetiyor.",
+    "Toplantı neden uzadı? Çünkü herkes \"kısaca\" diye söze başladı.",
+    "Yazıcı neden toplantıya gelmedi? Çünkü kâğıt sıkışmıştı.",
+    "Excel neden hiç yalnız değil? Çünkü hep hücre arkadaşı var.",
+    "Modem neden terapiye gitti? Bağlantı sorunları yaşıyordu.",
+    "Alarm saatinin neden arkadaşı yok? Çünkü sürekli \"kalk\" diyor.",
+    "Sıfır sekize ne demiş? \"Kemerin güzelmiş.\"",
+    "Mum neden terapiye gitmiş? Erimeye başlamış.",
+    "Denize ne demişler? \"Dalga geçme.\"",
+    "Domates neden kıpkırmızı olmuş? Salatalığı görünce utanmış.",
+    "Kamera neden yalan söylemez? Çünkü kendisi hep objektiftir.",
+    "Lamba neden hep aydınlık düşünür? Çünkü fikri parlaktır.",
+    "Kitap neden hastaneye gitmiş? Sayfaları dökülüyormuş.",
+    "Hasta doktora: \"Doktor bey, kendimi görünmez hissediyorum.\" Doktor: \"Sıradaki hasta!\"",
+    "Hasta doktora: \"Doktor bey, sürekli kendimle konuşuyorum.\" Doktor: \"Bunda kötü bir şey yok.\" Hasta: \"Ama çok sıkıcı biriyim!\"",
+    "Hemşire: \"Doktor bey, görünmez adam sizi bekliyor.\" Doktor: \"Şimdi göremeyeceğimi söyleyin.\"",
+    "Hasta doktora: \"Her gün on bardak su içiyorum.\" Doktor: \"Çok iyi, şikâyetiniz ne?\" Hasta: \"Tuvaletten çıkamıyorum.\""
   ];
 
   function birimMetni(p) {
@@ -31,8 +63,13 @@
     return (h >= 5 && h < 12) ? "Günaydın" : "Merhaba";
   }
 
+  // Üst üste aynı fıkra çıkmasın: son gösterilen sıra numarası tarayıcıda tutulur.
   function fikra() {
-    return FIKRALAR[Math.floor(Math.random() * FIKRALAR.length)];
+    var son = -1, i;
+    try { son = parseInt(localStorage.getItem("ks_son_fikra"), 10); } catch (e) {}
+    do { i = Math.floor(Math.random() * FIKRALAR.length); } while (i === son && FIKRALAR.length > 1);
+    try { localStorage.setItem("ks_son_fikra", String(i)); } catch (e) {}
+    return FIKRALAR[i];
   }
 
   function kutu() {
