@@ -22,12 +22,12 @@
     personel:p=>p.rol==='admin'||birimde(p,'PERSONEL BİRİMİ'),
     tibbi_cihaz:p=>p.rol==='admin'||birimde(p,'TIBBİ CİHAZ BİRİMİ'),
     arsiv:p=>p.rol==='admin'||birimde(p,'ARŞİV BİRİMİ'),
-    // SKKM nöbet sıra ekranı (skkm.html): yalnızca rol 'skkm' ve yönetici
+    // Ekip Takip (skkm.html, SKKM nöbet hesabının ekranı): rol 'skkm' ve yönetici (yönetici menüde görmez, adresle açabilir)
     skkm:p=>p.rol==='skkm'||p.rol==='admin',
     // SKKM Birimi sayfası (skkmbirim.html): SKKM Birimi üyeleri ve yönetici
     skkmbirim:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
     sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
   };
-  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','ekip','kalite','personel','tibbi_cihaz','arsiv','skkm','sakom'];
+  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','ekip','kalite','personel','tibbi_cihaz','arsiv','skkmbirim','sakom'];
   window.Yetki={BK:BK,birimde:birimde,YETKI:YETKI,BIRIM_KEYS:BIRIM_KEYS};
 })();

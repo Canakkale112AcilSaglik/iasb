@@ -121,7 +121,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
 <button type="button" class="ort-b" id="out">⏻ Çıkış</button></div></div></div>
 <div class="ort-menu"><div class="ort-ic">${(()=>{
       const link=(k,s)=>`<a href="${s[0]}" data-mk="${k}" class="${k===aktif?'on':''}${YETKI[k]?' hide':''}"${k===aktif?' aria-current="page"':''}>${s[1]}</a>`;
-    const ust=['index','ajanda','bulten'].map(k=>link(k,SAYFALAR[k])).join('');
+    const ust=['index','ajanda','bulten','skkm'].map(k=>link(k,SAYFALAR[k])).join('');
     const alt=BIRIM_KEYS.map(k=>link(k,SAYFALAR[k])).join('');
     const ddOn=BIRIM_KEYS.includes(aktif)?' on':'';
     return ust+`<div class="ort-dd hide" id="ortBirimDd"><button type="button" class="ort-dd-btn${ddOn}" id="ortBirimBtn" aria-expanded="false">🏢 Birimler <span class="ort-dd-ok">▾</span></button><div class="ort-dd-list" id="ortBirimList">${alt}</div></div><div class="ort-sag">${link('asos',SAYFALAR.asos)}${link('askom',SAYFALAR.askom)}${link('bildirim',SAYFALAR.bildirim)}${link('genel',SAYFALAR.genel)}</div>`;
@@ -166,7 +166,7 @@ ${dugme('pwbtn','sifre','','🔑 Şifre')}
     // İlk şifre: ekip hesabı bunu ekip.html içinde belirler, diğerleri ana sayfada
     if(!(ekipHesabi&&aktif==='ekip')&&aktif!=='index'&&'sifre_degisti' in p&&!p.sifre_degisti&&!ortak){location.replace('index.html');return false}
     document.querySelectorAll('.ort-menu a[data-mk]').forEach(a=>{const f=YETKI[a.dataset.mk];if(f)a.classList.toggle('hide',!f(p))});
-    if(p.rol==='admin')document.querySelectorAll('.ort-menu a[data-mk="ekip"]').forEach(a=>a.classList.add('hide'));   // yönetici Ekipler menüsünü görmez; ekip gözü yönetim panelinden açılır
+    if(p.rol==='admin')document.querySelectorAll('.ort-menu a[data-mk="ekip"],.ort-menu a[data-mk="skkm"]').forEach(a=>a.classList.add('hide'));   // yönetici Ekipler menüsünü görmez; ekip gözü yönetim panelinden açılır
     const bdd=$('ortBirimDd'),blist=$('ortBirimList');
     if(bdd&&blist){
       document.querySelectorAll('.ort-menu a[data-tek-birim]').forEach(a=>{a.removeAttribute('data-tek-birim');blist.appendChild(a)});
