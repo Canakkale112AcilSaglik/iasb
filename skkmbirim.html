@@ -1986,7 +1986,7 @@ function mapYhHeaders(rows) {
   return best;
 }
 
-/* Hastane + yatak tipi + yoğun bakım seviyesi bazında toplar. Standart yataklar ve seviyesi boş satırlar hesaba girmez. */
+/* Hastane + yatak tipi + yoğun bakım seviyesi bazında toplar. Seviyesi boş satırlar hesaba girmez. Standart yatak yalnızca Gökçeada için alınır (seviyesi boşsa 1 yazılır). */
 const YH_YENIDOGAN = "YENİ DOĞAN YOĞUN BAKIM YATAĞI";
 const YH_BASLIK = ["Kurum Adı", "Yoğun Bakım Yatak Seviyesi", "Yatak Tipi", "Toplam Yatak", "Boş Yatak", "Dolu Yatak", "Doluluk Oranı"];
 
@@ -2011,10 +2011,12 @@ function buildYhOzet(rows) {
   const map = new Map(), atlanan = new Map();
   rows.forEach(r => {
     const tip = yhYatakTipi(r.yatakTipi);
-    if (hkey(tip).includes("STANDARTYATAK")) return;
-    if (!r.ybSeviyesi) { atlanan.set(tip || "(boş)", (atlanan.get(tip || "(boş)") || 0) + 1); return; }
-    const m = r.ybSeviyesi.match(/[123]/);
-    const seviye = m ? Number(m[0]) : r.ybSeviyesi;
+    const standart = hkey(tip).includes("STANDARTYATAK");
+    if (standart && !hkey(r.kurumAdi).includes("GÖKÇEADA")) return;
+    const ham = r.ybSeviyesi || (standart ? "1" : "");
+    if (!ham) { atlanan.set(tip || "(boş)", (atlanan.get(tip || "(boş)") || 0) + 1); return; }
+    const m = ham.match(/[123]/);
+    const seviye = m ? Number(m[0]) : ham;
     const kurum = r.kurumAdi.replace(/\s+/g, " ").trim();
     const key = [hkey(kurum), tip, seviye].join("|");
     const o = map.get(key) || { kurum, tip, seviye, toplam: 0, bos: 0 };
