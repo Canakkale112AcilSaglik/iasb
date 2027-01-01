@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1e2f4f">
-<title>Ekip Takip · Çanakkale 112 İASB</title>
+<title>SKKM · Çanakkale 112 İASB</title>
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <style>
   :root { --ink:#1b2432; --muted:#5b6678; --line:#dfe4ea; --bg:#f3f5f8; --card:#fff; --navy:#1e2f4f; --red:#c62828; --green:#2e7d32; --amber:#8a5a00; --focus:#2563eb; }
@@ -710,38 +710,37 @@ function yhAoa(o) {
 
 function exportYhExcel() {
   if (!window.XLSX || !yhState.rows.length) return;
-  const o = buildYhOzet(yhState.rows), son = o.list.length + 1, top = son + 2;   // brifingdeki gibi TOPLAM öncesi bir boş satır
+  const o = buildYhOzet(yhState.rows), top = o.list.length + 3;   // brifingdeki gibi TOPLAM öncesi bir boş satır
   const ws = XLSX.utils.aoa_to_sheet([YH_BASLIK]);
   const merges = [];
   const bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
-  const yaz = (R, C, v, f, stil) => {
+  const yaz = (R, C, v, stil) => {
     const c = { t: typeof v === "number" ? "n" : "s", v, s: Object.assign({ border, alignment: { vertical: "center", horizontal: "center", wrapText: true } }, stil) };
-    if (f) c.f = f;
-    if (C === 6 && f) c.z = "0.00";
+    if (C === 6 && R) c.z = "0.00";
     ws[XLSX.utils.encode_cell({ r: R, c: C })] = c;
   };
   const renk = yhRenkler(o), dolgu = rgb => ({ fill: { fgColor: { rgb } } });
   const koyu = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: YH_KOYU } } };
-  YH_BASLIK.forEach((b, C) => yaz(0, C, b, null, koyu));
+  YH_BASLIK.forEach((b, C) => yaz(0, C, b, koyu));
   o.list.forEach((r, i) => {
-    const R = i + 1, n = R + 1;
+    const R = i + 1;
     const z = dolgu(renk.bant[i]);
-    yaz(R, 0, r.kurumSpan ? r.kurum : "", null, z);
-    yaz(R, 1, r.seviye, null, z);
-    yaz(R, 2, r.tipSpan ? r.tip : "", null, z);
-    yaz(R, 3, r.toplam, null, z);
-    yaz(R, 4, r.bos, null, z);
-    yaz(R, 5, r.dolu, "D" + n + "-E" + n, z);
-    yaz(R, 6, r.oran, "IF(D" + n + "=0,0,F" + n + "/D" + n + "*100)", dolgu(renk.oran(r.oran)));
+    yaz(R, 0, r.kurumSpan ? r.kurum : "", z);
+    yaz(R, 1, r.seviye, z);
+    yaz(R, 2, r.tipSpan ? r.tip : "", z);
+    yaz(R, 3, r.toplam, z);
+    yaz(R, 4, r.bos, z);
+    yaz(R, 5, r.dolu, z);
+    yaz(R, 6, r.oran, dolgu(renk.oran(r.oran)));
     if (r.kurumSpan > 1) merges.push({ s: { r: R, c: 0 }, e: { r: R + r.kurumSpan - 1, c: 0 } });
     if (r.tipSpan > 1) merges.push({ s: { r: R, c: 2 }, e: { r: R + r.tipSpan - 1, c: 2 } });
   });
   const R = top - 1;
-  yaz(R, 2, "TOPLAM", null, koyu);
-  yaz(R, 3, o.toplam.toplam, "SUM(D2:D" + son + ")", koyu);
-  yaz(R, 4, o.toplam.bos, "SUM(E2:E" + son + ")", koyu);
-  yaz(R, 5, o.toplam.dolu, "SUM(F2:F" + son + ")", koyu);
-  yaz(R, 6, o.toplam.oran, "IF(D" + top + "=0,0,F" + top + "/D" + top + "*100)", Object.assign({ font: { bold: true } }, dolgu(renk.oran(o.toplam.oran))));
+  yaz(R, 2, "TOPLAM", koyu);
+  yaz(R, 3, o.toplam.toplam, koyu);
+  yaz(R, 4, o.toplam.bos, koyu);
+  yaz(R, 5, o.toplam.dolu, koyu);
+  yaz(R, 6, o.toplam.oran, Object.assign({ font: { bold: true } }, dolgu(renk.oran(o.toplam.oran))));
   ws["!ref"] = "A1:G" + top;
   ws["!merges"] = merges;
   ws["!cols"] = [60, 18, 34, 12, 11, 12, 15].map(wch => ({ wch }));
