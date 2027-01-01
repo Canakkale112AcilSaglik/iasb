@@ -2662,7 +2662,7 @@ const AYLIK_DEFS = [
     not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
     cols: ["_sira", "_tarih", "W", "X", "AD", "Y", "E", "AT", "BG", "_alindi", "_nakl", "_cagri", "_hareket", "_varis", "_varisDk"],
     head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
-    ozel: { _sira: (r, i) => i + 1, _tarih: r => aylikTarih(aylikAlan(r, "J")), _alindi: r => aylikMetin(aylikAlan(r, "AX")) || "AÇIK DENİZ", _nakl: r => aylikMetin(aylikAlan(r, "AW")) || aylikMetin(aylikAlan(r, "AZ")), _cagri: r => aylikSaat(aylikAlan(r, "J")), _hareket: r => aylikSaat(aylikAlan(r, "BV")), _varis: r => aylikSaat(aylikAlan(r, "BX")), _varisDk: denizVarisDk },
+    ozel: { _sira: (r, i) => i + 1, _tarih: r => aylikTarih(aylikAlan(r, "J")), _alindi: r => aylikMetin(aylikAlan(r, "AW")) ? "AÇIK DENİZ" : (aylikMetin(aylikAlan(r, "AX")) || "AÇIK DENİZ"), _nakl: r => aylikMetin(aylikAlan(r, "AW")) || aylikMetin(aylikAlan(r, "AZ")), _cagri: r => aylikSaat(aylikAlan(r, "J")), _hareket: r => aylikSaat(aylikAlan(r, "BV")), _varis: r => aylikSaat(aylikAlan(r, "BX")), _varisDk: denizVarisDk },
     test: r => eq(r[X.D], DENIZ_IST_ADI) },
   { id: "hava", title: "Hava Ambulans",
     not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
@@ -2794,6 +2794,18 @@ function aylikXlsxCoklu(sayfalar, dosya) {
       if (!ws[a]) ws[a] = { t: "s", v: "" };
       ws[a].s = sBaslik;          /* başlık satırında kenarlık yok */
     }
+    const kenar = { style: "thin", color: { rgb: "CBD5E1" } };
+    Object.entries(s.satirStil || {}).forEach(([R, tip]) => {
+      for (let C = 0; C < maxC; C++) {
+        const a = XLSX.utils.encode_cell({ r: +R, c: C });
+        if (!ws[a]) ws[a] = { t: "s", v: "" };
+        if (tip === "solBeyaz") {
+          ws[a].s = { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "000000" } }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center", horizontal: "left", wrapText: true } };
+        } else {
+          ws[a].s = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "000000" } }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border: { top: kenar, bottom: kenar, left: kenar, right: kenar } };
+        }
+      }
+    });
     if (s.tekSayfa) ws["!tekSayfa"] = true;
     XLSX.utils.book_append_sheet(wb, ws, String(s.ad || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
   });
@@ -2833,10 +2845,10 @@ function aylikDenizKitap(list) {
   const { yil, ay } = aylikAy(list), buyuk = AYLIK_AY_ADLARI[ay];
   const def = AYLIK_DEFS.find(d => d.id === "deniz");
   const satirlar = list.map((r, i) => def.cols.map(k => def.ozel[k] ? def.ozel[k](r, i) : aylikMetin(aylikAlan(r, k))));
-  while (satirlar.length < 30) satirlar.push([satirlar.length + 1]);
   const N = def.head.length;
   const satirTum = (r) => ({ s: { r, c: 0 }, e: { r, c: N - 1 } });
   const vaka = { ad: "VakaFormu", baslikSatir: 4, baslikRenk: "1E2F4F", tekSayfa: true,
+    satirStil: { 3: "solBeyaz", 4: "beyaz" },
     aoa: [["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANS VAKA FORMU"],
       ["AİT OLDUĞU YIL/AY  :  " + yil + "  /  " + buyuk]].concat([def.head], satirlar),
     merges: [satirTum(0), satirTum(1), satirTum(2), satirTum(3)] };
