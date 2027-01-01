@@ -150,7 +150,7 @@
         <div class="d-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <h3 class="sec" style="font-size:15px;margin:0">📊 Yoğun Bakım Brifing</h3>
           <button type="button" class="okbtn" id="btnYhCopy" style="margin-left:auto">Kopyala</button>
-          <span class="dx-grp"><button type="button" class="okbtn" id="btnYhXlsx">Excel</button><button type="button" class="okbtn" data-pdf="prev">PDF</button></span>
+          <span class="dx-grp"><button type="button" id="btnYhXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
         </div>
         <div id="body_yh" class="tw" style="margin-top:10px"></div>
       </section>
@@ -1992,7 +1992,7 @@ const YH_BASLIK = ["Kurum Adı", "Yoğun Bakım Yatak Seviyesi", "Yatak Tipi", "
 
 function yhYatakTipi(t) {
   const k = hkey(t);
-  if (k.includes("KÜVÖZ") || k.includes("YENİDOĞAN")) return YH_YENIDOGAN;
+  if (k.replace(/Ü/g, "U").replace(/Ö/g, "O").includes("KUVOZ") || k.includes("YENİDOĞAN")) return YH_YENIDOGAN;   // KÜVÖZ, KUVÖZ, KUVOZ…
   return t.replace(/\s+/g, " ").trim().toLocaleUpperCase("tr-TR");
 }
 /* Sıra: üniversite, Sağlık Bakanlığı, diğerleri, özel */
