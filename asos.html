@@ -273,7 +273,6 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
-    <!-- Sağ grup: Kriterler / Veri / Temizle her modda aynı yerde (sağda) -->
     <div class="top-sag" style="margin-left:auto;display:flex;align-items:center;gap:6px">
       <button type="button" class="mtab hide" id="mTabKriter" data-mtab="kriter">Kriterler</button>
       <button type="button" class="mtab hide" id="mTabVeri" data-mtab="veri">Veri</button>
@@ -2655,15 +2654,15 @@ function digerTrIliMi(v) {
 const AYLIK_DEFS = [
   { id: "yenidogan", title: "Yenidoğan",
     not: "Yeni Doğan = “Yeni doğan” olup sonucu “Nakil - hastaneler arası” veya sonuç detayı hava/deniz nakil listesinde olan kayıtlar.",
-    cols: ["_sira", "J", "W", "X", "BG", "AX", "AZ", "BC", "_bolge"],
+    cols: ["_sira", "_tarih", "W", "X", "BG", "AX", "AZ", "BC", "_bolge"],
     head: ["Sıra", "Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane Adı", "Sevki Kabul Eden İl/Hastane Adı", "Sevk Nedeni", "Bölge Adı"],
-    ozel: { _sira: (r, i) => i + 1, _bolge: () => "19. BÖLGE" },
+    ozel: { _sira: (r, i) => i + 1, _tarih: r => aylikTarih(aylikAlan(r, "J")), _bolge: () => "19. BÖLGE" },
     test: r => (eq(r[X.AC], "Yeni doğan") || eq(r[X.AC], "YENİDOĞAN")) && (eq(r[X.AT], "Nakil - hastaneler arası") || inList(cfg.hdDetay, r[X.AU])) },
   { id: "deniz", title: "Deniz Ambulans",
     not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
-    cols: ["J", "W", "X", "AD", "Y", "E", "AT", "BG", "AW", "AX", "AZ", "BV", "BX", "CB", "_varisDk"],
-    head: ["Tarih", "Hasta Adı", "Soyadı", "Yaş", "Cinsiyet", "Deniz Ambulans Kodu", "Çağrı Sonucu", "Ön Tanı", "Nakledilen Hastane", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Hareket Saati", "Varış Saati", "Ayrılış Saati", "Varış Süresi (dk)"],
-    ozel: { _varisDk: denizVarisDk },
+    cols: ["_sira", "_tarih", "W", "X", "AD", "Y", "E", "AT", "BG", "_alindi", "_nakl", "_cagri", "_hareket", "_varis", "_varisDk"],
+    head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
+    ozel: { _sira: (r, i) => i + 1, _tarih: r => aylikTarih(aylikAlan(r, "J")), _alindi: r => aylikMetin(aylikAlan(r, "AX")) || "AÇIK DENİZ", _nakl: r => aylikMetin(aylikAlan(r, "AW")) || aylikMetin(aylikAlan(r, "AZ")), _cagri: r => aylikSaat(aylikAlan(r, "J")), _hareket: r => aylikSaat(aylikAlan(r, "BV")), _varis: r => aylikSaat(aylikAlan(r, "BX")), _varisDk: denizVarisDk },
     test: r => eq(r[X.D], DENIZ_IST_ADI) },
   { id: "hava", title: "Hava Ambulans",
     not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
@@ -2778,7 +2777,6 @@ function renderAylik() {
   $("#btnAylikXlsx").onclick = () => def.id === "deniz" ? aylikDenizKitap(list) : def.id === "yenidogan" ? aylikYenidoganKitap(list) : DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
 }
 /* Deniz Ambulansı ve Yenidoğan aylık Excel / PDF: üstte başlık satırları (kenarlıksız), altta kayıtlar */
-/* Birden çok sayfalı Excel: ortak disa-aktar.js ne olursa olsun çalışsın diye burada. PDF düğmesi aynı kitabı PDF'e çevirir (DisaAktar.pdfMod). */
 function aylikXlsxCoklu(sayfalar, dosya) {
   if (typeof XLSX === "undefined") { alert("Excel kütüphanesi yüklenemedi."); return; }
   const wb = XLSX.utils.book_new();
@@ -2788,7 +2786,9 @@ function aylikXlsxCoklu(sayfalar, dosya) {
     const ws = XLSX.utils.aoa_to_sheet(duz);
     if (s.merges && s.merges.length) ws["!merges"] = s.merges;
     DisaAktar.stilUygula(ws, duz, s.merges);
-    const sBaslik = { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "12233F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true } };
+    const sBaslik = s.baslikRenk
+      ? { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: s.baslikRenk } }, alignment: { vertical: "center", horizontal: "center", wrapText: true } }
+      : { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "12233F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true } };
     for (let R = 0; R < (s.baslikSatir || 0); R++) for (let C = 0; C < maxC; C++) {
       const a = XLSX.utils.encode_cell({ r: R, c: C });
       if (!ws[a]) ws[a] = { t: "s", v: "" };
@@ -2816,6 +2816,7 @@ function aylikAy(list) {
 }
 function aylikAlan(r, k) { return X[k] ? r[X[k]] : ""; }
 function aylikMetin(v) { return String(v ?? "").trim(); }
+function aylikYas(v) { const t = String(v ?? "").trim(); return /^\d+$/.test(t) ? +t : null; }
 function aylikTarih(v) {
   const g = sureGun(v);
   if (g === null) return "";
@@ -2830,31 +2831,25 @@ function aylikSaat(v) {
 }
 function aylikDenizKitap(list) {
   const { yil, ay } = aylikAy(list), buyuk = AYLIK_AY_ADLARI[ay];
-  const basliklar = ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI (İstatistik Formundaki Tanılar Kullanılacaktır.)", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"];
-  const N = basliklar.length;
-  const satirlar = list.map((r, i) => {
-    const vd = denizVarisDk(r);
-    return [i + 1, aylikTarih(aylikAlan(r, "J")), aylikMetin(aylikAlan(r, "W")), aylikMetin(aylikAlan(r, "X")), aylikMetin(aylikAlan(r, "AD")),
-      aylikMetin(aylikAlan(r, "Y")), aylikMetin(aylikAlan(r, "E")), aylikMetin(aylikAlan(r, "AT")), aylikMetin(aylikAlan(r, "BG")),
-      aylikMetin(aylikAlan(r, "AP")), aylikMetin(aylikAlan(r, "AW")), aylikSaat(aylikAlan(r, "J")), aylikSaat(aylikAlan(r, "BV")), aylikSaat(aylikAlan(r, "BX")), vd];
-  });
+  const def = AYLIK_DEFS.find(d => d.id === "deniz");
+  const satirlar = list.map((r, i) => def.cols.map(k => def.ozel[k] ? def.ozel[k](r, i) : aylikMetin(aylikAlan(r, k))));
   while (satirlar.length < 30) satirlar.push([satirlar.length + 1]);
-  const baslik = [["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANS VAKA FORMU"],
-    ["AİT OLDUĞU YIL/AY  :  " + yil + "/", "", "", buyuk]];
+  const N = def.head.length;
   const satirTum = (r) => ({ s: { r, c: 0 }, e: { r, c: N - 1 } });
-  const vaka = { ad: "VakaFormu", baslikSatir: 4, tekSayfa: true,
-    aoa: baslik.concat([basliklar], satirlar),
-    merges: [satirTum(0), satirTum(1), satirTum(2), { s: { r: 3, c: 0 }, e: { r: 3, c: 2 } }] };
+  const vaka = { ad: "VakaFormu", baslikSatir: 4, baslikRenk: "1E2F4F", tekSayfa: true,
+    aoa: [["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANS VAKA FORMU"],
+      ["AİT OLDUĞU YIL/AY  :  " + yil + "  /  " + buyuk]].concat([def.head], satirlar),
+    merges: [satirTum(0), satirTum(1), satirTum(2), satirTum(3)] };
 
-  /* İstatistik: aynı veriden hesaplanan sayılar */
+  /* İstatistik: aynı kayıtlardan hesaplanan sayılar */
   const DENIZ_KOD = [["D-DENİZ17", "SAĞLIK11"], ["D-SAHİL", "SAHİL GÜVENLİK"], ["D-KIYIEMNİYET", "KIYI EMNİYETİ"]];
   const SONUC = [["Nakil (Deniz Ambulansla Nakil)", "Nakil - Diğer"], ["Görev İptali", "Görev İptali"], ["Nakil Red", "Nakil - Red"], ["Asılsız İhbar", "Asılsız İhbar"], ["Olay Yeri Bekleme", "Olay Yerinde Bekleme"]];
   const kodSay = (kod, sonuc) => list.filter(r => eq(aylikAlan(r, "E"), kod) && eq(aylikAlan(r, "AT"), sonuc)).length;
   const ist = [];
-  ist.push(["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANSI İSTATİSTİK FORMU"], ["YIL:", yil, "", "", "AY:", buyuk]);
+  ist.push(["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANSI İSTATİSTİK FORMU"], ["YIL:  " + yil + "     AY:  " + buyuk]);
   ist.push([], ["DENİZ ARAÇLARI VAKA SAYILARI (Sonuçlarına Göre)"]);
   ist.push([""].concat(DENIZ_KOD.map(k => k[1]), ["TOPLAM"]));
-  let toplamSatir = [0, 0, 0];
+  const toplamSatir = [0, 0, 0];
   SONUC.forEach(([ad, sonuc]) => {
     const sayilar = DENIZ_KOD.map((k, j) => { const n = kodSay(k[0], sonuc); toplamSatir[j] += n; return n; });
     ist.push([ad].concat(sayilar, [sayilar.reduce((a, b) => a + b, 0)]));
@@ -2868,8 +2863,7 @@ function aylikDenizKitap(list) {
   ist.push([], ["YAŞA GÖRE DAĞILIM"], ["YAŞ ARALIĞI", "KİŞİ"]);
   const yasSay = [];
   for (let a = 0; a < 85; a += 5) {
-    const n = list.filter(r => { const y = aylikYas(aylikAlan(r, "AD")); return y !== null && y >= a && y <= a + 4; }).length;
-    yasSay.push([a + "-" + (a + 4) + " YAŞ", n]);
+    yasSay.push([a + "-" + (a + 4) + " YAŞ", list.filter(r => { const y = aylikYas(aylikAlan(r, "AD")); return y !== null && y >= a && y <= a + 4; }).length]);
   }
   yasSay.push(["85 VE ÜZERİ", list.filter(r => { const y = aylikYas(aylikAlan(r, "AD")); return y !== null && y >= 85; }).length]);
   yasSay.forEach(x => ist.push(x));
@@ -2877,18 +2871,17 @@ function aylikDenizKitap(list) {
   ist.push([], ["CİNSİYETE GÖRE DAĞILIM"], ["CİNSİYET", "KİŞİ"]);
   const kadin = list.filter(r => eq(aylikAlan(r, "Y"), "KADIN")).length, erkek = list.filter(r => eq(aylikAlan(r, "Y"), "ERKEK")).length;
   ist.push(["KADIN", kadin], ["ERKEK", erkek], ["TOPLAM", kadin + erkek]);
-  const istatistik = { ad: "İstatistik", baslikSatir: 4, aoa: ist, merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }] };
+  const istatistik = { ad: "İstatistik", baslikSatir: 4, baslikRenk: "1E2F4F", aoa: ist,
+    merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }, { s: { r: 3, c: 0 }, e: { r: 3, c: 6 } }] };
   const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
   aylikXlsxCoklu([vaka, istatistik], yil + "_" + ad + "_Çanakkale_Deniz_Ambulansı_Vaka_İstatistik.xlsx");
 }
-function aylikYas(v) { const t = String(v ?? "").trim(); return /^\d+$/.test(t) ? +t : null; }
 function aylikYenidoganKitap(list) {
   const { yil, ay } = aylikAy(list), buyuk = AYLIK_AY_ADLARI[ay];
-  const basliklar = ["SIRA", "TARİH", "HASTA ADI", "HASTA SOYADI", "TANISI", "SEVK EDEN HASTANE ADI", "SEVKİ KABUL EDEN İL/HASTANE ADI", "SEVK NEDENİ", "BÖLGE ADI"];
+  const def = AYLIK_DEFS.find(d => d.id === "yenidogan");
+  const basliklar = def.head.map(h => h.toLocaleUpperCase("tr-TR"));
   const N = basliklar.length;
-  const satirlar = list.map((r, i) => [i + 1, aylikTarih(aylikAlan(r, "J")), aylikMetin(aylikAlan(r, "W")), aylikMetin(aylikAlan(r, "X")),
-    aylikMetin(aylikAlan(r, "BG")), aylikMetin(aylikAlan(r, "AX")), aylikMetin(aylikAlan(r, "AZ")) || aylikMetin(aylikAlan(r, "AY")),
-    aylikMetin(aylikAlan(r, "BC")), "19. BÖLGE"]);
+  const satirlar = list.map((r, i) => def.cols.map(k => def.ozel[k] ? def.ozel[k](r, i) : aylikMetin(aylikAlan(r, k))));
   const satirTum = (r) => ({ s: { r, c: 0 }, e: { r, c: N - 1 } });
   const sayfa = { ad: "YENİDOĞAN", baslikSatir: 2, tekSayfa: true,
     aoa: [["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], [yil + " YILI " + buyuk + " AYI YENİDOĞAN SEVK BİLGİ FORMU"], basliklar].concat(satirlar),
@@ -2896,7 +2889,6 @@ function aylikYenidoganKitap(list) {
   const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
   aylikXlsxCoklu([sayfa], yil + "_" + ad + "_Çanakkale_Yenidoğan_Sevk_Formu.xlsx");
 }
-
 $("#aylikTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
   aylikSel = +b.dataset.i; renderAylik();
