@@ -273,14 +273,11 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
-    <!-- Sağ grup: Kriterler / Veri / Temizle her modda aynı yerde (sağda) -->
-    <div class="top-sag" style="margin-left:auto;display:flex;align-items:center;gap:6px">
-      <button type="button" class="mtab hide" id="mTabKriter" data-mtab="kriter">Kriterler</button>
-      <button type="button" class="mtab hide" id="mTabVeri" data-mtab="veri">Veri</button>
-      <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
-      <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
-      <button type="button" class="danger hide" id="btnBltTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
-    </div>
+    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabKriter" data-mtab="kriter">Kriterler</button>
+    <button type="button" class="mtab hide" style="margin-left:0" id="mTabVeri" data-mtab="veri">Veri</button>
+    <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
+    <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -557,7 +554,7 @@ const cmp = (a, b) => {
 
 
 const FIELDS = {
-  D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", P:"KKM Protokol", S:"Ekip Sorumlusu",
+  D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", K:"İhbar/Çağrı Saati", P:"KKM Protokol", S:"Ekip Sorumlusu",
   T:"Ekipteki Kişiler", V:"T.C. Kimlik No", W:"Hasta Adı", X:"Hasta Soyadı", Y:"Cinsiyet", AC:"Yeni Doğan", AD:"Yaş",
   AE:"Yaş Detay", AP:"Olay Yeri", AQ:"Vaka Formu Dosyası", AR:"Dosya Sayısı", AT:"Sonuç", AU:"Sonuç Detay", AV:"Uğranılan Hastane", AW:"Nakledilen Hastane",
   AX:"Sevk Eden Hastane", AY:"Sevk Edilen İl (İl Dışı ise)", AZ:"Sevk Edilen Hastane", BC:"Nakil Sebebi",
@@ -568,7 +565,7 @@ const FIELDS = {
   BU:"Vakaya Çıkış Tarihi", CE:"Hastaneden Ayrılış Tarihi", CF:"Hastaneden Ayrılış Saati"
 };
 /* Başlık birebir tutmazsa, başlığında bu ifade geçen ilk sütun kullanılır */
-const LOOSE = { Z: "GÜVENCE", CQ: "TUTAR", AS: "ÇAĞRINEDEN" };
+const LOOSE = { K: "ÇAĞRI SAAT", Z: "GÜVENCE", CQ: "TUTAR", AS: "ÇAĞRINEDEN" };
 const X = {}; Object.keys(FIELDS).forEach(k => X[k] = 0);
 let MAXC = 0, lastMap = null;
 const colLetter = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
@@ -1952,6 +1949,162 @@ function sunuAyMetni() {
   return aylar.length > 1 ? ad(aylar[0]) + " – " + ad(aylar[aylar.length - 1]) : ad(aylar[0]);
 }
 
+/* Listelerdeki form başlığı için verinin yılı ve ayı (büyük harf); komşu aydan sarkan birkaç kayıt dikkate alınmaz */
+function veriDonemi() {
+  const m = sunuAyMetni().toLocaleUpperCase("tr-TR").match(/^(\S+) (\d{4})(?: – (\S+) (\d{4}))?$/);
+  if (!m) return { yil: "", ay: "" };
+  const [, ay1, yil1, ay2, yil2] = m;
+  if (!ay2) return { yil: yil1, ay: ay1 };
+  return yil1 === yil2 ? { yil: yil1, ay: ay1 + " – " + ay2 } : { yil: yil1 + " – " + yil2, ay: ay1 + " – " + ay2 };
+}
+/* Deniz Ambulans ve Yenidoğan: Excel/PDF'te sütun başlıklarının üstüne birleştirilmiş form başlığı satırları */
+const AYLIK_UST = {
+  deniz: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANS VAKA FORMU", "AİT OLDUĞU YIL/AY  :  " + d.yil + "/" + d.ay],
+  yenidogan: d => ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", d.yil + " YILI " + d.ay + " AYI YENİDOĞAN SEVK BİLGİ FORMU"]
+};
+/* ---- Deniz Ambulans İstatistik Formu ---- */
+const DZ_TANI = ["ENFEKSİYON", "GASTRO-İNTESTİNAL S.", "GENEL DURUM BZK.", "JİNEKOLOJİK", "KARDİO-VASKÜLER S.", "METABOLİK", "NÖROLOJİK", "SOLUNUM S.", "TRAVMA", "ZEHİRLENME", "YARALANMA", "YENİDOĞAN", "PSİKİYATRİK", "DİĞER"];
+/* ICD10 tanı adından ilk öneri; yanlışsa listedeki kutudan değiştirilir */
+const DZ_KOD = [[/^[AB]\d/, 0], [/^K\d/, 1], [/^R53/, 2], [/^(O\d|N[7-9]\d)/, 3], [/^I\d/, 4], [/^E\d/, 5], [/^G\d/, 6], [/^J\d/, 7], [/^S\d/, 8], [/^T(3[6-9]|[45]\d|6[0-5])/, 9], [/^(T|[VWXY])\d/, 10], [/^P\d/, 11], [/^F\d/, 12]];
+const DZ_KELIME = [
+  [9, /ZEHİR|İNTOKSİKASYON|TOKSİK|AŞIRI DOZ/], [8, /TRAVMA|KIRI[KĞ]|FRAKTÜR|ÇIKI[KĞ]|BURKULMA|EZİLME/], [10, /YARA|KESİ($|[^N])|YANI[KĞ]|BOĞULMA|DÜŞME|KAZA|ISIRIK/],
+  [4, /MİYOKARD|KALP|KARDİ|ANJİN|HİPERTANS|TANSİYON|ARİTMİ|FİBRİLASYON|GÖĞÜS AĞRISI|HİPOTANS/], [6, /(^|[^A-ZÇĞİÖŞÜ])İNME($|[^A-ZÇĞİÖŞÜ])|SEREBR|EPİLEPSİ|KONVÜLS|NÖBET|SENKOP|BAYILMA|BAŞ DÖNMESİ|VERTİGO|BAŞ AĞRISI|MİGREN|BİLİNÇ/],
+  [7, /SOLUNUM|ASTIM|KOAH|AKCİĞER|BRONŞ|PNÖMONİ|DİSPNE|NEFES/], [5, /DİYABET|GLİSEMİ|METABOL|ELEKTROLİT|DEHİDRA|TİROİD/],
+  [1, /KARIN|BULANTI|KUSMA|İSHAL|DİYARE|APANDİS|MİDE|GASTR|BAĞIRSAK|SAFRA|PANKREA/], [3, /GEBE|DOĞUM|VAJİNAL|ADET|JİNEKO/],
+  [12, /ANKSİYETE|PSİK|DEPRES|PANİK|İNTİHAR/], [0, /ENFEKS|ATEŞ|SEPSİS|GRİP|TONSİL|FARENJİT/], [2, /GENEL DURUM|HALSİZ|KIRGINLIK/]
+];
+const dzTaniSecim = new WeakMap();
+function denizTani(r) {
+  if (dzTaniSecim.has(r)) return dzTaniSecim.get(r);
+  const ham = String(r[X.BG] ?? "").trim();
+  if (!ham) return "";
+  if (eq(r[X.AC], "Yeni doğan")) return "YENİDOĞAN";
+  const t = ham.toLocaleUpperCase("tr-TR");
+  const kod = DZ_KOD.find(k => k[0].test(t));
+  const bul = kod ? kod[1] : (DZ_KELIME.find(k => k[1].test(t)) || [13])[0];
+  return DZ_TANI[bul];
+}
+function denizYas(r) {
+  const birim = String(r[X.AE] ?? "").toLocaleUpperCase("tr-TR");
+  if (!birim.includes("YIL") && /AY|GÜN/.test(birim)) return 0;
+  const sayi = v => { const t = String(v ?? "").trim().replace(",", "."); return t === "" || isNaN(+t) ? null : Math.floor(+t); };
+  return (birim.includes("YIL") ? sayi(birim.replace(/YIL.*/, "")) : null) ?? sayi(r[X.AD]);
+}
+/* Form: her hücre {r, c, v, tip, g(genişlik)}; ekran ve Excel aynı modelden çizilir */
+function denizIstatistik(list) {
+  const h = [], ekle = (r, c, v, tip, g) => h.push({ r, c, v, tip, g: g || 1 });
+  const don = veriDonemi(), say = f => list.filter(f).length, topla = a => a.reduce((x, y) => x + y, 0);
+  ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANSI İSTATİSTİK FORMU"].forEach((t, i) => ekle(i, 0, t, "ust", 8));
+  ekle(3, 0, "YIL: " + don.yil, "ust", 4); ekle(3, 4, "AY: " + don.ay, "ust", 4);
+
+  ekle(5, 0, "DENİZ ARAÇLARI VAKA SAYILARI (Sonuçlarına Göre)", "bolum", 7);
+  ekle(6, 0, "SONUÇ", "bas", 3);
+  ["SAĞLIK11", "SAHİL GÜVENLİK", "KIYI EMNİYETİ", "TOPLAM"].forEach((t, i) => ekle(6, 3 + i, t, "bas"));
+  const arac = ["D-DENİZ17", "D-SAHİL", "D-KIYIEMNİYET"].map(veriBuyuk);
+  const sonuc = r => String(r[X.AT] ?? "").toLocaleUpperCase("tr-TR").trim();
+  const satirlar = [
+    ["Nakil (Deniz Ambulansla Nakil)", s => s.startsWith("NAKİL") && !s.includes("RED")], ["Görev İptali", s => s === "GÖREV İPTALİ"],
+    ["Nakil Red", s => s.startsWith("NAKİL") && s.includes("RED")], ["Asılsız İhbar", s => s === "ASILSIZ İHBAR"], ["Olay Yeri Bekleme", s => s === "OLAY YERİNDE BEKLEME"]];
+  const m = satirlar.map(s => arac.map(a => say(r => veriBuyuk(r[X.E]) === a && s[1](sonuc(r)))));
+  satirlar.forEach((s, i) => { ekle(7 + i, 0, s[0], "etiket", 3); m[i].concat(topla(m[i])).forEach((v, j) => ekle(7 + i, 3 + j, v, "veri")); });
+  const sut = arac.map((_, j) => topla(m.map(x => x[j])));
+  ekle(12, 0, "TOPLAM", "top", 3); sut.concat(topla(sut)).forEach((v, j) => ekle(12, 3 + j, v, "top"));
+
+  ekle(14, 0, "VAKAYA ULAŞIM SÜRELERİ", "bolum", 7);
+  const sure = list.map(r => denizVarisDk(r)).filter(v => v !== "");
+  const dilim = [["0-5 DAKİKA ARASI", -1, 5], ["6-10 DAKİKA ARASI", 5, 10], ["11-15 DAKİKA ARASI", 10, 15], ["16-20 DAKİKA ARASI", 15, 20], ["21-30 DAKİKA ARASI", 20, 30], ["31 DAKİKA VE ÜZERİ", 30, Infinity]];
+  dilim.forEach((d, i) => { ekle(15, i, d[0], "bas"); ekle(16, i, sure.filter(v => v > d[1] && v <= d[2]).length, "veri"); });
+  ekle(15, 6, "TOPLAM", "bas"); ekle(16, 6, sure.length, "top");
+
+  ekle(18, 0, "TANILARA GÖRE DAĞILIM", "bolum", 3); ekle(18, 4, "YAŞA GÖRE DAĞILIM", "bolum", 4);
+  const tanilar = list.map(denizTani);
+  DZ_TANI.forEach((t, i) => { ekle(19 + i, 0, t, "etiket", 2); ekle(19 + i, 2, tanilar.filter(x => x === t).length, "veri"); });
+  ekle(33, 0, "TOPLAM", "top", 2); ekle(33, 2, tanilar.filter(Boolean).length, "top");
+  const yaslar = list.map(denizYas).filter(v => v !== null);
+  for (let i = 0; i < 18; i++) {
+    const alt = i * 5, son = i === 17, r = 19 + (i % 9), c = i < 9 ? 4 : 6;
+    ekle(r, c, son ? "85 VE ÜZERİ" : alt + "-" + (alt + 4) + " YAŞ", "etiket");
+    ekle(r, c + 1, yaslar.filter(y => y >= alt && (son || y < alt + 5)).length, "veri");
+  }
+  ekle(28, 4, "TOPLAM", "top", 2); ekle(28, 6, yaslar.length, "top", 2);
+  const cins = harf => say(r => String(r[X.Y] ?? "").trim().toLocaleUpperCase("tr-TR").startsWith(harf));
+  const k = cins("K"), e = cins("E");
+  ekle(30, 4, "CİNSİYETE GÖRE DAĞILIM", "bolum", 4);
+  ekle(31, 4, "KADIN", "etiket", 2); ekle(31, 6, k, "veri", 2);
+  ekle(32, 4, "ERKEK", "etiket", 2); ekle(32, 6, e, "veri", 2);
+  ekle(33, 4, "TOPLAM", "top", 2); ekle(33, 6, k + e, "top", 2);
+  return { hucreler: h, disarida: list.length - topla(sut) };
+}
+const DZ_STIL = {
+  ust: { zemin: "FFFFFF", yazi: "000000", kalin: true, punto: 13, hiza: "center" },
+  bolum: { zemin: "DCE6F1", yazi: "12233F", kalin: true, punto: 11, hiza: "center" },
+  bas: { zemin: "1E2F4F", yazi: "FFFFFF", kalin: true, punto: 10, hiza: "center" },
+  etiket: { zemin: "FFFFFF", yazi: "1C2430", kalin: true, punto: 10, hiza: "left" },
+  veri: { zemin: "FFFFFF", yazi: "1C2430", kalin: false, punto: 10, hiza: "center" },
+  top: { zemin: "DDE8FA", yazi: "12233F", kalin: true, punto: 10, hiza: "center" }
+};
+function denizIstatHtml(ist) {
+  let html = '<div class="tw" style="max-height:none"><table style="border-collapse:collapse;table-layout:fixed;width:100%;min-width:760px"><colgroup>' + '<col style="width:12.5%">'.repeat(8) + "</colgroup><tbody>";
+  for (let R = 0; R <= 33; R++) {
+    const satir = ist.hucreler.filter(x => x.r === R).sort((a, b) => a.c - b.c);
+    let c = 0, tr = "";
+    satir.forEach(x => {
+      if (x.c > c) tr += '<td colspan="' + (x.c - c) + '" style="border:0;background:#fff"></td>';
+      const s = DZ_STIL[x.tip];
+      tr += '<td colspan="' + x.g + '" style="border:1px solid #cbd5e1;padding:3px 6px;white-space:normal;text-align:' + s.hiza + ";background:#" + s.zemin + ";color:#" + s.yazi + ";font-weight:" + (s.kalin ? 700 : 400) + '">' + esc(x.v) + "</td>";
+      c = x.c + x.g;
+    });
+    html += "<tr>" + (tr || '<td colspan="8" style="border:0;height:10px;background:#fff"></td>') + "</tr>";
+  }
+  return html + "</tbody></table></div>";
+}
+function denizIstatSayfa(ist) {
+  const ws = {}, merges = [], bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
+  ist.hucreler.forEach(x => {
+    const s = DZ_STIL[x.tip];
+    for (let i = 0; i < x.g; i++) ws[XLSX.utils.encode_cell({ r: x.r, c: x.c + i })] = {
+      t: !i && typeof x.v === "number" ? "n" : "s", v: i ? "" : x.v,
+      s: { font: { name: "Calibri", sz: s.punto, bold: s.kalin, color: { rgb: s.yazi } }, fill: { fgColor: { rgb: s.zemin } }, alignment: { vertical: "center", horizontal: s.hiza, wrapText: true }, border } };
+    if (x.g > 1) merges.push({ s: { r: x.r, c: x.c }, e: { r: x.r, c: x.c + x.g - 1 } });
+  });
+  ws["!ref"] = "A1:H34";
+  ws["!merges"] = merges;
+  ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 17 }));
+  ws["!rows"] = Array.from({ length: 34 }, (_, R) => ({ hpt: R === 15 ? 30 : 18 }));
+  ws["!ustSatir"] = 4;
+  return ws;
+}
+
+function aylikExcel(def, aoa, ad, list) {
+  const ust = AYLIK_UST[def.id];
+  if (!ust) { DisaAktar.excelAoa(aoa, ad, def.title); return; }
+  const satirlar = ust(veriDonemi()), n = satirlar.length, son = aoa[0].length - 1;
+  const merges = satirlar.map((_, R) => ({ s: { r: R, c: 0 }, e: { r: R, c: son } }));
+  const tum = satirlar.map(t => [t]).concat(aoa).map(r => r.concat(Array(son + 1 - r.length).fill("")));
+  const ws = XLSX.utils.aoa_to_sheet(tum);
+  ws["!merges"] = merges;
+  DisaAktar.stilUygula(ws, tum, merges);
+  {
+    const bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
+    satirlar.forEach((t, R) => {
+      const sol = t.startsWith("AİT OLDUĞU");
+      for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: R, c: C })].s = {
+        font: { name: "Calibri", sz: sol ? 11 : 13, bold: true, color: { rgb: "000000" } },
+        alignment: { vertical: "center", horizontal: sol ? "left" : "center" }, border };
+    });
+    for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: n, c: C })].s = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } },
+      alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
+    ws["!rows"] = satirlar.map(() => ({ hpt: 22 })).concat({ hpt: 30 }, aoa.slice(1).map(() => ({ hpt: 18 })));
+    ws["!ustSatir"] = n + 1;   // PDF'te form başlığı + sütun başlığı her sayfada tekrarlanır
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, def.id === "deniz" ? "VakaFormu" : def.title);
+  if (def.id === "deniz") XLSX.utils.book_append_sheet(wb, denizIstatSayfa(denizIstatistik(list)), "İstatistik Formu");
+  const t = new Date(), iki = v => String(v).padStart(2, "0");
+  XLSX.writeFile(wb, ad + "_" + t.getFullYear() + iki(t.getMonth() + 1) + iki(t.getDate()) + ".xlsx");
+}
+
 async function sunuEkibeGonder(pv) {
   if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
   if (!pv.genelTop[0]) { alert("Gönderilecek vaka verisi yok."); return; }
@@ -2635,6 +2788,13 @@ function denizVarisDk(r) {
   const u = X.CL ? sureSayi(r[X.CL]) : null;
   return u !== null ? Math.round((u / 60) * 10) / 10 : "";
 }
+/* Deniz Ambulans listesi: nakledilen hastane doluysa hasta AÇIK DENİZ'den o hastaneye nakledilmiştir; boşsa sevk eden / sevk edilen yazılır */
+const denizNakledilen = r => { const v = String(r[X.AW] ?? "").trim(); return v === "-" || v === "0" ? "" : v; };
+const denizAlindigi = r => denizNakledilen(r) ? "AÇIK DENİZ" : hKisa(r[X.AX]);
+const denizNakledildigi = r => hKisa(denizNakledilen(r) || r[X.AZ]);
+/* Çağrı saati ayrı sütunda yoksa tarih hücresindeki saat alınır */
+const denizCagriSaati = r => (X.K && String(r[X.K] ?? "").trim()) || (String(r[X.J] ?? "").match(/\d{1,2}:\d{2}(:\d{2})?/) || [""])[0];
+const denizTarih = r => String(r[X.J] ?? "").trim().replace(/[ T]\d{1,2}:\d{2}.*$/, "");
 const HAVA_IST_IFADE = "MERKEZ 6 NOLU";
 /* Çanakkale harici 80 Türkiye ili (yaygın alternatif adlarla birlikte) */
 const TR_DIGER_ILLER = new Set([
@@ -2655,15 +2815,14 @@ function digerTrIliMi(v) {
 const AYLIK_DEFS = [
   { id: "yenidogan", title: "Yenidoğan",
     not: "Yeni Doğan = “Yeni doğan” olup sonucu “Nakil - hastaneler arası” veya sonuç detayı hava/deniz nakil listesinde olan kayıtlar.",
-    cols: ["_sira", "J", "W", "X", "BG", "AX", "AZ", "BC", "_bolge"],
-    head: ["Sıra", "Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane Adı", "Sevki Kabul Eden İl/Hastane Adı", "Sevk Nedeni", "Bölge Adı"],
-    ozel: { _sira: (r, i) => i + 1, _bolge: () => "19. BÖLGE" },
+    cols: ["J", "W", "X", "BG", "AX", "AZ", "BC", "E"],
+    head: ["Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "Ekip No"],
     test: r => (eq(r[X.AC], "Yeni doğan") || eq(r[X.AC], "YENİDOĞAN")) && (eq(r[X.AT], "Nakil - hastaneler arası") || inList(cfg.hdDetay, r[X.AU])) },
   { id: "deniz", title: "Deniz Ambulans",
-    not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
-    cols: ["J", "W", "X", "AD", "Y", "E", "AT", "BG", "AW", "AX", "AZ", "BV", "BX", "CB", "_varisDk"],
-    head: ["Tarih", "Hasta Adı", "Soyadı", "Yaş", "Cinsiyet", "Deniz Ambulans Kodu", "Çağrı Sonucu", "Ön Tanı", "Nakledilen Hastane", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Hareket Saati", "Varış Saati", "Ayrılış Saati", "Varış Süresi (dk)"],
-    ozel: { _varisDk: denizVarisDk },
+    not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Nakledilen hastane yazılı vakalarda alındığı yer AÇIK DENİZ, nakledildiği yer o hastanedir. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
+    cols: ["_sno", "_tarih", "W", "X", "AD", "Y", "E", "AT", "_tani", "_alindigi", "_nakledildigi", "_cagri", "BV", "BX", "_varisDk"],
+    head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI\n(İstatistik Formundaki Tanılar Kullanılacaktır.)", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
+    ozel: { _sno: (r, i) => i + 1, _tarih: denizTarih, _alindigi: denizAlindigi, _nakledildigi: denizNakledildigi, _cagri: denizCagriSaati, _tani: r => denizTani(r), _varisDk: denizVarisDk },
     test: r => eq(r[X.D], DENIZ_IST_ADI) },
   { id: "hava", title: "Hava Ambulans",
     not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
@@ -2701,6 +2860,12 @@ function aylikDefYenile() {
 }
 dinDefYenile();
 
+let dzIstatAcik = false;
+const denizTaniKutu = (r, i) => {
+  const sec = denizTani(r);
+  return '<td><select data-tani="' + i + '">' + [""].concat(DZ_TANI).map(t => "<option" + (t === sec ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
+    '</select><div class="note">' + esc(r[X.BG]) + "</div></td>";
+};
 function renderAylik() {
   $("#aylikTabs").innerHTML = AYLIK_TABS.map((d, i) => '<button type="button" class="stab' + (i === aylikSel ? " active" : "") + '" data-i="' + i + '">' + esc(d.title) + '</button>').join("");
   const def = AYLIK_TABS[aylikSel], body = $("#aylikBody");
@@ -2769,134 +2934,25 @@ function renderAylik() {
   body.innerHTML = filtreHtml +
     (def.not ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(def.not) + '</div>' : "") +
     (eksik.length ? '<div class="note" style="color:var(--warn)">Excel’de bulunamayan sütunlar: ' + eksik.map(esc).join(", ") + '</div>' : "") +
-    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy" style="margin-left:auto">Kopyala</button><span class="dx-grp"><button type="button" id="btnAylikXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="aylikMsg"></span></div>' +
+    '<div class="bar">' + (def.id === "deniz" ? '<button type="button" class="okbtn" id="btnDenizStat" style="margin-left:auto">İstatistik</button>' : "") +
+    '<button type="button" class="okbtn" id="btnAylikCopy"' + (def.id === "deniz" ? "" : ' style="margin-left:auto"') + '>Kopyala</button><span class="dx-grp"><button type="button" id="btnAylikXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="aylikMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
-      aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
+      aoa.slice(1, LIM + 1).map((r, i) => '<tr>' + r.map((v, j) => def.id === "deniz" && cols[j] === "_tani" ? denizTaniKutu(list[i], i) : '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
-  $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
-  $("#btnAylikXlsx").onclick = () => def.id === "deniz" ? aylikDenizKitap(list) : def.id === "yenidogan" ? aylikYenidoganKitap(list) : DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
-}
-/* Deniz Ambulansı ve Yenidoğan aylık Excel / PDF: üstte başlık satırları (kenarlıksız), altta kayıtlar */
-/* Birden çok sayfalı Excel: ortak disa-aktar.js ne olursa olsun çalışsın diye burada. PDF düğmesi aynı kitabı PDF'e çevirir (DisaAktar.pdfMod). */
-function aylikXlsxCoklu(sayfalar, dosya) {
-  if (typeof XLSX === "undefined") { alert("Excel kütüphanesi yüklenemedi."); return; }
-  const wb = XLSX.utils.book_new();
-  sayfalar.forEach(s => {
-    const maxC = Math.max(1, ...s.aoa.map(r => r.length));
-    const duz = s.aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
-    const ws = XLSX.utils.aoa_to_sheet(duz);
-    if (s.merges && s.merges.length) ws["!merges"] = s.merges;
-    DisaAktar.stilUygula(ws, duz, s.merges);
-    const sBaslik = { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "12233F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true } };
-    for (let R = 0; R < (s.baslikSatir || 0); R++) for (let C = 0; C < maxC; C++) {
-      const a = XLSX.utils.encode_cell({ r: R, c: C });
-      if (!ws[a]) ws[a] = { t: "s", v: "" };
-      ws[a].s = sBaslik;          /* başlık satırında kenarlık yok */
+  if (def.id === "deniz") {
+    $("#btnDenizStat").onclick = () => { dzIstatAcik = !dzIstatAcik; renderAylik(); };
+    if (dzIstatAcik) {
+      const ist = denizIstatistik(list), kutu = document.createElement("div");
+      kutu.style.marginBottom = "14px";
+      kutu.innerHTML = (ist.disarida ? '<div class="note" style="color:var(--warn)">' + ist.disarida + " kayıt sonuç veya araç kodu formda karşılığı olmadığı için vaka sayıları tablosuna girmedi.</div>" : "") + denizIstatHtml(ist);
+      body.querySelector(".bar").after(kutu);
     }
-    if (s.tekSayfa) ws["!tekSayfa"] = true;
-    XLSX.utils.book_append_sheet(wb, ws, String(s.ad || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
-  });
-  wb.__duzenlendi = true;
-  XLSX.writeFile(wb, dosya);
-}
-const AYLIK_AY_ADLARI = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"];
-function aylikAy(list) {
-  const say = new Map();
-  for (const r of list) {
-    const g = sureGun(X.J ? r[X.J] : "");
-    if (g === null) continue;
-    const d = new Date(g * 86400000), k = d.getUTCFullYear() * 12 + d.getUTCMonth();
-    say.set(k, (say.get(k) || 0) + 1);
+    body.querySelectorAll("select[data-tani]").forEach(el => el.onchange = () => { dzTaniSecim.set(list[+el.dataset.tani], el.value); renderAylik(); });
   }
-  let k;
-  if (say.size) k = [...say.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  else { const n = new Date(); k = n.getFullYear() * 12 + n.getMonth(); }
-  return { yil: Math.floor(k / 12), ay: k % 12 };
+  $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
+  $("#btnAylikXlsx").onclick = () => aylikExcel(def, aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, list);
 }
-function aylikAlan(r, k) { return X[k] ? r[X[k]] : ""; }
-function aylikMetin(v) { return String(v ?? "").trim(); }
-function aylikTarih(v) {
-  const g = sureGun(v);
-  if (g === null) return "";
-  const d = new Date(g * 86400000), p = n => String(n).padStart(2, "0");
-  return p(d.getUTCDate()) + "." + p(d.getUTCMonth() + 1) + "." + d.getUTCFullYear();
-}
-function aylikSaat(v) {
-  const s = sureSaniye(v);
-  if (s === null) return "";
-  const p = n => String(n).padStart(2, "0");
-  return p(Math.floor(s / 3600) % 24) + ":" + p(Math.floor(s / 60) % 60);
-}
-function aylikDenizKitap(list) {
-  const { yil, ay } = aylikAy(list), buyuk = AYLIK_AY_ADLARI[ay];
-  const basliklar = ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI (İstatistik Formundaki Tanılar Kullanılacaktır.)", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"];
-  const N = basliklar.length;
-  const satirlar = list.map((r, i) => {
-    const vd = denizVarisDk(r);
-    return [i + 1, aylikTarih(aylikAlan(r, "J")), aylikMetin(aylikAlan(r, "W")), aylikMetin(aylikAlan(r, "X")), aylikMetin(aylikAlan(r, "AD")),
-      aylikMetin(aylikAlan(r, "Y")), aylikMetin(aylikAlan(r, "E")), aylikMetin(aylikAlan(r, "AT")), aylikMetin(aylikAlan(r, "BG")),
-      aylikMetin(aylikAlan(r, "AP")), aylikMetin(aylikAlan(r, "AW")), aylikSaat(aylikAlan(r, "J")), aylikSaat(aylikAlan(r, "BV")), aylikSaat(aylikAlan(r, "BX")), vd];
-  });
-  while (satirlar.length < 30) satirlar.push([satirlar.length + 1]);
-  const baslik = [["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANS VAKA FORMU"],
-    ["AİT OLDUĞU YIL/AY  :  " + yil + "/", "", "", buyuk]];
-  const satirTum = (r) => ({ s: { r, c: 0 }, e: { r, c: N - 1 } });
-  const vaka = { ad: "VakaFormu", baslikSatir: 4, tekSayfa: true,
-    aoa: baslik.concat([basliklar], satirlar),
-    merges: [satirTum(0), satirTum(1), satirTum(2), { s: { r: 3, c: 0 }, e: { r: 3, c: 2 } }] };
-
-  /* İstatistik: aynı veriden hesaplanan sayılar */
-  const DENIZ_KOD = [["D-DENİZ17", "SAĞLIK11"], ["D-SAHİL", "SAHİL GÜVENLİK"], ["D-KIYIEMNİYET", "KIYI EMNİYETİ"]];
-  const SONUC = [["Nakil (Deniz Ambulansla Nakil)", "Nakil - Diğer"], ["Görev İptali", "Görev İptali"], ["Nakil Red", "Nakil - Red"], ["Asılsız İhbar", "Asılsız İhbar"], ["Olay Yeri Bekleme", "Olay Yerinde Bekleme"]];
-  const kodSay = (kod, sonuc) => list.filter(r => eq(aylikAlan(r, "E"), kod) && eq(aylikAlan(r, "AT"), sonuc)).length;
-  const ist = [];
-  ist.push(["T.C. SAĞLIK BAKANLIĞI"], ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], ["DENİZ AMBULANSI İSTATİSTİK FORMU"], ["YIL:", yil, "", "", "AY:", buyuk]);
-  ist.push([], ["DENİZ ARAÇLARI VAKA SAYILARI (Sonuçlarına Göre)"]);
-  ist.push([""].concat(DENIZ_KOD.map(k => k[1]), ["TOPLAM"]));
-  let toplamSatir = [0, 0, 0];
-  SONUC.forEach(([ad, sonuc]) => {
-    const sayilar = DENIZ_KOD.map((k, j) => { const n = kodSay(k[0], sonuc); toplamSatir[j] += n; return n; });
-    ist.push([ad].concat(sayilar, [sayilar.reduce((a, b) => a + b, 0)]));
-  });
-  ist.push(["TOPLAM"].concat(toplamSatir, [toplamSatir.reduce((a, b) => a + b, 0)]));
-  ist.push([], ["VAKAYA ULAŞIM SÜRELERİ"]);
-  const araliklar = [["0-5 DAKİKA ARASI", 0, 5], ["6-10 DAKİKA ARASI", 5, 10], ["11-15 DAKİKA ARASI", 10, 15], ["16-20 DAKİKA ARASI", 15, 20], ["21-30 DAKİKA ARASI", 20, 30], ["31 DAKİKA VE ÜZERİ", 30, Infinity]];
-  ist.push(araliklar.map(a => a[0]).concat(["TOPLAM"]));
-  const surelerSay = araliklar.map(([, a, b]) => list.filter(r => { const d = denizVarisDk(r); return d !== "" && d >= a && d < b; }).length);
-  ist.push(surelerSay.concat([surelerSay.reduce((a, b) => a + b, 0)]));
-  ist.push([], ["YAŞA GÖRE DAĞILIM"], ["YAŞ ARALIĞI", "KİŞİ"]);
-  const yasSay = [];
-  for (let a = 0; a < 85; a += 5) {
-    const n = list.filter(r => { const y = aylikYas(aylikAlan(r, "AD")); return y !== null && y >= a && y <= a + 4; }).length;
-    yasSay.push([a + "-" + (a + 4) + " YAŞ", n]);
-  }
-  yasSay.push(["85 VE ÜZERİ", list.filter(r => { const y = aylikYas(aylikAlan(r, "AD")); return y !== null && y >= 85; }).length]);
-  yasSay.forEach(x => ist.push(x));
-  ist.push(["TOPLAM", yasSay.reduce((a, x) => a + x[1], 0)]);
-  ist.push([], ["CİNSİYETE GÖRE DAĞILIM"], ["CİNSİYET", "KİŞİ"]);
-  const kadin = list.filter(r => eq(aylikAlan(r, "Y"), "KADIN")).length, erkek = list.filter(r => eq(aylikAlan(r, "Y"), "ERKEK")).length;
-  ist.push(["KADIN", kadin], ["ERKEK", erkek], ["TOPLAM", kadin + erkek]);
-  const istatistik = { ad: "İstatistik", baslikSatir: 4, aoa: ist, merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }] };
-  const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
-  aylikXlsxCoklu([vaka, istatistik], yil + "_" + ad + "_Çanakkale_Deniz_Ambulansı_Vaka_İstatistik.xlsx");
-}
-function aylikYas(v) { const t = String(v ?? "").trim(); return /^\d+$/.test(t) ? +t : null; }
-function aylikYenidoganKitap(list) {
-  const { yil, ay } = aylikAy(list), buyuk = AYLIK_AY_ADLARI[ay];
-  const basliklar = ["SIRA", "TARİH", "HASTA ADI", "HASTA SOYADI", "TANISI", "SEVK EDEN HASTANE ADI", "SEVKİ KABUL EDEN İL/HASTANE ADI", "SEVK NEDENİ", "BÖLGE ADI"];
-  const N = basliklar.length;
-  const satirlar = list.map((r, i) => [i + 1, aylikTarih(aylikAlan(r, "J")), aylikMetin(aylikAlan(r, "W")), aylikMetin(aylikAlan(r, "X")),
-    aylikMetin(aylikAlan(r, "BG")), aylikMetin(aylikAlan(r, "AX")), aylikMetin(aylikAlan(r, "AZ")) || aylikMetin(aylikAlan(r, "AY")),
-    aylikMetin(aylikAlan(r, "BC")), "19. BÖLGE"]);
-  const satirTum = (r) => ({ s: { r, c: 0 }, e: { r, c: N - 1 } });
-  const sayfa = { ad: "YENİDOĞAN", baslikSatir: 2, tekSayfa: true,
-    aoa: [["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], [yil + " YILI " + buyuk + " AYI YENİDOĞAN SEVK BİLGİ FORMU"], basliklar].concat(satirlar),
-    merges: [satirTum(0), satirTum(1)] };
-  const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
-  aylikXlsxCoklu([sayfa], yil + "_" + ad + "_Çanakkale_Yenidoğan_Sevk_Formu.xlsx");
-}
-
 $("#aylikTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
   aylikSel = +b.dataset.i; renderAylik();
