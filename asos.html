@@ -273,11 +273,14 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
-    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabKriter" data-mtab="kriter">Kriterler</button>
-    <button type="button" class="mtab hide" style="margin-left:0" id="mTabVeri" data-mtab="veri">Veri</button>
-    <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
-    <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
-    <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    <!-- Sağ grup: Kriterler / Veri / Temizle her modda aynı yerde (sağda) -->
+    <div class="top-sag" style="margin-left:auto;display:flex;align-items:center;gap:6px">
+      <button type="button" class="mtab hide" id="mTabKriter" data-mtab="kriter">Kriterler</button>
+      <button type="button" class="mtab hide" id="mTabVeri" data-mtab="veri">Veri</button>
+      <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+      <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
+      <button type="button" class="danger hide" id="btnBltTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    </div>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -2775,6 +2778,28 @@ function renderAylik() {
   $("#btnAylikXlsx").onclick = () => def.id === "deniz" ? aylikDenizKitap(list) : def.id === "yenidogan" ? aylikYenidoganKitap(list) : DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
 }
 /* Deniz Ambulansı ve Yenidoğan aylık Excel / PDF: üstte başlık satırları (kenarlıksız), altta kayıtlar */
+/* Birden çok sayfalı Excel: ortak disa-aktar.js ne olursa olsun çalışsın diye burada. PDF düğmesi aynı kitabı PDF'e çevirir (DisaAktar.pdfMod). */
+function aylikXlsxCoklu(sayfalar, dosya) {
+  if (typeof XLSX === "undefined") { alert("Excel kütüphanesi yüklenemedi."); return; }
+  const wb = XLSX.utils.book_new();
+  sayfalar.forEach(s => {
+    const maxC = Math.max(1, ...s.aoa.map(r => r.length));
+    const duz = s.aoa.map(r => r.length < maxC ? r.concat(Array(maxC - r.length).fill("")) : r);
+    const ws = XLSX.utils.aoa_to_sheet(duz);
+    if (s.merges && s.merges.length) ws["!merges"] = s.merges;
+    DisaAktar.stilUygula(ws, duz, s.merges);
+    const sBaslik = { font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "12233F" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true } };
+    for (let R = 0; R < (s.baslikSatir || 0); R++) for (let C = 0; C < maxC; C++) {
+      const a = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws[a]) ws[a] = { t: "s", v: "" };
+      ws[a].s = sBaslik;          /* başlık satırında kenarlık yok */
+    }
+    if (s.tekSayfa) ws["!tekSayfa"] = true;
+    XLSX.utils.book_append_sheet(wb, ws, String(s.ad || "Sayfa").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
+  });
+  wb.__duzenlendi = true;
+  XLSX.writeFile(wb, dosya);
+}
 const AYLIK_AY_ADLARI = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"];
 function aylikAy(list) {
   const say = new Map();
@@ -2854,7 +2879,7 @@ function aylikDenizKitap(list) {
   ist.push(["KADIN", kadin], ["ERKEK", erkek], ["TOPLAM", kadin + erkek]);
   const istatistik = { ad: "İstatistik", baslikSatir: 4, aoa: ist, merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }] };
   const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
-  DisaAktar.excelCoklu([vaka, istatistik], yil + "_" + ad + "_Çanakkale_Deniz_Ambulansı_Vaka_İstatistik.xlsx");
+  aylikXlsxCoklu([vaka, istatistik], yil + "_" + ad + "_Çanakkale_Deniz_Ambulansı_Vaka_İstatistik.xlsx");
 }
 function aylikYas(v) { const t = String(v ?? "").trim(); return /^\d+$/.test(t) ? +t : null; }
 function aylikYenidoganKitap(list) {
@@ -2869,7 +2894,7 @@ function aylikYenidoganKitap(list) {
     aoa: [["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ"], [yil + " YILI " + buyuk + " AYI YENİDOĞAN SEVK BİLGİ FORMU"], basliklar].concat(satirlar),
     merges: [satirTum(0), satirTum(1)] };
   const ad = buyuk.charAt(0) + buyuk.slice(1).toLocaleLowerCase("tr-TR");
-  DisaAktar.excelCoklu([sayfa], yil + "_" + ad + "_Çanakkale_Yenidoğan_Sevk_Formu.xlsx");
+  aylikXlsxCoklu([sayfa], yil + "_" + ad + "_Çanakkale_Yenidoğan_Sevk_Formu.xlsx");
 }
 
 $("#aylikTabs").addEventListener("click", ev => {
