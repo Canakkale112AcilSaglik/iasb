@@ -359,7 +359,7 @@
       }
       satirlar.push({ hucreler: hucreler, bos: bos, beyaz: beyaz });
     }
-    return { satirlar: satirlar, wch: wch, nC: nC };
+    return { satirlar: satirlar, wch: wch, nC: nC, ustSatir: ws["!ustSatir"] || 0 };
   }
 
   D.pdfKitap = function (wb, dosya) {
@@ -395,15 +395,18 @@
           doc.addPage("a4", yon);
         }
 
-        doc.setFont(aile, "bold"); doc.setFontSize(12); doc.setTextColor(20, 33, 59);
-        doc.text(tr(adlar[si]), KENAR, 32);
-        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
-        doc.text(tr("Oluşturma: " + tarihSaat() + "  •  " + v.satirlar.length + " satır"), KENAR, 44);
-        doc.setTextColor(0);
+        /* Kendi form başlığı olan sayfada (ws["!ustSatir"]) sayfa adı ve oluşturma satırı yazılmaz */
+        if (!v.ustSatir) {
+          doc.setFont(aile, "bold"); doc.setFontSize(12); doc.setTextColor(20, 33, 59);
+          doc.text(tr(adlar[si]), KENAR, 32);
+          doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
+          doc.text(tr("Oluşturma: " + tarihSaat() + "  •  " + v.satirlar.length + " satır"), KENAR, 44);
+          doc.setTextColor(0);
+        }
 
         // Baştaki beyaz yazılı (koyu zeminli) satırlar başlık sayılır ve her sayfada tekrarlanır
-        var hSay = 0;
-        while (hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
+        var hSay = v.ustSatir;
+        while (!v.ustSatir && hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
         var hazirla = function (r) {
           if (r.bos) return [{ content: "", colSpan: v.nC, styles: { minCellHeight: 4, cellPadding: 0, lineWidth: 0, fillColor: [255, 255, 255] } }];
           return r.hucreler.map(function (h) {
@@ -416,7 +419,7 @@
         doc.autoTable({
           head: hSay ? v.satirlar.slice(0, hSay).map(hazirla) : undefined,
           body: v.satirlar.slice(hSay).map(hazirla),
-          startY: 54,
+          startY: v.ustSatir ? 28 : 54,
           margin: { left: KENAR, right: KENAR, top: 34, bottom: 34 },
           theme: "plain",
           tableWidth: toplam * olcek,
