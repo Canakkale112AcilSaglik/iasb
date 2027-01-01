@@ -523,7 +523,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-<script src="ortaklar/disa-aktar.js?v=5"></script>
+<script src="ortaklar/disa-aktar.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -1949,6 +1949,40 @@ function sunuAyMetni() {
   return aylar.length > 1 ? ad(aylar[0]) + " – " + ad(aylar[aylar.length - 1]) : ad(aylar[0]);
 }
 
+/* Listelerdeki form başlığı için verinin yılı ve ayı (büyük harf); komşu aydan sarkan birkaç kayıt dikkate alınmaz */
+function veriDonemi() {
+  const m = sunuAyMetni().toLocaleUpperCase("tr-TR").match(/^(\S+) (\d{4})(?: – (\S+) (\d{4}))?$/);
+  if (!m) return { yil: "", ay: "" };
+  const [, ay1, yil1, ay2, yil2] = m;
+  if (!ay2) return { yil: yil1, ay: ay1 };
+  return yil1 === yil2 ? { yil: yil1, ay: ay1 + " – " + ay2 } : { yil: yil1 + " – " + yil2, ay: ay1 + " – " + ay2 };
+}
+/* Deniz Ambulans ve Yenidoğan: Excel/PDF'te sütun başlıklarının üstüne birleştirilmiş form başlığı satırları */
+const AYLIK_UST = {
+  deniz: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANS VAKA FORMU", "AİT OLDUĞU YIL/AY  :  " + d.yil + "/" + d.ay],
+  yenidogan: d => ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", d.yil + " YILI " + d.ay + " AYI YENİDOĞAN SEVK BİLGİ FORMU"]
+};
+function aylikExcel(def, aoa, ad) {
+  const ust = AYLIK_UST[def.id];
+  if (!ust) { DisaAktar.excelAoa(aoa, ad, def.title); return; }
+  const satirlar = ust(veriDonemi()), n = satirlar.length, son = aoa[0].length - 1;
+  const merges = satirlar.map((_, R) => ({ s: { r: R, c: 0 }, e: { r: R, c: son } }));
+  DisaAktar.excelAoa(satirlar.map(t => [t]).concat(aoa), ad, def.title, merges, ws => {
+    const bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
+    satirlar.forEach((t, R) => {
+      const sol = t.startsWith("AİT OLDUĞU");
+      for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: R, c: C })].s = {
+        font: { name: "Calibri", sz: sol ? 11 : 13, bold: true, color: { rgb: "000000" } },
+        alignment: { vertical: "center", horizontal: sol ? "left" : "center" }, border };
+    });
+    for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: n, c: C })].s = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } },
+      alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
+    ws["!rows"] = satirlar.map(() => ({ hpt: 22 })).concat({ hpt: 30 }, aoa.slice(1).map(() => ({ hpt: 18 })));
+    ws["!ustSatir"] = n + 1;   // PDF'te form başlığı + sütun başlığı her sayfada tekrarlanır
+  });
+}
+
 async function sunuEkibeGonder(pv) {
   if (!asosDb || !asosProfile) { alert("Oturum bilgisi bulunamadı."); return; }
   if (!pv.genelTop[0]) { alert("Gönderilecek vaka verisi yok."); return; }
@@ -2780,7 +2814,7 @@ function renderAylik() {
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
   if (def.id === "deniz") $("#btnDenizStat").onclick = () => { $("#aylikMsg").textContent = "İstatistik henüz tanımlanmadı."; };
   $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
-  $("#btnAylikXlsx").onclick = () => DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
+  $("#btnAylikXlsx").onclick = () => aylikExcel(def, aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk);
 }
 $("#aylikTabs").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
