@@ -554,7 +554,7 @@ const cmp = (a, b) => {
 
 
 const FIELDS = {
-  D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", P:"KKM Protokol", S:"Ekip Sorumlusu",
+  D:"İstasyon Adı", E:"Ekip No", G:"Ambulans Plaka", I:"Palet Kullanım", J:"İhbar/Çağrı Tarihi", K:"İhbar/Çağrı Saati", P:"KKM Protokol", S:"Ekip Sorumlusu",
   T:"Ekipteki Kişiler", V:"T.C. Kimlik No", W:"Hasta Adı", X:"Hasta Soyadı", Y:"Cinsiyet", AC:"Yeni Doğan", AD:"Yaş",
   AE:"Yaş Detay", AP:"Olay Yeri", AQ:"Vaka Formu Dosyası", AR:"Dosya Sayısı", AT:"Sonuç", AU:"Sonuç Detay", AV:"Uğranılan Hastane", AW:"Nakledilen Hastane",
   AX:"Sevk Eden Hastane", AY:"Sevk Edilen İl (İl Dışı ise)", AZ:"Sevk Edilen Hastane", BC:"Nakil Sebebi",
@@ -565,7 +565,7 @@ const FIELDS = {
   BU:"Vakaya Çıkış Tarihi", CE:"Hastaneden Ayrılış Tarihi", CF:"Hastaneden Ayrılış Saati"
 };
 /* Başlık birebir tutmazsa, başlığında bu ifade geçen ilk sütun kullanılır */
-const LOOSE = { Z: "GÜVENCE", CQ: "TUTAR", AS: "ÇAĞRINEDEN" };
+const LOOSE = { K: "ÇAĞRI SAAT", Z: "GÜVENCE", CQ: "TUTAR", AS: "ÇAĞRINEDEN" };
 const X = {}; Object.keys(FIELDS).forEach(k => X[k] = 0);
 let MAXC = 0, lastMap = null;
 const colLetter = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
@@ -2632,6 +2632,13 @@ function denizVarisDk(r) {
   const u = X.CL ? sureSayi(r[X.CL]) : null;
   return u !== null ? Math.round((u / 60) * 10) / 10 : "";
 }
+/* Deniz Ambulans listesi: nakledilen hastane doluysa hasta AÇIK DENİZ'den o hastaneye nakledilmiştir; boşsa sevk eden / sevk edilen yazılır */
+const denizNakledilen = r => { const v = String(r[X.AW] ?? "").trim(); return v === "-" || v === "0" ? "" : v; };
+const denizAlindigi = r => denizNakledilen(r) ? "AÇIK DENİZ" : hKisa(r[X.AX]);
+const denizNakledildigi = r => hKisa(denizNakledilen(r) || r[X.AZ]);
+/* Çağrı saati ayrı sütunda yoksa tarih hücresindeki saat alınır */
+const denizCagriSaati = r => (X.K && String(r[X.K] ?? "").trim()) || (String(r[X.J] ?? "").match(/\d{1,2}:\d{2}(:\d{2})?/) || [""])[0];
+const denizTarih = r => String(r[X.J] ?? "").trim().replace(/[ T]\d{1,2}:\d{2}.*$/, "");
 const HAVA_IST_IFADE = "MERKEZ 6 NOLU";
 /* Çanakkale harici 80 Türkiye ili (yaygın alternatif adlarla birlikte) */
 const TR_DIGER_ILLER = new Set([
@@ -2656,10 +2663,10 @@ const AYLIK_DEFS = [
     head: ["Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "Ekip No"],
     test: r => (eq(r[X.AC], "Yeni doğan") || eq(r[X.AC], "YENİDOĞAN")) && (eq(r[X.AT], "Nakil - hastaneler arası") || inList(cfg.hdDetay, r[X.AU])) },
   { id: "deniz", title: "Deniz Ambulans",
-    not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
-    cols: ["J", "W", "X", "AD", "Y", "E", "AT", "BG", "AW", "AX", "AZ", "BV", "BX", "CB", "_varisDk"],
-    head: ["Tarih", "Hasta Adı", "Soyadı", "Yaş", "Cinsiyet", "Deniz Ambulans Kodu", "Çağrı Sonucu", "Ön Tanı", "Nakledilen Hastane", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Hareket Saati", "Varış Saati", "Ayrılış Saati", "Varış Süresi (dk)"],
-    ozel: { _varisDk: denizVarisDk },
+    not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Nakledilen hastane yazılı vakalarda alındığı yer AÇIK DENİZ, nakledildiği yer o hastanedir. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
+    cols: ["_sno", "_tarih", "W", "X", "AD", "Y", "E", "AT", "BG", "_alindigi", "_nakledildigi", "_cagri", "BV", "BX", "_varisDk"],
+    head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
+    ozel: { _sno: (r, i) => i + 1, _tarih: denizTarih, _alindigi: denizAlindigi, _nakledildigi: denizNakledildigi, _cagri: denizCagriSaati, _varisDk: denizVarisDk },
     test: r => eq(r[X.D], DENIZ_IST_ADI) },
   { id: "hava", title: "Hava Ambulans",
     not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
@@ -2758,18 +2765,20 @@ function renderAylik() {
     else eksik.push(FIELDS[k] || k);
   });
   const HK = ["AV", "AW", "AX", "AZ"];
-  const kisa = (k, r) => ozel[k] ? ozel[k](r) : HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
-  const aoa = [heads].concat(list.map(r => cols.map(k => kisa(k, r))));
+  const kisa = (k, r, i) => ozel[k] ? ozel[k](r, i) : HK.includes(k) ? hKisa(r[X[k]]) : k === "D" ? ekipIst(r[X.E], r[X.D]) : r[X[k]];
+  const aoa = [heads].concat(list.map((r, i) => cols.map(k => kisa(k, r, i))));
   $("#aylikStats").textContent = list.length.toLocaleString("tr-TR") + " kayıt";
   const LIM = 1000;
   body.innerHTML = filtreHtml +
     (def.not ? '<div class="dil-note" style="background:#eef4ff;border-color:#c5d6f2;color:#12233f">' + esc(def.not) + '</div>' : "") +
     (eksik.length ? '<div class="note" style="color:var(--warn)">Excel’de bulunamayan sütunlar: ' + eksik.map(esc).join(", ") + '</div>' : "") +
-    '<div class="bar"><button type="button" class="okbtn" id="btnAylikCopy" style="margin-left:auto">Kopyala</button><span class="dx-grp"><button type="button" id="btnAylikXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="aylikMsg"></span></div>' +
+    '<div class="bar">' + (def.id === "deniz" ? '<button type="button" class="okbtn" id="btnDenizStat" style="margin-left:auto">İstatistik</button>' : "") +
+    '<button type="button" class="okbtn" id="btnAylikCopy"' + (def.id === "deniz" ? "" : ' style="margin-left:auto"') + '>Kopyala</button><span class="dx-grp"><button type="button" id="btnAylikXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="aylikMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
       aoa.slice(1, LIM + 1).map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
+  if (def.id === "deniz") $("#btnDenizStat").onclick = () => { $("#aylikMsg").textContent = "İstatistik henüz tanımlanmadı."; };
   $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
   $("#btnAylikXlsx").onclick = () => DisaAktar.excelAoa(aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, def.title);
 }
