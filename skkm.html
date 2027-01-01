@@ -148,6 +148,11 @@
     .panel { grid-template-columns:1fr; }
     .top h2 { font-size:21px; }
   }
+  .main-tabs{gap:6px;padding:8px;margin-top:14px;background:rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(30,47,79,.07);border:0}
+  .mtab{border-radius:12px;border-color:transparent;background:transparent}
+  .mtab:hover{background:#e8eef8}
+  .mtab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
+  #main_yh{margin-top:12px}
 </style>
 </head>
 <body>
@@ -155,6 +160,32 @@
 <div id="ortak-ust" data-sayfa="skkm"></div>
 
 <main>
+
+<div class="main-tabs" id="anaSekmeler">
+  <button type="button" class="mtab active" data-mtab="takip">🚑 Ekip Takip</button>
+  <button type="button" class="mtab" data-mtab="yh">🛏️ Yatak Hesaplama</button>
+  <button type="button" class="danger" id="btnYhTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px;display:none" title="Yüklenen yatak Excel verisini temizler">🗑️ Temizle</button>
+</div>
+    <div id="main_yh" style="display:none">
+      <div class="upl-row">
+        <div id="drop_yh" class="kal-drop">
+          <strong>Yatak Hesaplama Excel dosyasını buraya bırak ya da tıkla</strong>
+          <span>.xls / .xlsx dosyası – Sütunlar başlık adına göre bulunur. Dosya internete gönderilmez.</span>
+          <input id="file_yh" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+        </div>
+        <div id="warn_yh" class="kal-warn" style="display:none"></div>
+      </div>
+      <div id="status_yh" class="note" style="margin:8px 2px;font-size:12.5px"></div>
+      <section id="sec_yh" class="panel-box" style="display:none">
+        <div class="d-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h3 class="sec" style="font-size:15px;margin:0">📊 Yoğun Bakım Brifing</h3>
+          <button type="button" class="okbtn" id="btnYhCopy" style="margin-left:auto">Kopyala</button>
+          <span class="dx-grp"><button type="button" id="btnYhXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span>
+        </div>
+        <div id="body_yh" class="tw" style="margin-top:10px"></div>
+      </section>
+    </div>
+<div id="main_takip">
 
 <div class="top">
   <div>
@@ -206,6 +237,7 @@
   <summary>Ekip bazlı görev özeti (son 2 gün)</summary>
   <div id="ozet"></div>
 </details>
+</div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
@@ -216,6 +248,11 @@
 <script src="ortaklar/yetki.js?v=2"></script>
 <script src="ortaklar/ortak.js?v=4"></script>
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="ortaklar/yardimci.js?v=3"></script>
+<script src="ortaklar/disa-aktar.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
 <script>
 /* ---- A Tipi ASHİ ekipleri (kod, istasyon). Başlangıç sırası sunucudaki sevk_kuyruk tablosundan gelir. ---- */
@@ -526,6 +563,284 @@ document.getElementById("app").addEventListener("change", e => {
 });
 
 /* ---- Açılış: oturum ve yetki denetimi ---- */
+function setSkkmStatus(id, msg, err) {
+  const el = document.getElementById("status_" + id);
+  el.textContent = msg || "";
+  el.style.color = err ? "var(--warn, #c62828)" : "var(--mut, #5b6678)";
+}
+
+/* ==================== YATAK HESAPLAMA ==================== */
+const YH_FIELDS = {
+  kurumIli: "Kurum İli",
+  kurumAdi: "Kurum Adı",
+  kurumKodu: "Kurum Kodu",
+  kurumTuru: "Kurum Tür Adı",
+  yatakTipi: "Yatak Tipi",
+  klinik: "Klinik",
+  toplamYatak: "Toplam Yatak",
+  bosYatak: "Boş Yatak",
+  rezerveYatak: "Rezerve Yatak",
+  bosVentilator: "Boş Ventilatör",
+  ybSeviyesi: "Yoğun Bakım Yatak Seviyesi",
+  guncelleme: "Güncelleme"
+};
+let yhState = { rows: [], fileName: "", sheetName: "" };
+
+/* Başlık satırını ilk 10 satırda arar; en çok başlığı eşleşen satırı alır */
+function mapYhHeaders(rows) {
+  const keys = Object.keys(YH_FIELDS);
+  let best = { hdrRow: 0, hits: -1, idx: {} };
+  for (let R = 0; R < Math.min(rows.length, 10); R++) {
+    const basliklar = Array.from(rows[R] || [], c => hkey(Yardimci.hucreMetni(c).trim()));
+    const idx = {};
+    keys.forEach(k => { idx[k] = basliklar.indexOf(hkey(YH_FIELDS[k])); });
+    const hits = keys.filter(k => idx[k] >= 0).length;
+    if (hits > best.hits) best = { hdrRow: R, hits, idx };
+  }
+  best.missing = keys.filter(k => !(best.idx[k] >= 0)).map(k => YH_FIELDS[k]);
+  return best;
+}
+
+/* Hastane + yatak tipi + yoğun bakım seviyesi bazında toplar. Seviyesi boş satırlar hesaba girmez. Standart yatak yalnızca Gökçeada için alınır (seviyesi boşsa 1 yazılır). */
+const YH_YENIDOGAN = "YENİ DOĞAN YOĞUN BAKIM YATAĞI";
+const YH_BASLIK = ["Kurum Adı", "Yoğun Bakım Yatak Seviyesi", "Yatak Tipi", "Toplam Yatak", "Boş Yatak", "Dolu Yatak", "Doluluk Oranı"];
+
+function yhYatakTipi(t) {
+  const k = hkey(t);
+  if (k.replace(/Ü/g, "U").replace(/Ö/g, "O").includes("KUVOZ") || k.includes("YENİDOĞAN")) return YH_YENIDOGAN;   // KÜVÖZ, KUVÖZ, KUVOZ…
+  return t.replace(/\s+/g, " ").trim().toLocaleUpperCase("tr-TR");
+}
+/* Sıra: üniversite, Sağlık Bakanlığı, diğerleri, özel */
+function yhKurumSira(ad) {
+  const k = hkey(ad);
+  if (k.includes("ÜNİVERSİTE")) return 0;
+  if (k.includes("SAĞLIKBAKANLIĞI")) return 1;
+  return k.startsWith("ÖZEL") ? 3 : 2;
+}
+function yhSayi(v) {
+  const n = Number(String(v || "0").replace(",", "."));
+  if (!Number.isFinite(n)) throw new Error("Yatak sayısı okunamadı: " + v);
+  return n;
+}
+function buildYhOzet(rows) {
+  const map = new Map(), atlanan = new Map();
+  rows.forEach(r => {
+    const tip = yhYatakTipi(r.yatakTipi);
+    const standart = hkey(tip).includes("STANDARTYATAK");
+    if (standart && !hkey(r.kurumAdi).includes("GÖKÇEADA")) return;
+    const ham = r.ybSeviyesi || (standart ? "1" : "");
+    if (!ham) { atlanan.set(tip || "(boş)", (atlanan.get(tip || "(boş)") || 0) + 1); return; }
+    const m = ham.match(/[123]/);
+    const seviye = m ? Number(m[0]) : ham;
+    const kurum = r.kurumAdi.replace(/\s+/g, " ").trim();
+    const key = [hkey(kurum), tip, seviye].join("|");
+    const o = map.get(key) || { kurum, tip, seviye, toplam: 0, bos: 0 };
+    o.toplam += yhSayi(r.toplamYatak);
+    o.bos += yhSayi(r.bosYatak);
+    map.set(key, o);
+  });
+  const tipSira = t => t === YH_YENIDOGAN ? 1 : 0;
+  const list = [...map.values()].sort((a, b) =>
+    yhKurumSira(a.kurum) - yhKurumSira(b.kurum) || a.kurum.localeCompare(b.kurum, "tr") ||
+    tipSira(a.tip) - tipSira(b.tip) || a.tip.localeCompare(b.tip, "tr") ||
+    String(a.seviye).localeCompare(String(b.seviye), "tr"));
+  list.forEach(o => { o.dolu = o.toplam - o.bos; o.oran = o.toplam ? o.dolu / o.toplam * 100 : 0; });
+  /* birleştirilecek hücre yükseklikleri */
+  list.forEach((o, i) => {
+    const say = ayni => { if (i && ayni(list[i - 1])) return 0; let n = 1; while (list[i + n] && ayni(list[i + n])) n++; return n; };
+    o.kurumSpan = say(x => x.kurum === o.kurum);
+    o.tipSpan = say(x => x.kurum === o.kurum && x.tip === o.tip);
+  });
+  const t = list.reduce((a, o) => ({ toplam: a.toplam + o.toplam, bos: a.bos + o.bos, dolu: a.dolu + o.dolu }), { toplam: 0, bos: 0, dolu: 0 });
+  t.oran = t.toplam ? t.dolu / t.toplam * 100 : 0;
+  return { list, toplam: t, atlanan };
+}
+
+const yhOran = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* Brifingdeki renkler: hastaneler bir beyaz bir açık mavi; doluluk oranı yeşil (en düşük) → sarı (orta değer) → kırmızı (en yüksek) */
+const YH_KOYU = "1F497D", YH_BANT = "DCE6F1";
+function yhRenkler(o) {
+  let h = -1;
+  const bant = o.list.map(r => { if (r.kurumSpan) h++; return h % 2 ? YH_BANT : "FFFFFF"; });
+  /* Excel'deki gibi TOPLAM oranı da ölçeğe dahil */
+  const d = [...o.list.map(r => r.oran), o.toplam.oran].sort((a, b) => a - b);
+  const min = d[0], max = d[d.length - 1];
+  const orta = (d[Math.floor((d.length - 1) / 2)] + d[Math.ceil((d.length - 1) / 2)]) / 2;
+  const yesil = [99, 190, 123], sari = [255, 235, 132], kirmizi = [248, 105, 107];
+  const karistir = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, "0")).join("").toUpperCase();
+  const oran = v => v <= orta
+    ? karistir(yesil, sari, orta > min ? (v - min) / (orta - min) : 1)
+    : karistir(sari, kirmizi, (v - orta) / (max - orta));
+  return { bant, oran };
+}
+
+/* Ekran ve "Kopyala" aynı tabloyu kullanır (satır içi stil, Excel'e yapıştırınca korunur) */
+function yhTabloHtml(o) {
+  const renk = yhRenkler(o);
+  const hucre = (v, zemin, ek, span, tag) => "<" + (tag || "td") + (span > 1 ? ' rowspan="' + span + '"' : "") +
+    ' style="border:1px solid #94a3b8;padding:4px 8px;text-align:center;vertical-align:middle;color:#000;background-color:#' + zemin + ";" + (ek || "") + '">' + esc(v) + "</" + (tag || "td") + ">";
+  const koyu = "color:#fff;font-weight:bold;";
+  return '<table style="border-collapse:collapse;width:100%;font-family:Calibri,Arial,sans-serif;font-size:10pt">' +
+    "<thead><tr>" + YH_BASLIK.map(b => hucre(b, YH_KOYU, koyu, 1, "th")).join("") + "</tr></thead><tbody>" +
+    o.list.map((r, i) => {
+      const z = renk.bant[i];
+      return "<tr>" +
+        (r.kurumSpan ? hucre(r.kurum, z, "", r.kurumSpan) : "") +
+        hucre(r.seviye, z) +
+        (r.tipSpan ? hucre(r.tip, z, "", r.tipSpan) : "") +
+        hucre(r.toplam, z) + hucre(r.bos, z) + hucre(r.dolu, z) + hucre(yhOran(r.oran), renk.oran(r.oran)) + "</tr>";
+    }).join("") +
+    "<tr>" + ["", "", "TOPLAM", o.toplam.toplam, o.toplam.bos, o.toplam.dolu]
+      .map((v, i) => i < 2 ? hucre(v, "FFFFFF") : hucre(v, YH_KOYU, koyu)).join("") +
+    hucre(yhOran(o.toplam.oran), renk.oran(o.toplam.oran), "font-weight:bold;") + "</tr></tbody></table>";
+}
+
+function renderYh() {
+  const o = buildYhOzet(yhState.rows);
+  $("#sec_yh").style.display = o.list.length ? "block" : "none";
+  $("#body_yh").innerHTML = o.list.length ? yhTabloHtml(o) : "";
+  return o;
+}
+
+function yhAoa(o) {
+  return [YH_BASLIK, ...o.list.map(r => [r.kurumSpan ? r.kurum : "", r.seviye, r.tipSpan ? r.tip : "", r.toplam, r.bos, r.dolu, yhOran(r.oran)]),
+    ["", "", "TOPLAM", o.toplam.toplam, o.toplam.bos, o.toplam.dolu, yhOran(o.toplam.oran)]];
+}
+
+function exportYhExcel() {
+  if (!window.XLSX || !yhState.rows.length) return;
+  const o = buildYhOzet(yhState.rows), son = o.list.length + 1, top = son + 2;   // brifingdeki gibi TOPLAM öncesi bir boş satır
+  const ws = XLSX.utils.aoa_to_sheet([YH_BASLIK]);
+  const merges = [];
+  const bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
+  const yaz = (R, C, v, f, stil) => {
+    const c = { t: typeof v === "number" ? "n" : "s", v, s: Object.assign({ border, alignment: { vertical: "center", horizontal: "center", wrapText: true } }, stil) };
+    if (f) c.f = f;
+    if (C === 6 && f) c.z = "0.00";
+    ws[XLSX.utils.encode_cell({ r: R, c: C })] = c;
+  };
+  const renk = yhRenkler(o), dolgu = rgb => ({ fill: { fgColor: { rgb } } });
+  const koyu = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: YH_KOYU } } };
+  YH_BASLIK.forEach((b, C) => yaz(0, C, b, null, koyu));
+  o.list.forEach((r, i) => {
+    const R = i + 1, n = R + 1;
+    const z = dolgu(renk.bant[i]);
+    yaz(R, 0, r.kurumSpan ? r.kurum : "", null, z);
+    yaz(R, 1, r.seviye, null, z);
+    yaz(R, 2, r.tipSpan ? r.tip : "", null, z);
+    yaz(R, 3, r.toplam, null, z);
+    yaz(R, 4, r.bos, null, z);
+    yaz(R, 5, r.dolu, "D" + n + "-E" + n, z);
+    yaz(R, 6, r.oran, "IF(D" + n + "=0,0,F" + n + "/D" + n + "*100)", dolgu(renk.oran(r.oran)));
+    if (r.kurumSpan > 1) merges.push({ s: { r: R, c: 0 }, e: { r: R + r.kurumSpan - 1, c: 0 } });
+    if (r.tipSpan > 1) merges.push({ s: { r: R, c: 2 }, e: { r: R + r.tipSpan - 1, c: 2 } });
+  });
+  const R = top - 1;
+  yaz(R, 2, "TOPLAM", null, koyu);
+  yaz(R, 3, o.toplam.toplam, "SUM(D2:D" + son + ")", koyu);
+  yaz(R, 4, o.toplam.bos, "SUM(E2:E" + son + ")", koyu);
+  yaz(R, 5, o.toplam.dolu, "SUM(F2:F" + son + ")", koyu);
+  yaz(R, 6, o.toplam.oran, "IF(D" + top + "=0,0,F" + top + "/D" + top + "*100)", Object.assign({ font: { bold: true } }, dolgu(renk.oran(o.toplam.oran))));
+  ws["!ref"] = "A1:G" + top;
+  ws["!merges"] = merges;
+  ws["!cols"] = [60, 18, 34, 12, 11, 12, 15].map(wch => ({ wch }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Yoğun Bakım Brifing");
+  const d = new Date();
+  XLSX.writeFile(wb, "yogun_bakim_brifing_" + d.getDate() + "_" + (d.getMonth() + 1) + "_" + d.getFullYear() + ".xlsx");
+}
+
+$("#btnYhXlsx").addEventListener("click", exportYhExcel);
+$("#btnYhCopy").addEventListener("click", async () => {
+  if (!yhState.rows.length) return;
+  const o = buildYhOzet(yhState.rows);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      "text/html": new Blob([yhTabloHtml(o)], { type: "text/html" }),
+      "text/plain": new Blob([DisaAktar.tsv(yhAoa(o))], { type: "text/plain" })
+    })]);
+    setSkkmStatus("yh", "Renkli kopyalandı ✓ – Excel'e yapıştırabilirsiniz.");
+  } catch (e) {
+    DisaAktar.kopyala(yhAoa(o), $("#status_yh"));
+  }
+});
+
+async function handleYhFile(file) {
+  const wEl = $("#warn_yh");
+  try {
+    resetYatak(true);                       // hatalı dosyada eski veri kalmasın
+    if (!window.XLSX) throw new Error("Excel kütüphanesi yüklenemedi.");
+    setSkkmStatus("yh", "Dosya okunuyor…");
+    await new Promise(r => setTimeout(r, 25));
+
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array", cellNF: true });
+    const sheetName = wb.SheetNames[0];
+    const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "", raw: false });
+    if (!rawRows.length) throw new Error("Sayfada veri bulunamadı.");
+
+    const map = mapYhHeaders(rawRows);
+    wEl.style.display = "block";
+    wEl.className = "kal-warn" + (map.missing.length ? "" : " ok");
+    wEl.innerHTML = "<b>Sayfa:</b> “" + esc(sheetName) + "” · <b>Sütun doğrulama:</b> " +
+      (map.missing.length
+        ? "Bulunamayan başlıklar: <b>" + map.missing.map(esc).join(", ") + "</b>"
+        : "Tüm başlıklar bulundu (" + Object.values(YH_FIELDS).map(esc).join(" · ") + ").");
+    if (map.missing.length) throw new Error("Gerekli sütunlar bulunamadı: " + map.missing.join(", "));
+
+    const rows = rawRows.slice(map.hdrRow + 1)
+      .map(row => Object.fromEntries(Object.keys(YH_FIELDS).map(k => [k, String(row[map.idx[k]] ?? "").trim()])))
+      .filter(r => Object.values(r).some(Boolean));
+
+    $("#drop_yh").classList.add("compact");
+    if (!rows.length) {
+      setSkkmStatus("yh", "Dosya okundu (" + file.name + ") fakat veri satırı bulunamadı (sadece başlık satırı var).", true);
+      return;
+    }
+    yhState = { rows, fileName: file.name, sheetName };
+    const o = renderYh();
+    const atlanan = [...o.atlanan].map(([tip, n]) => tip + ": " + n).join(", ");
+    setSkkmStatus("yh", rows.length.toLocaleString("tr-TR") + " satır okundu (" + file.name + " · " + sheetName + ")." +
+      (atlanan ? " Yoğun bakım seviyesi boş olduğu için hesaba katılmayan satırlar → " + atlanan + "." : ""), !o.list.length);
+  } catch (e) {
+    yhState = { rows: [], fileName: "", sheetName: "" };
+    setSkkmStatus("yh", "Dosya okunamadı: " + e.message, true);
+  }
+}
+
+function resetYatak(silent) {
+  yhState = { rows: [], fileName: "", sheetName: "" };
+  $("#drop_yh").classList.remove("compact");
+  $("#file_yh").value = "";
+  $("#warn_yh").style.display = "none"; $("#warn_yh").innerHTML = "";
+  $("#sec_yh").style.display = "none"; $("#body_yh").innerHTML = "";
+  setSkkmStatus("yh", silent ? "" : "Yatak Hesaplama verileri temizlendi.");
+}
+
+(() => {
+  const drop = $("#drop_yh"), fi = $("#file_yh");
+  drop.addEventListener("click", () => fi.click());
+  fi.addEventListener("change", () => { const f = fi.files[0]; if (f) handleYhFile(f); });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleYhFile(f); });
+})();
+
+document.getElementById("anaSekmeler").addEventListener("click", e => {
+  const b = e.target.closest(".mtab");
+  if (!b) return;
+  const yh = b.dataset.mtab === "yh";
+  document.querySelectorAll("#anaSekmeler .mtab").forEach(x => x.classList.toggle("active", x === b));
+  document.getElementById("main_takip").style.display = yh ? "none" : "block";
+  document.getElementById("main_yh").style.display = yh ? "block" : "none";
+  document.getElementById("btnYhTemizle").style.display = yh ? "" : "none";
+});
+document.getElementById("btnYhTemizle").addEventListener("click", () => {
+  if (yhState.rows.length && confirm("Yüklenen yatak verisi temizlensin mi?")) resetYatak(false);
+});
+window.addEventListener("pagehide", () => resetYatak(true));
+document.addEventListener("click", e => { if (e.target.closest("#out")) resetYatak(true); }, true);
+
 (async () => {
   if (!window.supabase) { alert("Supabase kütüphanesi yüklenemedi."); return; }
   const { data: { user } } = await db.auth.getUser();
