@@ -273,11 +273,13 @@
     <button type="button" class="mtab" id="modVaka" data-mod="vaka">🔍 Vaka Kontrol</button>
     <button type="button" class="mtab" id="modAylik" data-mod="aylik">📅 Aylık Çalışmalar</button>
     <button type="button" class="mtab" id="modBulten" data-mod="bulten">📰 Bülten Hesaplama</button>
-    <button type="button" class="mtab hide" style="margin-left:auto" id="mTabKriter" data-mtab="kriter">Kriterler</button>
-    <button type="button" class="mtab hide" style="margin-left:0" id="mTabVeri" data-mtab="veri">Veri</button>
-    <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
-    <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
-    <button type="button" class="danger hide" id="btnBltTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    <div class="top-sag" style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+      <button type="button" class="mtab hide" id="mTabKriter" data-mtab="kriter">Kriterler</button>
+      <button type="button" class="mtab hide" id="mTabVeri" data-mtab="veri">Veri</button>
+      <button type="button" class="danger hide" id="btnTumTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+      <button type="button" class="danger hide" id="btnAyTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px">🗑️ Temizle</button>
+      <button type="button" class="danger hide" id="btnBltTemizle" style="border-radius:12px;padding:7px 14px;font-size:13px" title="Yüklenen Excel verisini ve tüm sekmelerdeki sonuçları temizler">🗑️ Temizle</button>
+    </div>
   </div>
 
   <!-- ==================== REHBER ==================== -->
@@ -1957,11 +1959,6 @@ function veriDonemi() {
   if (!ay2) return { yil: yil1, ay: ay1 };
   return yil1 === yil2 ? { yil: yil1, ay: ay1 + " – " + ay2 } : { yil: yil1 + " – " + yil2, ay: ay1 + " – " + ay2 };
 }
-/* Deniz Ambulans ve Yenidoğan: Excel/PDF'te sütun başlıklarının üstüne birleştirilmiş form başlığı satırları */
-const AYLIK_UST = {
-  deniz: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANS VAKA FORMU", "AİT OLDUĞU YIL/AY  :  " + d.yil + "/" + d.ay],
-  yenidogan: d => ["ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", d.yil + " YILI " + d.ay + " AYI YENİDOĞAN SEVK BİLGİ FORMU"]
-};
 /* ---- Deniz Ambulans İstatistik Formu ---- */
 const DZ_TANI = ["ENFEKSİYON", "GASTRO-İNTESTİNAL S.", "GENEL DURUM BZK.", "JİNEKOLOJİK", "KARDİO-VASKÜLER S.", "METABOLİK", "NÖROLOJİK", "SOLUNUM S.", "TRAVMA", "ZEHİRLENME", "YARALANMA", "YENİDOĞAN", "PSİKİYATRİK", "DİĞER"];
 /* ICD10 tanı adından ilk öneri; yanlışsa listedeki kutudan değiştirilir */
@@ -1973,9 +1970,7 @@ const DZ_KELIME = [
   [1, /KARIN|BULANTI|KUSMA|İSHAL|DİYARE|APANDİS|MİDE|GASTR|BAĞIRSAK|SAFRA|PANKREA/], [3, /GEBE|DOĞUM|VAJİNAL|ADET|JİNEKO/],
   [12, /ANKSİYETE|PSİK|DEPRES|PANİK|İNTİHAR/], [0, /ENFEKS|ATEŞ|SEPSİS|GRİP|TONSİL|FARENJİT/], [2, /GENEL DURUM|HALSİZ|KIRGINLIK/]
 ];
-const dzTaniSecim = new WeakMap();
 function denizTani(r) {
-  if (dzTaniSecim.has(r)) return dzTaniSecim.get(r);
   const ham = String(r[X.BG] ?? "").trim();
   if (!ham) return "";
   if (eq(r[X.AC], "Yeni doğan")) return "YENİDOĞAN";
@@ -2071,36 +2066,17 @@ function denizIstatSayfa(ist) {
   ws["!merges"] = merges;
   ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 17 }));
   ws["!rows"] = Array.from({ length: 34 }, (_, R) => ({ hpt: R === 15 ? 30 : 18 }));
-  ws["!ustSatir"] = 4;
   return ws;
 }
 
 function aylikExcel(def, aoa, ad, list) {
-  const ust = AYLIK_UST[def.id];
-  if (!ust) { DisaAktar.excelAoa(aoa, ad, def.title); return; }
-  const satirlar = ust(veriDonemi()), n = satirlar.length, son = aoa[0].length - 1;
-  const merges = satirlar.map((_, R) => ({ s: { r: R, c: 0 }, e: { r: R, c: son } }));
-  const tum = satirlar.map(t => [t]).concat(aoa).map(r => r.concat(Array(son + 1 - r.length).fill("")));
-  const ws = XLSX.utils.aoa_to_sheet(tum);
-  ws["!merges"] = merges;
-  DisaAktar.stilUygula(ws, tum, merges);
-  {
-    const bd = { style: "thin", color: { rgb: "94A3B8" } }, border = { top: bd, bottom: bd, left: bd, right: bd };
-    satirlar.forEach((t, R) => {
-      const sol = t.startsWith("AİT OLDUĞU");
-      for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: R, c: C })].s = {
-        font: { name: "Calibri", sz: sol ? 11 : 13, bold: true, color: { rgb: "000000" } },
-        alignment: { vertical: "center", horizontal: sol ? "left" : "center" }, border };
-    });
-    for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: n, c: C })].s = {
-      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1E2F4F" } },
-      alignment: { vertical: "center", horizontal: "center", wrapText: true }, border };
-    ws["!rows"] = satirlar.map(() => ({ hpt: 22 })).concat({ hpt: 30 }, aoa.slice(1).map(() => ({ hpt: 18 })));
-    ws["!ustSatir"] = n + 1;   // PDF'te form başlığı + sütun başlığı her sayfada tekrarlanır
-  }
+  if (def.id !== "deniz") { DisaAktar.excelAoa(aoa, ad, def.title); return; }
+  /* Deniz Ambulans: ilk satır sütun başlıkları; ikinci sayfa İstatistik Formu */
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  DisaAktar.stilUygula(ws, aoa);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, def.id === "deniz" ? "VakaFormu" : def.title);
-  if (def.id === "deniz") XLSX.utils.book_append_sheet(wb, denizIstatSayfa(denizIstatistik(list)), "İstatistik Formu");
+  XLSX.utils.book_append_sheet(wb, ws, "VakaFormu");
+  XLSX.utils.book_append_sheet(wb, denizIstatSayfa(denizIstatistik(list)), "İstatistik Formu");
   const t = new Date(), iki = v => String(v).padStart(2, "0");
   XLSX.writeFile(wb, ad + "_" + t.getFullYear() + iki(t.getMonth() + 1) + iki(t.getDate()) + ".xlsx");
 }
@@ -2821,8 +2797,8 @@ const AYLIK_DEFS = [
   { id: "deniz", title: "Deniz Ambulans",
     not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Nakledilen hastane yazılı vakalarda alındığı yer AÇIK DENİZ, nakledildiği yer o hastanedir. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
     cols: ["_sno", "_tarih", "W", "X", "AD", "Y", "E", "AT", "_tani", "_alindigi", "_nakledildigi", "_cagri", "BV", "BX", "_varisDk"],
-    head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI\n(İstatistik Formundaki Tanılar Kullanılacaktır.)", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
-    ozel: { _sno: (r, i) => i + 1, _tarih: denizTarih, _alindigi: denizAlindigi, _nakledildigi: denizNakledildigi, _cagri: denizCagriSaati, _tani: r => denizTani(r), _varisDk: denizVarisDk },
+    head: ["S.NO", "TARİH", "HASTA ADI", "SOYADI", "YAŞ", "CİNSİYET", "DENİZ AMBULANS KODU", "ÇAĞRI SONUCU", "ÖN TANI", "VAKANIN ALINDIĞI YER", "VAKANIN NAKLEDİLDİĞİ YER", "ÇAĞRI SAATİ", "HAREKET SAATİ", "VARIŞ SAATİ", "VARIŞ SÜRESİ DK"],
+    ozel: { _sno: (r, i) => i + 1, _tarih: denizTarih, _alindigi: denizAlindigi, _nakledildigi: denizNakledildigi, _cagri: denizCagriSaati, _tani: r => String(r[X.BG] ?? "").trim(), _varisDk: denizVarisDk },
     test: r => eq(r[X.D], DENIZ_IST_ADI) },
   { id: "hava", title: "Hava Ambulans",
     not: "İstasyon Adı “Merkez 6 Nolu” içeren tüm kayıtlar. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
@@ -2861,11 +2837,6 @@ function aylikDefYenile() {
 dinDefYenile();
 
 let dzIstatAcik = false;
-const denizTaniKutu = (r, i) => {
-  const sec = denizTani(r);
-  return '<td><select data-tani="' + i + '">' + [""].concat(DZ_TANI).map(t => "<option" + (t === sec ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
-    '</select><div class="note">' + esc(r[X.BG]) + "</div></td>";
-};
 function renderAylik() {
   $("#aylikTabs").innerHTML = AYLIK_TABS.map((d, i) => '<button type="button" class="stab' + (i === aylikSel ? " active" : "") + '" data-i="' + i + '">' + esc(d.title) + '</button>').join("");
   const def = AYLIK_TABS[aylikSel], body = $("#aylikBody");
@@ -2937,7 +2908,7 @@ function renderAylik() {
     '<div class="bar">' + (def.id === "deniz" ? '<button type="button" class="okbtn" id="btnDenizStat" style="margin-left:auto">İstatistik</button>' : "") +
     '<button type="button" class="okbtn" id="btnAylikCopy"' + (def.id === "deniz" ? "" : ' style="margin-left:auto"') + '>Kopyala</button><span class="dx-grp"><button type="button" id="btnAylikXlsx" class="dx-ico" title="Excel’e aktar" aria-label="Excel’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="3" fill="#1D6F42"/><path d="M7.2 7.6l4.2 4.6-4.2 4.6M16.8 7.6l-4.2 4.6 4.2 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-pdf="prev" class="dx-ico" title="PDF’e aktar" aria-label="PDF’e aktar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#D92D20"/><path d="M14 2v5h5" fill="#fff" fill-opacity=".45"/><text x="12" y="17.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff">PDF</text></svg></button></span><span class="note" id="aylikMsg"></span></div>' +
     (list.length ? '<div class="tw"><table><thead><tr>' + aoa[0].map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' +
-      aoa.slice(1, LIM + 1).map((r, i) => '<tr>' + r.map((v, j) => def.id === "deniz" && cols[j] === "_tani" ? denizTaniKutu(list[i], i) : '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
+      aoa.slice(1, LIM + 1).map((r, i) => '<tr>' + r.map((v, j) => '<td>' + esc(v) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>' +
       (list.length > LIM ? '<div class="note">İlk ' + LIM + ' kayıt gösteriliyor; kopyalama, Excel ve PDF tüm kayıtları içerir.</div>' : "")
       : '<div class="empty">Bu listede kayıt yok ✓</div>');
   if (def.id === "deniz") {
@@ -2948,7 +2919,6 @@ function renderAylik() {
       kutu.innerHTML = (ist.disarida ? '<div class="note" style="color:var(--warn)">' + ist.disarida + " kayıt sonuç veya araç kodu formda karşılığı olmadığı için vaka sayıları tablosuna girmedi.</div>" : "") + denizIstatHtml(ist);
       body.querySelector(".bar").after(kutu);
     }
-    body.querySelectorAll("select[data-tani]").forEach(el => el.onchange = () => { dzTaniSecim.set(list[+el.dataset.tani], el.value); renderAylik(); });
   }
   $("#btnAylikCopy").onclick = () => DisaAktar.kopyala(aoa, $("#aylikMsg"));
   $("#btnAylikXlsx").onclick = () => aylikExcel(def, aoa, "AYLIK_" + def.id.toUpperCase() + dosyaEk, list);
