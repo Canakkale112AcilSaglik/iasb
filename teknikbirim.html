@@ -16,6 +16,11 @@
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <link rel="stylesheet" href="ortaklar/birim-sayfasi.css?v=2">
 <style>
+  /* İkinci ekran penceresi (?ikinci=1): yalnızca takip paneli, üst menü/sekme/alt bilgi gizli */
+  html.ikinci #ortak-ust,html.ikinci #tekTabs,html.ikinci .ort-alt{display:none!important}
+  html.ikinci main{max-width:none;padding:10px 14px}
+  #btnIkinci{margin-left:auto;background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border-color:transparent}
+  #btnIkinci:hover{color:#fff;filter:brightness(1.15)}
   /* Araç takip (sekme içeriği) */
   .tp-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
   .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
@@ -71,6 +76,7 @@
   .tp-sum{display:flex;gap:8px;padding:0 0 10px;flex-wrap:wrap}
 </style>
 </head>
+<script>if(new URLSearchParams(location.search).get("ikinci")==="1")document.documentElement.classList.add("ikinci");</script>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="teknikbirim"></div>
@@ -82,6 +88,7 @@
 <main>
   <div class="main-tabs" id="tekTabs">
     <button type="button" class="mtab active" data-t="takip">📡 Takip</button>
+    <button type="button" class="mtab" id="btnIkinci" title="Takip ekranını ayrı pencerede açar; ikinci monitöre taşıyabilirsiniz">🖥️ İkinci Ekran</button>
   </div>
   <div id="w_takip">
     <section class="panel-box">
@@ -208,11 +215,30 @@ $("#tpQ").addEventListener("input", takipCiz);
 
 /* Sekmeler: diğer birim sayfalarıyla aynı mantık (seçilen sekmenin içeriği görünür) */
 $("#tekTabs").addEventListener("click", ev=>{
-  const b=ev.target.closest(".mtab"); if(!b) return;
+  const b=ev.target.closest(".mtab"); if(!b || !b.dataset.t) return;
   TP_SEKME=b.dataset.t;
   document.querySelectorAll("#tekTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll("main > div[id^=w_]").forEach(x=>x.classList.toggle("hide",x.id!=="w_"+b.dataset.t));
 });
+
+/* İkinci ekran: aynı sayfa ?ikinci=1 ile ayrı pencerede açılır (aynı oturumu kullanır, kendi kendine yenilenir).
+   Tarayıcı izin verirse ve ikinci monitör varsa pencere oraya tam ekran yerleştirilir; yoksa elle sürüklenir. */
+let IKINCI_PENCERE=null;
+$("#btnIkinci").addEventListener("click", async ()=>{
+  if(IKINCI_PENCERE && !IKINCI_PENCERE.closed){ IKINCI_PENCERE.focus(); return; }
+  const url=location.pathname.split("/").pop()+"?ikinci=1";
+  IKINCI_PENCERE=window.open(url,"tekIkinciEkran","popup=yes,width=1280,height=800,left=80,top=60");
+  if(!IKINCI_PENCERE){ Yardimci.toast("Pencere engellendi: adres çubuğundan bu siteye açılır pencere izni verin."); return; }
+  try{
+    if(!("getScreenDetails" in window)) return;
+    const d=await window.getScreenDetails(), s=d.screens.find(x=>x!==d.currentScreen);
+    if(s && IKINCI_PENCERE && !IKINCI_PENCERE.closed){
+      IKINCI_PENCERE.moveTo(s.availLeft,s.availTop);
+      IKINCI_PENCERE.resizeTo(s.availWidth,s.availHeight);
+    }
+  }catch(e){ /* izin verilmedi: pencere elle taşınır */ }
+});
+window.addEventListener("pagehide", ()=>{ /* ana sayfa kapanırken ikinci ekran açık kalır */ });
 
 /* Giriş denetimi birim-sayfasi.js'te yapılır; sayfa görünür olunca veri yüklenir ve dakikada bir yenilenir */
 (function(){
