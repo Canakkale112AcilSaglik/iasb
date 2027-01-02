@@ -19,8 +19,9 @@
   /* İkinci ekran penceresi (?ikinci=1): yalnızca takip paneli, üst menü/sekme/alt bilgi gizli */
   html.ikinci #ortak-ust,html.ikinci #tekTabs,html.ikinci .ort-alt{display:none!important}
   html.ikinci main{max-width:none;padding:10px 14px}
-  #btnIkinci{margin-left:auto;background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border-color:transparent}
-  #btnIkinci:hover{color:#fff;filter:brightness(1.15)}
+  html.ikinci #btnIkinci{display:none}
+  #btnIkinci{background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  #btnIkinci:hover{filter:brightness(1.2)}
   /* Araç takip (sekme içeriği) */
   .tp-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
   .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
@@ -88,12 +89,11 @@
 <main>
   <div class="main-tabs" id="tekTabs">
     <button type="button" class="mtab active" data-t="takip">📡 Takip</button>
-    <button type="button" class="mtab" id="btnIkinci" title="Takip ekranını ayrı pencerede açar; ikinci monitöre taşıyabilirsiniz">🖥️ İkinci Ekran</button>
   </div>
   <div id="w_takip">
     <section class="panel-box">
       <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📡 Araç Takip</h3><span class="note" id="tpZaman"></span></div>
-      <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
+      <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span><button type="button" id="btnIkinci" title="Takip ekranını ayrı pencerede açar; ikinci monitöre taşıyabilirsiniz">🖥️ İkinci Ekran</button></div>
       <div class="bar"><input id="tpQ" type="search" placeholder="Ara: plaka, konum, arıza…" autocomplete="off" aria-label="Takip listesinde ara"></div>
       <div id="tpList"></div>
     </section>

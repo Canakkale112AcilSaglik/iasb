@@ -153,8 +153,11 @@
   .mtab:hover{background:#e8eef8}
   .mtab.active{color:#fff;background:linear-gradient(135deg,#2c4a80,#14213b);border-color:transparent;box-shadow:0 6px 16px rgba(30,47,79,.3)}
   #main_yh{margin-top:12px}
+  /* İkinci ekran penceresi (?ikinci=1): yalnızca Ekip Takip paneli */
+  html.ikinci #ortak-ust,html.ikinci #anaSekmeler,html.ikinci .ort-alt,html.ikinci #btnIkinci,html.ikinci #sifirlaBtn{display:none!important}
 </style>
 </head>
+<script>if(new URLSearchParams(location.search).get("ikinci")==="1")document.documentElement.classList.add("ikinci");</script>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="skkm"></div>
@@ -194,6 +197,7 @@
     <div class="sub" id="durum">Yükleniyor…</div>
   </div>
   <div class="tools">
+    <button class="btn" id="btnIkinci" type="button" title="Ekip Takip ekranını ayrı pencerede açar; ikinci monitöre taşıyabilirsiniz">🖥️ İkinci ekran</button>
     <button class="btn" id="yenileBtn" type="button">↻ Yenile</button>
     <button class="btn danger" id="sifirlaBtn" type="button">Tüm sıraları sıfırla</button>
   </div>
@@ -825,6 +829,20 @@ function resetYatak(silent) {
   ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleYhFile(f); });
 })();
+
+/* İkinci ekran: aynı sayfa ?ikinci=1 ile ayrı pencerede açılır (aynı oturum, kendi kendine yenilenir).
+   İzin verilirse ve ikinci monitör varsa pencere oraya tam ekran yerleşir; yoksa elle sürüklenir. */
+let IKINCI_PENCERE = null;
+document.getElementById("btnIkinci").addEventListener("click", async () => {
+  if (IKINCI_PENCERE && !IKINCI_PENCERE.closed) { IKINCI_PENCERE.focus(); return; }
+  IKINCI_PENCERE = window.open(location.pathname.split("/").pop() + "?ikinci=1", "skkmIkinciEkran", "popup=yes,width=1280,height=800,left=80,top=60");
+  if (!IKINCI_PENCERE) { Yardimci.toast("Pencere engellendi: adres çubuğundan bu siteye açılır pencere izni verin."); return; }
+  try {
+    if (!("getScreenDetails" in window)) return;
+    const d = await window.getScreenDetails(), e = d.screens.find(x => x !== d.currentScreen);
+    if (e && IKINCI_PENCERE && !IKINCI_PENCERE.closed) { IKINCI_PENCERE.moveTo(e.availLeft, e.availTop); IKINCI_PENCERE.resizeTo(e.availWidth, e.availHeight); }
+  } catch (err) { /* izin verilmedi: pencere elle taşınır */ }
+});
 
 document.getElementById("anaSekmeler").addEventListener("click", e => {
   const b = e.target.closest(".mtab");
