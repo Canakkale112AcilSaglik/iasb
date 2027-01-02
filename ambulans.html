@@ -255,11 +255,19 @@
   /* Araç takip penceresi (açık kalır, diğer işlemler devam eder) */
   .takip-btn{margin-left:auto;background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border:0;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(30,47,79,.25)}
   .takip-btn[aria-expanded="true"]{outline:3px solid #f59e0b;outline-offset:2px}
-  .takip-pnl{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#f4f6fa;display:flex;flex-direction:column;z-index:35;overflow:hidden;border-top:5px solid #1e2f4f}
-  .takip-pnl.mini{inset:auto;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:auto;border-radius:16px;background:#fff;box-shadow:0 18px 50px rgba(11,20,40,.28)}
+  .takip-pnl{position:fixed;left:4vw;top:4vh;width:min(1180px,92vw);height:min(780px,88vh);min-width:460px;min-height:320px;background:#f4f6fa;display:flex;flex-direction:column;z-index:35;overflow:hidden;border-top:5px solid #1e2f4f;border-radius:14px;box-shadow:0 18px 50px rgba(11,20,40,.28);resize:both}
+  .takip-pnl.max{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0;resize:none}
+  .takip-pnl.mini{width:min(420px,92vw);height:auto;min-height:0;resize:none;background:#fff}
   .takip-pnl.mini > :not(.tp-h){display:none}
   .takip-pnl.mini .tp-h{cursor:pointer;padding:12px 14px}
-  .takip-pnl .tp-h{background:#fff;border-bottom:1px solid #e2e8f0}
+  .takip-pnl .tp-h{background:#fff;border-bottom:1px solid #e2e8f0;cursor:move;user-select:none}
+  .takip-pnl .tp-h button{cursor:pointer}
+  .tp-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .tp-col{background:#fff;border-radius:12px;padding:10px 12px;min-width:0}
+  .tp-col h4{margin:2px 0 8px;font-size:15px;color:#1e2f4f;display:flex;align-items:center;gap:8px}
+  .tp-col h4 span{font-size:12px;background:#eef2f8;border-radius:999px;padding:2px 9px}
+  .tp-col h4.tp-alt{margin-top:16px;color:#5b6678}
+  @media (max-width:760px){.tp-cols{grid-template-columns:1fr}}
   .takip-pnl[hidden]{display:none}
   .tp-h{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
   .tp-h b{font-size:16px;color:#1e2f4f}
@@ -291,12 +299,8 @@
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="ambulans"></div>
 <div class="takip-pnl" id="takipPanel" hidden role="region" aria-label="Araç takip ekranı">
-  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpKucult" aria-label="Küçült" title="Küçült">—</button><button type="button" class="tp-x" id="tpKapat" aria-label="Kapat" title="Kapat">✕</button></div>
+  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpMax" aria-label="Tam ekran" title="Tam ekran">⤢</button><button type="button" class="tp-x" id="tpKucult" aria-label="Küçült" title="Küçült">—</button><button type="button" class="tp-x" id="tpKapat" aria-label="Kapat" title="Kapat">✕</button></div>
   <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
-  <div class="tp-tabs" role="group" aria-label="Liste türü">
-    <button type="button" class="tpt on" data-tp="ar" aria-pressed="true">🛠️ Arızalı araçlar</button>
-    <button type="button" class="tpt" data-tp="fa" aria-pressed="false">✅ Faal araçlar</button>
-  </div>
   <div class="tp-tools"><input id="tpQ" type="search" placeholder="Ara: plaka, konum, arıza…" autocomplete="off" aria-label="Takip listesinde ara"></div>
   <div id="tpList"></div>
 </div>
@@ -1372,33 +1376,37 @@ function takipCiz(){
   const q = kucukHarf($("#tpQ").value.trim());
   const ara = (...v) => !q || kucukHarf(v.join(" ")).includes(q);
   const arac = id => D.find(x=>x.id===id) || {};
+  const teknikMi = a => /teknik\s*birim/i.test(aracKonum(a)) || /teknik\s*birim/i.test(String(a.konum_ekip??""));
+  const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
+
+  const arizali = gAR.slice().sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1).map(r=>{
+    const a = arac(r.arac_id);
+    return { plaka:a.plaka||"?", konum:aracKonum(a)||"—", tanim:[r.ariza_grubu,r.ariza_tanimi].filter(Boolean).join(" · ")||"—", bas:r.ariza_baslama_tarihi, gun:arGun(r) };
+  }).filter(x=>ara(x.plaka,x.konum,x.tanim));
+
+  const faalTum = D.filter(a=>!gfSet.has(a.id));
+  const yedek = faalTum.filter(a=>!teknikMi(a)).sort(plakaSirali).map(a=>({ plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum:aracKonum(a)||"—" })).filter(x=>ara(x.plaka,x.model,x.konum));
+  const teknik = faalTum.filter(teknikMi).sort(plakaSirali).map(a=>({ plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum:aracKonum(a)||"—", ekip:String(a.konum_ekip??"").trim()||"TEKNİK BİRİM" })).filter(x=>ara(x.plaka,x.model,x.konum,x.ekip));
+
   $("#tpAr").textContent = "Arızalı: " + gfSet.size;
-  $("#tpFa").textContent = "Faal: " + Math.max(0, D.length - gfSet.size);
-  let html;
+  $("#tpFa").textContent = "Yedek: " + (faalTum.length - faalTum.filter(teknikMi).length) + " · Teknik birim: " + faalTum.filter(teknikMi).length;
+
   if(!arHazir){
-    html = '<div class="note">Arıza verisi yükleniyor…</div>';
-  } else if(TP_SEKME==="ar"){
-    const satir = gAR.slice().sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1).map(r=>{
-      const a = arac(r.arac_id);
-      return { plaka:a.plaka||"?", konum:aracKonum(a)||"—", tanim:[r.ariza_grubu,r.ariza_tanimi].filter(Boolean).join(" · ")||"—", bas:r.ariza_baslama_tarihi, gun:arGun(r) };
-    }).filter(x=>ara(x.plaka,x.konum,x.tanim));
-    html = satir.length
-      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.konum)}</td><td>${esc(x.tanim)}</td><td>${esc(fmt(x.bas))}</td><td><b>${x.gun}</b></td></tr>`).join("")}</tbody></table>`
-      : '<div class="note">Arızalı araç yok.</div>';
+    $("#tpList").innerHTML = '<div class="note">Arıza verisi yükleniyor…</div>';
   } else {
-    const satir = D.filter(a=>!gfSet.has(a.id))
-      .sort((a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr"))
-      .map(a=>{
-        const konum = aracKonum(a)||"—";
-        const teknik = /teknik\s*birim/i.test(konum) || /teknik\s*birim/i.test(String(a.konum_ekip??""));
-        return { plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum, ekip: teknik ? (String(a.konum_ekip??"").trim()||"TEKNİK BİRİM") : "" };
-      })
-      .filter(x=>ara(x.plaka,x.model,x.konum));
-    html = satir.length
-      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Model</th><th>Konum</th><th>Ekip kodu</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td><td><b>${esc(x.ekip)}</b></td></tr>`).join("")}</tbody></table>`
-      : '<div class="note">Faal araç yok.</div>';
+    const tablo = (bas, satirlar, bos) => satirlar.length ? `<table class="tp-t"><thead><tr>${bas.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>${satirlar.join("")}</tbody></table>` : `<div class="note">${bos}</div>`;
+    const arizaSatir = arizali.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.konum)}</td><td>${esc(x.tanim)}</td><td>${esc(fmt(x.bas))}</td><td><b>${x.gun}</b></td></tr>`);
+    const yedekSatir = yedek.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td></tr>`);
+    const teknikSatir = teknik.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td><td><b>${esc(x.ekip)}</b></td></tr>`);
+    $("#tpList").innerHTML = `<div class="tp-cols">
+      <section class="tp-col"><h4>🛠️ Arızalı araçlar <span>${arizali.length}</span></h4>
+        ${tablo(["Plaka","Konum","Arıza","Başlama","Gün"], arizaSatir, "Arızalı araç yok.")}</section>
+      <section class="tp-col"><h4>✅ Yedek araçlar <span>${yedek.length}</span></h4>
+        ${tablo(["Plaka","Model","Konum"], yedekSatir, "Yedek araç yok.")}
+        <h4 class="tp-alt">🔧 Teknik birimdeki araçlar <span>${teknik.length}</span></h4>
+        ${tablo(["Plaka","Model","Konum","Ekip kodu"], teknikSatir, "Teknik birimde araç yok.")}</section>
+    </div>`;
   }
-  $("#tpList").innerHTML = html;
   $("#tpZaman").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
 function takipAc(acik){
@@ -1422,11 +1430,25 @@ function takipKucult(k){
 }
 $("#tpKucult").addEventListener("click", e=>{ e.stopPropagation(); takipKucult(!$("#takipPanel").classList.contains("mini")); });
 $("#takipPanel .tp-h").addEventListener("click", ()=>{ if($("#takipPanel").classList.contains("mini")) takipKucult(false); });
-document.querySelectorAll(".tpt").forEach(b=>b.addEventListener("click", ()=>{
-  TP_SEKME = b.dataset.tp;
-  document.querySelectorAll(".tpt").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed", String(x===b)); });
-  takipCiz();
-}));
+$("#tpMax").addEventListener("click", e=>{ e.stopPropagation(); $("#takipPanel").classList.toggle("max"); });
+(function(){
+  const el=$("#takipPanel"), h=el.querySelector(".tp-h");
+  let dx=0, dy=0, surukle=false;
+  h.addEventListener("pointerdown", e=>{
+    if(e.target.closest("button")) return;
+    if(el.classList.contains("max")) return;
+    surukle=true;
+    const r=el.getBoundingClientRect(); dx=e.clientX-r.left; dy=e.clientY-r.top;
+    el.style.left=r.left+"px"; el.style.top=r.top+"px";
+    h.setPointerCapture(e.pointerId);
+  });
+  h.addEventListener("pointermove", e=>{
+    if(!surukle) return;
+    el.style.left=(e.clientX-dx)+"px";              // ekranın dışına da taşınabilir (ikinci monitör)
+    el.style.top=Math.max(0, e.clientY-dy)+"px";
+  });
+  h.addEventListener("pointerup", ()=>{ surukle=false; });
+})();
 $("#tpQ").addEventListener("input", takipCiz);
 </script>
 </body>
