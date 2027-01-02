@@ -255,7 +255,11 @@
   /* Araç takip penceresi (açık kalır, diğer işlemler devam eder) */
   .takip-btn{margin-left:auto;background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border:0;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(30,47,79,.25)}
   .takip-btn[aria-expanded="true"]{outline:3px solid #f59e0b;outline-offset:2px}
-  .takip-pnl{position:fixed;right:16px;bottom:16px;width:min(540px,calc(100vw - 32px));max-height:74vh;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(11,20,40,.28);border-top:5px solid #1e2f4f;display:flex;flex-direction:column;z-index:35;overflow:hidden}
+  .takip-pnl{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#f4f6fa;display:flex;flex-direction:column;z-index:35;overflow:hidden;border-top:5px solid #1e2f4f}
+  .takip-pnl.mini{inset:auto;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:auto;border-radius:16px;background:#fff;box-shadow:0 18px 50px rgba(11,20,40,.28)}
+  .takip-pnl.mini > :not(.tp-h){display:none}
+  .takip-pnl.mini .tp-h{cursor:pointer;padding:12px 14px}
+  .takip-pnl .tp-h{background:#fff;border-bottom:1px solid #e2e8f0}
   .takip-pnl[hidden]{display:none}
   .tp-h{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
   .tp-h b{font-size:16px;color:#1e2f4f}
@@ -270,7 +274,13 @@
   .tpt.on{background:#1e2f4f;border-color:#1e2f4f;color:#fff}
   .tp-tools{padding:0 14px 8px}
   .tp-tools input{width:100%;padding:9px 12px;border:1px solid #c5d1e6;border-radius:10px;font-size:14px}
-  #tpList{overflow:auto;padding:0 14px 14px;min-height:120px}
+  #tpList{overflow:auto;padding:0 14px 14px;flex:1;min-height:0}
+  .takip-pnl .tp-sum,.takip-pnl .tp-tabs,.takip-pnl .tp-tools{background:#fff}
+  .takip-pnl .tp-sum{padding-top:10px}
+  .takip-pnl .tp-t{background:#fff;border-radius:12px;overflow:hidden}
+  .takip-pnl .tp-t td,.takip-pnl .tp-t th{padding:9px 8px}
+  .takip-pnl .tp-t th{background:#eef2f8}
+  .takip-pnl .tp-t tr:nth-child(even) td{background:#fafbfd}
   .tp-t{width:100%;border-collapse:collapse;font-size:13px}
   .tp-t th,.tp-t td{border-bottom:1px solid #eef1f5;padding:7px 5px;text-align:left;vertical-align:top}
   .tp-t th{color:#5b6678;font-size:12px;position:sticky;top:0;background:#fff}
@@ -281,7 +291,7 @@
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="ambulans"></div>
 <div class="takip-pnl" id="takipPanel" hidden role="region" aria-label="Araç takip ekranı">
-  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpKapat" aria-label="Takip penceresini kapat">✕</button></div>
+  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpKucult" aria-label="Küçült" title="Küçült">—</button><button type="button" class="tp-x" id="tpKapat" aria-label="Kapat" title="Kapat">✕</button></div>
   <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
   <div class="tp-tabs" role="group" aria-label="Liste türü">
     <button type="button" class="tpt on" data-tp="ar" aria-pressed="true">🛠️ Arızalı araçlar</button>
@@ -1378,10 +1388,14 @@ function takipCiz(){
   } else {
     const satir = D.filter(a=>!gfSet.has(a.id))
       .sort((a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr"))
-      .map(a=>({ plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum:aracKonum(a)||"—" }))
+      .map(a=>{
+        const konum = aracKonum(a)||"—";
+        const teknik = /teknik\s*birim/i.test(konum) || /teknik\s*birim/i.test(String(a.konum_ekip??""));
+        return { plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum, ekip: teknik ? (String(a.konum_ekip??"").trim()||"TEKNİK BİRİM") : "" };
+      })
       .filter(x=>ara(x.plaka,x.model,x.konum));
     html = satir.length
-      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Model</th><th>Konum</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td></tr>`).join("")}</tbody></table>`
+      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Model</th><th>Konum</th><th>Ekip kodu</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td><td><b>${esc(x.ekip)}</b></td></tr>`).join("")}</tbody></table>`
       : '<div class="note">Faal araç yok.</div>';
   }
   $("#tpList").innerHTML = html;
@@ -1399,6 +1413,15 @@ function takipAc(acik){
 }
 $("#btnTakip").addEventListener("click", ()=>takipAc(!TP_ACIK));
 $("#tpKapat").addEventListener("click", ()=>takipAc(false));
+function takipKucult(k){
+  const el=$("#takipPanel");
+  el.classList.toggle("mini", k);
+  $("#tpKucult").textContent = k ? "▢" : "—";
+  $("#tpKucult").setAttribute("aria-label", k ? "Tam ekran yap" : "Küçült");
+  $("#tpKucult").title = k ? "Tam ekran" : "Küçült";
+}
+$("#tpKucult").addEventListener("click", e=>{ e.stopPropagation(); takipKucult(!$("#takipPanel").classList.contains("mini")); });
+$("#takipPanel .tp-h").addEventListener("click", ()=>{ if($("#takipPanel").classList.contains("mini")) takipKucult(false); });
 document.querySelectorAll(".tpt").forEach(b=>b.addEventListener("click", ()=>{
   TP_SEKME = b.dataset.tp;
   document.querySelectorAll(".tpt").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed", String(x===b)); });
