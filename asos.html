@@ -2006,7 +2006,7 @@ function denizIstatistik(list) {
   ekle(12, 0, "TOPLAM", "top", 3); sut.concat(topla(sut)).forEach((v, j) => ekle(12, 3 + j, v, "top"));
 
   ekle(14, 0, "VAKAYA ULAŞIM SÜRELERİ", "bolum", 7);
-  const sure = list.map(r => denizVarisDk(r)).filter(v => v !== "");
+  const sure = list.map(r => denizVarisDk(r)).filter(v => v !== "" && v > 0);   // 0 dk (süre hesaplanamayan) kayıtlar dahil edilmez
   const dilim = [["0-5 DAKİKA ARASI", -1, 5], ["6-10 DAKİKA ARASI", 5, 10], ["11-15 DAKİKA ARASI", 10, 15], ["16-20 DAKİKA ARASI", 15, 20], ["21-30 DAKİKA ARASI", 20, 30], ["31 DAKİKA VE ÜZERİ", 30, Infinity]];
   dilim.forEach((d, i) => { ekle(15, i, d[0], "bas"); ekle(16, i, sure.filter(v => v > d[1] && v <= d[2]).length, "veri"); });
   ekle(15, 6, "TOPLAM", "bas"); ekle(16, 6, sure.length, "top");
@@ -2069,14 +2069,36 @@ function denizIstatSayfa(ist) {
   return ws;
 }
 
+/* Yenidoğan ve Deniz Ambulans Excel/PDF: sütun başlıklarının üstüne form başlığı (beyaz zemin, kenarlıksız, siyah kalın) */
+const AYLIK_UST = {
+  deniz: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANSI İSTATİSTİK FORMU (" + d.yil + "/" + d.ay + ")"],
+  yenidogan: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "YENİDOĞAN SEVK BİLGİ FORMU (" + d.yil + "/" + d.ay + ")"]
+};
+function aylikSayfa(def, aoa) {
+  const ws0 = XLSX.utils.aoa_to_sheet(aoa);
+  DisaAktar.stilUygula(ws0, aoa);      // tablo biçimi hiç değişmez
+  const ust = AYLIK_UST[def.id];
+  if (!ust) return ws0;
+  const satirlar = ust(veriDonemi()), n = satirlar.length, son = Math.max(1, aoa[0].length) - 1;
+  const tum = satirlar.map(t => [t]).concat(aoa).map(r => r.concat(Array(son + 1 - r.length).fill("")));
+  const ws = XLSX.utils.aoa_to_sheet(tum);
+  Object.keys(ws0).forEach(k => {
+    if (k[0] === "!") return;
+    const a = XLSX.utils.decode_cell(k);
+    const h = ws[XLSX.utils.encode_cell({ r: a.r + n, c: a.c })];
+    if (h && ws0[k].s) h.s = ws0[k].s;
+  });
+  const yazi = { font: { name: "Calibri", sz: 13, bold: true, color: { rgb: "000000" } }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center", horizontal: "left" } };
+  satirlar.forEach((t, R) => { for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: R, c: C })].s = yazi; });
+  ws["!merges"] = satirlar.map((_, R) => ({ s: { r: R, c: 0 }, e: { r: R, c: son } }));
+  ws["!rows"] = satirlar.map(() => ({ hpt: 22 })).concat(ws0["!rows"] || []);
+  ws["!ustSatir"] = n + 1;   // PDF'te form başlığı + sütun başlığı her sayfada tekrarlanır
+  return ws;
+}
 function aylikExcel(def, aoa, ad, list) {
-  if (def.id !== "deniz") { DisaAktar.excelAoa(aoa, ad, def.title); return; }
-  /* Deniz Ambulans: ilk satır sütun başlıkları; ikinci sayfa İstatistik Formu */
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  DisaAktar.stilUygula(ws, aoa);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "VakaFormu");
-  XLSX.utils.book_append_sheet(wb, denizIstatSayfa(denizIstatistik(list)), "İstatistik Formu");
+  XLSX.utils.book_append_sheet(wb, aylikSayfa(def, aoa), def.id === "deniz" ? "VakaFormu" : String(def.title).replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31));
+  if (def.id === "deniz") XLSX.utils.book_append_sheet(wb, denizIstatSayfa(denizIstatistik(list)), "İstatistik Formu");
   const t = new Date(), iki = v => String(v).padStart(2, "0");
   XLSX.writeFile(wb, ad + "_" + t.getFullYear() + iki(t.getMonth() + 1) + iki(t.getDate()) + ".xlsx");
 }
@@ -2791,8 +2813,9 @@ function digerTrIliMi(v) {
 const AYLIK_DEFS = [
   { id: "yenidogan", title: "Yenidoğan",
     not: "Yeni Doğan = “Yeni doğan” olup sonucu “Nakil - hastaneler arası” veya sonuç detayı hava/deniz nakil listesinde olan kayıtlar.",
-    cols: ["J", "W", "X", "BG", "AX", "AZ", "BC", "E"],
-    head: ["Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "Ekip No"],
+    cols: ["J", "W", "X", "BG", "AX", "AZ", "BC", "_bolge"],
+    head: ["Tarih", "Hasta Adı", "Hasta Soyadı", "Tanısı", "Sevk Eden Hastane", "Sevk Edilen Hastane", "Sevk Nedeni", "Bölge Adı"],
+    ozel: { _bolge: () => "19. BÖLGE" },
     test: r => (eq(r[X.AC], "Yeni doğan") || eq(r[X.AC], "YENİDOĞAN")) && (eq(r[X.AT], "Nakil - hastaneler arası") || inList(cfg.hdDetay, r[X.AU])) },
   { id: "deniz", title: "Deniz Ambulans",
     not: "İstasyon Adı = “" + DENIZ_IST_ADI + "” olan tüm kayıtlar. Nakledilen hastane yazılı vakalarda alındığı yer AÇIK DENİZ, nakledildiği yer o hastanedir. Varış Süresi (dk), Olay Yeri Varış Saati − Vakaya Çıkış Saati farkından hesaplanır.",
