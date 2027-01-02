@@ -252,11 +252,45 @@
   
   
   @media(max-width:900px){.dash2{grid-template-columns:1fr}}
+  /* Araç takip penceresi (açık kalır, diğer işlemler devam eder) */
+  .takip-btn{margin-left:auto;background:linear-gradient(135deg,#2c4a80,#14213b);color:#fff;border:0;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(30,47,79,.25)}
+  .takip-btn[aria-expanded="true"]{outline:3px solid #f59e0b;outline-offset:2px}
+  .takip-pnl{position:fixed;right:16px;bottom:16px;width:min(540px,calc(100vw - 32px));max-height:74vh;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(11,20,40,.28);border-top:5px solid #1e2f4f;display:flex;flex-direction:column;z-index:35;overflow:hidden}
+  .takip-pnl[hidden]{display:none}
+  .tp-h{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+  .tp-h b{font-size:16px;color:#1e2f4f}
+  .tp-sp{flex:1}
+  .tp-x{width:36px;height:36px;border-radius:50%;border:1px solid #dde2e8;background:#fff;cursor:pointer;font-size:16px;color:#5b6678}
+  .tp-sum{display:flex;gap:8px;padding:0 14px 8px;flex-wrap:wrap}
+  .tp-chip{font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px}
+  .tp-ar{background:#fdecec;color:#b42318}
+  .tp-fa{background:#e6f4ea;color:#1d5e2a}
+  .tp-tabs{display:flex;gap:8px;padding:0 14px 8px}
+  .tpt{flex:1;border:1.5px solid #c5d1e6;background:#fff;color:#12233f;border-radius:10px;padding:9px;font-weight:700;cursor:pointer;font-size:14px}
+  .tpt.on{background:#1e2f4f;border-color:#1e2f4f;color:#fff}
+  .tp-tools{padding:0 14px 8px}
+  .tp-tools input{width:100%;padding:9px 12px;border:1px solid #c5d1e6;border-radius:10px;font-size:14px}
+  #tpList{overflow:auto;padding:0 14px 14px;min-height:120px}
+  .tp-t{width:100%;border-collapse:collapse;font-size:13px}
+  .tp-t th,.tp-t td{border-bottom:1px solid #eef1f5;padding:7px 5px;text-align:left;vertical-align:top}
+  .tp-t th{color:#5b6678;font-size:12px;position:sticky;top:0;background:#fff}
+  @media (max-width:560px){.takip-pnl{left:8px;right:8px;bottom:8px;width:auto}}
 </style>
 </head>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="ambulans"></div>
+<div class="takip-pnl" id="takipPanel" hidden role="region" aria-label="Araç takip ekranı">
+  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpKapat" aria-label="Takip penceresini kapat">✕</button></div>
+  <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
+  <div class="tp-tabs" role="group" aria-label="Liste türü">
+    <button type="button" class="tpt on" data-tp="ar" aria-pressed="true">🛠️ Arızalı araçlar</button>
+    <button type="button" class="tpt" data-tp="fa" aria-pressed="false">✅ Faal araçlar</button>
+  </div>
+  <div class="tp-tools"><input id="tpQ" type="search" placeholder="Ara: plaka, konum, arıza…" autocomplete="off" aria-label="Takip listesinde ara"></div>
+  <div id="tpList"></div>
+</div>
+
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=2"></script>
 <script src="ortaklar/ortak.js?v=4"></script>
@@ -270,6 +304,7 @@
     <button type="button" class="mtab" data-t="oksijen">🫁 Oksijen</button>
     <button type="button" class="mtab" data-t="km">🧮 KM Hesaplama</button>
     <button type="button" class="danger hide" id="btnKmTemizle" style="margin-left:auto;border-radius:12px;padding:7px 14px;font-size:13px" title="KM Hesaplama bölümüne yüklenen Excel verisini temizler">🗑️ Temizle</button>
+  <button type="button" class="takip-btn" id="btnTakip" aria-expanded="false" aria-controls="takipPanel" title="Araç takip penceresini aç/kapat">📡 Takip</button>
   </div>
   <div id="w_arac">
     <div class="dash2">
@@ -443,6 +478,8 @@
 "use strict";
 const kucukHarf =s=>String(s??"").toLocaleLowerCase("tr-TR");
 const fmt = Yardimci.tarihTR;
+/* Araç takip penceresi durumu (aşağıda kullanılır) */
+let TP_SEKME="ar", TP_ACIK=false, TP_TIMER=null;
 const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 /* gb_araclar'a eklenen sütunlar (arac_ek_sutunlar.sql). Yeni sütun için buraya bir satır eklemek yeterli. */
 const EK=[{k:"konum",t:"Konum",type:"text"},{k:"konum_ekip",t:"Konum Ekip",type:"text"},{k:"sigorta_bitis",t:"Sigorta bitiş",type:"date"},{k:"kasko_bitis",t:"Kasko bitiş",type:"date"},{k:"muayene_bitis",t:"Muayene bitiş",type:"date"},{k:"ek_c_bitis",t:"EK-C bitiş",type:"date"},{k:"bakim_km",t:"Bakım KM",type:"number"},{k:"gelecek_bakim_km",t:"Gelecek Bakım KM",type:"number"}];
@@ -503,7 +540,7 @@ function draw(){
 async function yukle(){
   const{data,error}=await db.from("gb_araclar").select("*").order("plaka").limit(5000);
   if(error){$("#ambTablo").innerHTML='<div class="note" style="padding:12px">Araç listesi alınamadı.</div>';return}
-  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();if(kmRawRows.length)renderKmReports();
+  D=(data||[]).filter(r=>r.plaka);draw();if(arHazir)arCiz();if(adHazir)adCiz();takipCiz();if(kmRawRows.length)renderKmReports();
 }
 ["#q"].forEach(s=>$(s).addEventListener("input",draw));["#fKul","#fTur","#fKon","#fSure"].forEach(s=>$(s).addEventListener("change",draw));$("#fDsTur")?.addEventListener("change",dash);
 
@@ -638,7 +675,7 @@ async function arYukle(){
     if(error){$("#arTablo").innerHTML='<div class="note" style="padding:12px">Arıza kayıtları alınamadı: '+esc(error.message||"")+'</div>';return}
     all=all.concat(data||[]);if(!data||data.length<1000)break;f+=1000;
   }
-  AR=all;arHazir=true;arCiz();dash();
+  AR=all;arHazir=true;arCiz();dash();takipCiz();
 }
 function arSatir(){
   const q=kucukHarf($("#arQ").value.trim()),a=$("#arAmb").value,d=$("#arDur").value,ad=$("#arAD").value,gf=new Set(AR.filter(r=>!r.ariza_bitis_tarihi).map(r=>r.arac_id)),son=new Map();
@@ -1315,6 +1352,59 @@ $("#ambTabs").addEventListener("click",ev=>{
   $("#app").classList.remove("hide");
   await Promise.all([yukle(),istYukle()]);arYukle();adYukle();okYukle();
 })();
+
+/* ---- Araç takip penceresi ---- */
+
+function takipCiz(){
+  if(!TP_ACIK) return;
+  const gAR = arHazir ? AR.filter(r=>!r.ariza_bitis_tarihi) : [];
+  const gfSet = new Set(gAR.map(r=>r.arac_id));
+  const q = kucukHarf($("#tpQ").value.trim());
+  const ara = (...v) => !q || kucukHarf(v.join(" ")).includes(q);
+  const arac = id => D.find(x=>x.id===id) || {};
+  $("#tpAr").textContent = "Arızalı: " + gfSet.size;
+  $("#tpFa").textContent = "Faal: " + Math.max(0, D.length - gfSet.size);
+  let html;
+  if(!arHazir){
+    html = '<div class="note">Arıza verisi yükleniyor…</div>';
+  } else if(TP_SEKME==="ar"){
+    const satir = gAR.slice().sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1).map(r=>{
+      const a = arac(r.arac_id);
+      return { plaka:a.plaka||"?", konum:aracKonum(a)||"—", tanim:[r.ariza_grubu,r.ariza_tanimi].filter(Boolean).join(" · ")||"—", bas:r.ariza_baslama_tarihi, gun:arGun(r) };
+    }).filter(x=>ara(x.plaka,x.konum,x.tanim));
+    html = satir.length
+      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Konum</th><th>Arıza</th><th>Başlama</th><th>Gün</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.konum)}</td><td>${esc(x.tanim)}</td><td>${esc(fmt(x.bas))}</td><td><b>${x.gun}</b></td></tr>`).join("")}</tbody></table>`
+      : '<div class="note">Arızalı araç yok.</div>';
+  } else {
+    const satir = D.filter(a=>!gfSet.has(a.id))
+      .sort((a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr"))
+      .map(a=>({ plaka:a.plaka, model:[a.marka,a.model].filter(Boolean).join(" ")||"—", konum:aracKonum(a)||"—" }))
+      .filter(x=>ara(x.plaka,x.model,x.konum));
+    html = satir.length
+      ? `<table class="tp-t"><thead><tr><th>Plaka</th><th>Model</th><th>Konum</th></tr></thead><tbody>${satir.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td></tr>`).join("")}</tbody></table>`
+      : '<div class="note">Faal araç yok.</div>';
+  }
+  $("#tpList").innerHTML = html;
+  $("#tpZaman").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function takipAc(acik){
+  TP_ACIK = acik;
+  $("#takipPanel").hidden = !acik;
+  $("#btnTakip").setAttribute("aria-expanded", String(acik));
+  clearInterval(TP_TIMER);
+  if(acik){
+    TP_TIMER = setInterval(()=>{ if(!document.hidden){ yukle(); arYukle(); } }, 60000);
+    if(!arHazir) arYukle(); else takipCiz();
+  }
+}
+$("#btnTakip").addEventListener("click", ()=>takipAc(!TP_ACIK));
+$("#tpKapat").addEventListener("click", ()=>takipAc(false));
+document.querySelectorAll(".tpt").forEach(b=>b.addEventListener("click", ()=>{
+  TP_SEKME = b.dataset.tp;
+  document.querySelectorAll(".tpt").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed", String(x===b)); });
+  takipCiz();
+}));
+$("#tpQ").addEventListener("input", takipCiz);
 </script>
 </body>
 </html>
