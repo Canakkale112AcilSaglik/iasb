@@ -353,13 +353,14 @@
         var h = st.alignment && st.alignment.horizontal;
         if (h) stil.halign = h === "center" ? "center" : h === "right" ? "right" : "left";
         if (C === 0 && fc && fc[0] === 255 && fc[1] === 255 && fc[2] === 255) beyaz = true;
+        if (!st.border) stil.lineWidth = 0;   // Excel'de kenarlığı olmayan hücre (form başlığı) PDF'te de çizgisiz
         var d = { content: txt, styles: stil }, b = birles[R + "," + C];
         if (b) { if (b.cs > 1) d.colSpan = b.cs; if (b.rs > 1) d.rowSpan = b.rs; }
         hucreler.push(d);
       }
       satirlar.push({ hucreler: hucreler, bos: bos, beyaz: beyaz });
     }
-    return { satirlar: satirlar, wch: wch, nC: nC };
+    return { satirlar: satirlar, wch: wch, nC: nC, ustSatir: ws["!ustSatir"] || 0 };
   }
 
   D.pdfKitap = function (wb, dosya) {
@@ -403,7 +404,8 @@
 
         // Baştaki beyaz yazılı (koyu zeminli) satırlar başlık sayılır ve her sayfada tekrarlanır
         var hSay = 0;
-        while (hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
+        if (v.ustSatir) hSay = Math.min(v.ustSatir, v.satirlar.length);
+        else while (hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
         var hazirla = function (r) {
           if (r.bos) return [{ content: "", colSpan: v.nC, styles: { minCellHeight: 4, cellPadding: 0, lineWidth: 0, fillColor: [255, 255, 255] } }];
           return r.hucreler.map(function (h) {
