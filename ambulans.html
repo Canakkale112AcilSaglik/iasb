@@ -269,6 +269,36 @@
   .tp-col h4{margin:2px 0 8px;font-size:15px;color:#1e2f4f;display:flex;align-items:center;gap:8px}
   .tp-col h4 span{font-size:12px;background:#eef2f8;border-radius:999px;padding:2px 9px}
   .tp-col h4.tp-alt{margin-top:16px;color:#5b6678}
+  /* Dashboard görünümü: uzaktan okunabilir, renkli */
+  .tp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 14px}
+  .tp-kpi{border-radius:16px;padding:16px 20px;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+  .tp-kpi .n{font-size:52px;font-weight:900;line-height:1}
+  .tp-kpi .l{font-size:16px;font-weight:700;margin-top:8px;letter-spacing:.02em}
+  .kpi-ar{background:linear-gradient(135deg,#ef4444,#991b1b)}
+  .kpi-ye{background:linear-gradient(135deg,#22c55e,#14532d)}
+  .kpi-oz{background:linear-gradient(135deg,#a855f7,#4c1d95)}
+  .tp-col{border-top:8px solid #64748b;background:#fff;border-radius:14px;padding:12px 14px 14px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+  .tp-col.c-ar{border-top-color:#dc2626}
+  .tp-col.c-ye{border-top-color:#16a34a}
+  .tp-col.c-oz{border-top-color:#7c3aed}
+  .tp-col h4{font-size:18px;font-weight:800;margin:4px 0 10px}
+  .tp-col h4 span{font-size:15px;color:#fff;border-radius:999px;padding:2px 12px}
+  .c-ar h4 span{background:#dc2626}
+  .c-ye h4 span{background:#16a34a}
+  .c-oz h4 span{background:#7c3aed}
+  .tp-tw{overflow:auto;max-height:calc(100vh - 320px);border-radius:10px;border:1px solid #e5e7eb}
+  .tp-t{width:100%;border-collapse:collapse;font-size:16px}
+  .tp-t th{position:sticky;top:0;background:#1e293b;color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:.05em;padding:10px;text-align:left}
+  .tp-t td{padding:11px 10px;border-bottom:1px solid #eef1f5;color:#0f172a}
+  .tp-t tbody tr:nth-child(even) td{background:#f8fafc}
+  .tp-t tbody tr:hover td{background:#e0f2fe}
+  .tp-t td.pl{font-size:18px;font-weight:800;letter-spacing:.02em;color:#0f172a}
+  .tp-t td.gun{white-space:nowrap}
+  .tp-bos{padding:22px;text-align:center;font-size:16px;color:#64748b;background:#f8fafc;border-radius:10px}
+  .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  .tp-tur{font-size:14px;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:4px 12px;font-weight:600}
+  .tp-tur b{font-weight:900}
+  .takip-pnl{background:#eef2f7}
   @media (max-width:1100px){.tp-cols{grid-template-columns:1fr 1fr}}
   @media (max-width:760px){.tp-cols{grid-template-columns:1fr}}
   .takip-pnl[hidden]{display:none}
@@ -1379,52 +1409,58 @@ function takipCiz(){
   const q = kucukHarf($("#tpQ").value.trim());
   const ara = (...v) => !q || kucukHarf(v.join(" ")).includes(q);
   const arac = id => D.find(x=>x.id===id) || {};
-  // Türkçe büyük harf: "İ" harfi için tr-TR küçük harf kullanılır
-  // Merkez 10 Nolu ASHİ (teknik birim dahil) içindeki tüm araçlar: motosiklet, obez, panelvan vb.
-  const teknikMi = a => { const n = kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")); return n.includes("merkez 10") || n.includes("teknik birim"); };
-  // Yalnızca türü tam olarak "panelvan" olanlar yedek; "obez panelvan" vb. özel araç sayılır
+  // Merkez 10 Nolu ASHİ (teknik birim dahil) içindeki araçlar
+  const merkez10Mi = a => { const n = kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")); return n.includes("merkez 10") || n.includes("teknik birim"); };
+  // Yalnızca türü tam olarak "panelvan" olanlar yedek; diğerleri özel
   const panelvanMi = a => kucukHarf(a.tur).trim()==="panelvan";
   const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
   const model = a => [a.marka,a.model].filter(Boolean).join(" ")||"—";
+  const tur = a => a.tur ? String(a.tur) : "—";
 
   const arizali = gAR.slice().sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1).map(r=>{
     const a = arac(r.arac_id);
     return { plaka:a.plaka||"?", bas:r.ariza_baslama_tarihi, gun:arGun(r) };
   }).filter(x=>ara(x.plaka));
 
-  // Faal ve Merkez 10 Teknik Birim'deki araçlar: panelvanlar yedek, diğer türler özel araç
-  const faalTeknik = D.filter(a=>!gfSet.has(a.id) && teknikMi(a));
-  const yedek = faalTeknik.filter(panelvanMi).sort(plakaSirali)
-    .map(a=>({ plaka:a.plaka, model:model(a), konum:aracKonum(a)||"—" }))
-    .filter(x=>ara(x.plaka,x.model,x.konum));
-  const ozel = faalTeknik.filter(a=>!panelvanMi(a))
-    .sort((a,b)=>(String(a.tur??"")).localeCompare(String(b.tur??""),"tr") || plakaSirali(a,b))
-    .map(a=>({ plaka:a.plaka, tur:a.tur||"—", model:model(a), konum:aracKonum(a)||"—" }))
-    .filter(x=>ara(x.plaka,x.tur,x.model,x.konum));
+  const faal = D.filter(a=>!gfSet.has(a.id) && merkez10Mi(a));
+  const yedek = faal.filter(panelvanMi).sort(plakaSirali)
+    .map(a=>({ plaka:a.plaka, tur:tur(a), model:model(a) }))
+    .filter(x=>ara(x.plaka,x.tur,x.model));
+  const ozel = faal.filter(a=>!panelvanMi(a))
+    .sort((a,b)=>tur(a).localeCompare(tur(b),"tr") || plakaSirali(a,b))
+    .map(a=>({ plaka:a.plaka, tur:tur(a), model:model(a) }))
+    .filter(x=>ara(x.plaka,x.tur,x.model));
   const turSayi = {};
   ozel.forEach(x=>{ turSayi[x.tur]=(turSayi[x.tur]||0)+1; });
 
   $("#tpAr").textContent = "Arızalı: " + gfSet.size;
-  $("#tpFa").textContent = "Yedek: " + faalTeknik.filter(panelvanMi).length + " · Özel: " + faalTeknik.filter(a=>!panelvanMi(a)).length;
+  $("#tpFa").textContent = "Yedek: " + yedek.length + " · Özel: " + ozel.length;
 
   if(!arHazir){
     $("#tpList").innerHTML = '<div class="note">Arıza verisi yükleniyor…</div>';
   } else {
-    const tablo = (bas, satirlar, bos) => satirlar.length ? `<table class="tp-t"><thead><tr>${bas.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>${satirlar.join("")}</tbody></table>` : `<div class="note">${bos}</div>`;
-    const arizaSatir = arizali.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(fmt(x.bas))}</td><td><b>${x.gun}</b></td></tr>`);
-    const yedekSatir = yedek.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td></tr>`);
-    const ozelSatir = ozel.map(x=>`<tr><td><b>${esc(x.plaka)}</b></td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td><td>${esc(x.konum)}</td></tr>`);
+    const tablo = (bas, satirlar, bos) => satirlar.length
+      ? `<div class="tp-tw"><table class="tp-t"><thead><tr>${bas.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>${satirlar.join("")}</tbody></table></div>`
+      : `<div class="tp-bos">${bos}</div>`;
+    const arizaSatir = arizali.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(fmt(x.bas))}</td><td class="gun"><b>${x.gun}</b> gün</td></tr>`);
+    const yedekSatir = yedek.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td></tr>`);
+    const ozelSatir = ozel.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td></tr>`);
     const chips = Object.entries(turSayi).map(([t,n])=>`<span class="tp-tur">${esc(t)} <b>${n}</b></span>`).join("");
-    $("#tpList").innerHTML = `<div class="tp-cols">
-      <section class="tp-col"><h4>🛠️ Arızalı araçlar <span>${arizali.length}</span></h4>
-        ${tablo(["Plaka","Arıza başlama","Gün"], arizaSatir, "Arızalı araç yok.")}</section>
-      <section class="tp-col"><h4>🚐 Yedek panelvanlar <span>${yedek.length}</span></h4>
-        <div class="note" style="margin:-4px 0 8px">Merkez 10 Nolu ASHİ · faal · panelvan</div>
-        ${tablo(["Plaka","Model","Konum"], yedekSatir, "Teknik birimde yedek panelvan yok.")}</section>
-      <section class="tp-col"><h4>🚧 Özel araçlar <span>${ozel.length}</span></h4>
-        <div class="tp-chips">${chips || '<span class="note">Özel araç yok</span>'}</div>
-        ${tablo(["Plaka","Tür","Model","Konum"], ozelSatir, "Özel araç yok.")}</section>
-    </div>`;
+    $("#tpList").innerHTML = `
+      <div class="tp-kpis">
+        <div class="tp-kpi kpi-ar"><div class="n">${arizali.length}</div><div class="l">🛠️ Arızalı araç</div></div>
+        <div class="tp-kpi kpi-ye"><div class="n">${yedek.length}</div><div class="l">🚐 Yedek panelvan</div></div>
+        <div class="tp-kpi kpi-oz"><div class="n">${ozel.length}</div><div class="l">🚧 Özel araç</div></div>
+      </div>
+      <div class="tp-cols">
+        <section class="tp-col c-ar"><h4>🛠️ Arızalı araçlar <span>${arizali.length}</span></h4>
+          ${tablo(["Plaka","Arıza başlama","Gün"], arizaSatir, "Arızalı araç yok.")}</section>
+        <section class="tp-col c-ye"><h4>🚐 Yedek panelvanlar <span>${yedek.length}</span></h4>
+          ${tablo(["Plaka","Tür","Model"], yedekSatir, "Yedek panelvan yok.")}</section>
+        <section class="tp-col c-oz"><h4>🚧 Özel araçlar <span>${ozel.length}</span></h4>
+          <div class="tp-chips">${chips || '<span class="note">Özel araç yok</span>'}</div>
+          ${tablo(["Plaka","Tür","Model"], ozelSatir, "Özel araç yok.")}</section>
+      </div>`;
   }
   $("#tpZaman").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
