@@ -294,6 +294,12 @@
   .tp-t tbody tr:hover td{background:#e0f2fe}
   .tp-t td.pl{font-size:18px;font-weight:800;letter-spacing:.02em;color:#0f172a}
   .tp-t td.gun{white-space:nowrap}
+  .tp-t td.chk{text-align:center;width:120px}
+  .tp-t td.chk input{width:24px;height:24px;cursor:pointer;accent-color:#16a34a}
+  .tp-t tbody tr.ver-on td{background:#dcfce7 !important}
+  .tp-t tbody tr.ver-off td{background:#fee2e2 !important}
+  .tp-t tbody tr.ver-on td.pl{color:#14532d}
+  .tp-t tbody tr.ver-off td.pl{color:#7f1d1d}
   .tp-bos{padding:22px;text-align:center;font-size:16px;color:#64748b;background:#f8fafc;border-radius:10px}
   .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
   .tp-tur{font-size:14px;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:4px 12px;font-weight:600}
@@ -1402,6 +1408,12 @@ $("#ambTabs").addEventListener("click",ev=>{
 
 /* ---- Araç takip penceresi ---- */
 
+/* Ekibe verilebilir işaretleri: yalnızca bu tarayıcıda saklanır (sunucuya yazılmaz) */
+const VERILEBILIR_KEY="amb_verilebilir_v1";
+let TP_VER=new Set();
+try{ TP_VER=new Set(JSON.parse(localStorage.getItem(VERILEBILIR_KEY)||"[]").map(String)); }catch(e){}
+function verKaydet(){ try{ localStorage.setItem(VERILEBILIR_KEY, JSON.stringify([...TP_VER])); }catch(e){} }
+
 function takipCiz(){
   if(!TP_ACIK) return;
   const gAR = arHazir ? AR.filter(r=>!r.ariza_bitis_tarihi) : [];
@@ -1413,7 +1425,9 @@ function takipCiz(){
   const merkez10Mi = a => { const n = kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")); return n.includes("merkez 10") || n.includes("teknik birim"); };
   // Yalnızca türü tam olarak "panelvan" olanlar yedek; diğerleri özel
   const panelvanMi = a => kucukHarf(a.tur).trim()==="panelvan";
-  const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
+  const verMi = a => TP_VER.has(String(a.id));
+  // Sıralama: ekibe verilebilirler üstte, sonra plakaya göre
+  const sira = (a,b) => (verMi(b)-verMi(a)) || String(a.plaka).localeCompare(String(b.plaka),"tr");
   const model = a => [a.marka,a.model].filter(Boolean).join(" ")||"—";
   const tur = a => a.tur ? String(a.tur) : "—";
 
@@ -1423,12 +1437,11 @@ function takipCiz(){
   }).filter(x=>ara(x.plaka));
 
   const faal = D.filter(a=>!gfSet.has(a.id) && merkez10Mi(a));
-  const yedek = faal.filter(panelvanMi).sort(plakaSirali)
-    .map(a=>({ plaka:a.plaka, tur:tur(a), model:model(a) }))
-    .filter(x=>ara(x.plaka,x.tur,x.model));
-  const ozel = faal.filter(a=>!panelvanMi(a))
-    .sort((a,b)=>tur(a).localeCompare(tur(b),"tr") || plakaSirali(a,b))
-    .map(a=>({ plaka:a.plaka, tur:tur(a), model:model(a) }))
+  const yedek = faal.filter(panelvanMi).sort(sira)
+    .map(a=>({ id:String(a.id), plaka:a.plaka, model:model(a), tur:tur(a) }))
+    .filter(x=>ara(x.plaka,x.model));
+  const ozel = faal.filter(a=>!panelvanMi(a)).sort((a,b)=>sira(a,b) || tur(a).localeCompare(tur(b),"tr"))
+    .map(a=>({ id:String(a.id), plaka:a.plaka, tur:tur(a), model:model(a) }))
     .filter(x=>ara(x.plaka,x.tur,x.model));
   const turSayi = {};
   ozel.forEach(x=>{ turSayi[x.tur]=(turSayi[x.tur]||0)+1; });
@@ -1442,9 +1455,10 @@ function takipCiz(){
     const tablo = (bas, satirlar, bos) => satirlar.length
       ? `<div class="tp-tw"><table class="tp-t"><thead><tr>${bas.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>${satirlar.join("")}</tbody></table></div>`
       : `<div class="tp-bos">${bos}</div>`;
+    const kutu = x => `<td class="chk"><input type="checkbox" data-ver="${esc(x.id)}" ${TP_VER.has(x.id)?"checked":""} aria-label="${esc(x.plaka)} ekibe verilebilir"></td>`;
     const arizaSatir = arizali.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(fmt(x.bas))}</td><td class="gun"><b>${x.gun}</b> gün</td></tr>`);
-    const yedekSatir = yedek.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td></tr>`);
-    const ozelSatir = ozel.map(x=>`<tr><td class="pl">${esc(x.plaka)}</td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td></tr>`);
+    const yedekSatir = yedek.map(x=>`<tr class="${TP_VER.has(x.id)?"ver-on":"ver-off"}"><td class="pl">${esc(x.plaka)}</td><td>${esc(x.model)}</td>${kutu(x)}</tr>`);
+    const ozelSatir = ozel.map(x=>`<tr class="${TP_VER.has(x.id)?"ver-on":"ver-off"}"><td class="pl">${esc(x.plaka)}</td><td>${esc(x.tur)}</td><td>${esc(x.model)}</td>${kutu(x)}</tr>`);
     const chips = Object.entries(turSayi).map(([t,n])=>`<span class="tp-tur">${esc(t)} <b>${n}</b></span>`).join("");
     $("#tpList").innerHTML = `
       <div class="tp-kpis">
@@ -1456,14 +1470,21 @@ function takipCiz(){
         <section class="tp-col c-ar"><h4>🛠️ Arızalı araçlar <span>${arizali.length}</span></h4>
           ${tablo(["Plaka","Arıza başlama","Gün"], arizaSatir, "Arızalı araç yok.")}</section>
         <section class="tp-col c-ye"><h4>🚐 Yedek panelvanlar <span>${yedek.length}</span></h4>
-          ${tablo(["Plaka","Tür","Model"], yedekSatir, "Yedek panelvan yok.")}</section>
+          ${tablo(["Plaka","Model","Ekibe verilebilir"], yedekSatir, "Yedek panelvan yok.")}</section>
         <section class="tp-col c-oz"><h4>🚧 Özel araçlar <span>${ozel.length}</span></h4>
           <div class="tp-chips">${chips || '<span class="note">Özel araç yok</span>'}</div>
-          ${tablo(["Plaka","Tür","Model"], ozelSatir, "Özel araç yok.")}</section>
+          ${tablo(["Plaka","Tür","Model","Ekibe verilebilir"], ozelSatir, "Özel araç yok.")}</section>
       </div>`;
   }
   $("#tpZaman").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
+$("#tpList").addEventListener("change", e=>{
+  const c = e.target.closest("input[data-ver]");
+  if(!c) return;
+  if(c.checked) TP_VER.add(c.dataset.ver); else TP_VER.delete(c.dataset.ver);
+  verKaydet();
+  takipCiz();
+});
 function takipAc(acik){
   TP_ACIK = acik;
   $("#takipPanel").hidden = !acik;
