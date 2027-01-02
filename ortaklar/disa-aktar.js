@@ -353,15 +353,13 @@
         var h = st.alignment && st.alignment.horizontal;
         if (h) stil.halign = h === "center" ? "center" : h === "right" ? "right" : "left";
         if (C === 0 && fc && fc[0] === 255 && fc[1] === 255 && fc[2] === 255) beyaz = true;
-        /* Excel'de kenarlığı olmayan hücre (başlık satırları) PDF'te de kenarlıksız çıkar */
-        if (!st.border) stil.lineWidth = 0;
         var d = { content: txt, styles: stil }, b = birles[R + "," + C];
         if (b) { if (b.cs > 1) d.colSpan = b.cs; if (b.rs > 1) d.rowSpan = b.rs; }
         hucreler.push(d);
       }
       satirlar.push({ hucreler: hucreler, bos: bos, beyaz: beyaz });
     }
-    return { satirlar: satirlar, wch: wch, nC: nC, tekSayfa: !!ws["!tekSayfa"] };
+    return { satirlar: satirlar, wch: wch, nC: nC };
   }
 
   D.pdfKitap = function (wb, dosya) {
@@ -377,26 +375,6 @@
       var doc = null;
       if (!f) tr = trSade;
 
-      function yaziEkle(d) {
-        if (!f) return "helvetica";
-        d.addFileToVFS("DejaVuSans.ttf", f.normal); d.addFont("DejaVuSans.ttf", "DejaVu", "normal");
-        d.addFileToVFS("DejaVuSans-Bold.ttf", f.bold); d.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
-        return "DejaVu";
-      }
-      function tabloSecenek(v, fs, cs, toplam, olcek, basSatir, kisa, fnt) {
-        return {
-          head: basSatir ? v.satirlar.slice(0, basSatir).map(kisa) : undefined,
-          body: v.satirlar.slice(basSatir).map(kisa),
-          startY: 54,
-          margin: { left: KENAR, right: KENAR, top: 34, bottom: 34 },
-          theme: "plain",
-          tableWidth: toplam * olcek,
-          styles: { font: fnt, fontSize: fs, cellPadding: 2.5, overflow: "linebreak", valign: "middle", lineWidth: 0.3, lineColor: [203, 213, 225], textColor: [28, 36, 48] },
-          columnStyles: cs,
-          showHead: "everyPage"
-        };
-      }
-
       veriler.forEach(function (v, si) {
         var dene = function (fs) { var t = 0; v.wch.forEach(function (w) { t += w * 0.6 * fs + 5; }); return t; };
         var yon = dene(8) > A4.p[0] - 2 * KENAR ? "l" : "p";
@@ -406,9 +384,27 @@
         var cs = {};
         v.wch.forEach(function (w, i) { cs[i] = { cellWidth: (w * 0.6 * fs + 5) * olcek }; });
 
+        if (!doc) {
+          doc = new J({ orientation: yon, unit: "pt", format: "a4" });
+          if (f) {
+            doc.addFileToVFS("DejaVuSans.ttf", f.normal); doc.addFont("DejaVuSans.ttf", "DejaVu", "normal");
+            doc.addFileToVFS("DejaVuSans-Bold.ttf", f.bold); doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
+            aile = "DejaVu";
+          }
+        } else {
+          doc.addPage("a4", yon);
+        }
+
+        doc.setFont(aile, "bold"); doc.setFontSize(12); doc.setTextColor(20, 33, 59);
+        doc.text(tr(adlar[si]), KENAR, 32);
+        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
+        doc.text(tr("Oluşturma: " + tarihSaat() + "  •  " + v.satirlar.length + " satır"), KENAR, 44);
+        doc.setTextColor(0);
+
+        // Baştaki beyaz yazılı (koyu zeminli) satırlar başlık sayılır ve her sayfada tekrarlanır
         var hSay = 0;
         while (hSay < 2 && hSay < v.satirlar.length && v.satirlar[hSay].beyaz) hSay++;
-        var kisa = function (r) {
+        var hazirla = function (r) {
           if (r.bos) return [{ content: "", colSpan: v.nC, styles: { minCellHeight: 4, cellPadding: 0, lineWidth: 0, fillColor: [255, 255, 255] } }];
           return r.hucreler.map(function (h) {
             var o = { content: tr(h.content), styles: h.styles };
@@ -417,36 +413,17 @@
             return o;
           });
         };
-
-        /* Tek sayfaya sığması istenen sayfada (ör. Vaka Formu) yazı boyutu sayfa bitene kadar küçültülür */
-        if (v.tekSayfa) {
-          var ft = fs;
-          while (ft > 4) {
-            var olcum = new J({ orientation: yon, unit: "pt", format: "a4" });
-            var oAile = yaziEkle(olcum);
-            var oToplam = 0; v.wch.forEach(function (w) { oToplam += w * 0.6 * ft + 5; });
-            var oOlcek = oToplam > avail ? avail / oToplam : 1, ocs = {};
-            v.wch.forEach(function (w, i) { ocs[i] = { cellWidth: (w * 0.6 * ft + 5) * oOlcek }; });
-            olcum.autoTable(tabloSecenek(v, ft, ocs, oToplam, oOlcek, hSay, kisa, oAile));
-            if (olcum.getNumberOfPages() <= 1) break;
-            ft -= 0.5;
-          }
-          if (ft !== fs) {
-            fs = ft; toplam = dene(fs); olcek = toplam > avail ? avail / toplam : 1; cs = {};
-            v.wch.forEach(function (w, i) { cs[i] = { cellWidth: (w * 0.6 * fs + 5) * olcek }; });
-          }
-        }
-
-        if (!doc) { doc = new J({ orientation: yon, unit: "pt", format: "a4" }); aile = yaziEkle(doc); }
-        else doc.addPage("a4", yon);
-
-        doc.setFont(aile, "bold"); doc.setFontSize(12); doc.setTextColor(20, 33, 59);
-        doc.text(tr(adlar[si]), KENAR, 32);
-        doc.setFont(aile, "normal"); doc.setFontSize(8); doc.setTextColor(100);
-        doc.text(tr("Oluşturma: " + tarihSaat() + "  •  " + v.satirlar.length + " satır"), KENAR, 44);
-        doc.setTextColor(0);
-
-        doc.autoTable(tabloSecenek(v, fs, cs, toplam, olcek, hSay, kisa, aile));
+        doc.autoTable({
+          head: hSay ? v.satirlar.slice(0, hSay).map(hazirla) : undefined,
+          body: v.satirlar.slice(hSay).map(hazirla),
+          startY: 54,
+          margin: { left: KENAR, right: KENAR, top: 34, bottom: 34 },
+          theme: "plain",
+          tableWidth: toplam * olcek,
+          styles: { font: aile, fontSize: fs, cellPadding: 2.5, overflow: "linebreak", valign: "middle", lineWidth: 0.3, lineColor: [203, 213, 225], textColor: [28, 36, 48] },
+          columnStyles: cs,
+          showHead: "everyPage"
+        });
       });
 
       var top = doc.getNumberOfPages();
