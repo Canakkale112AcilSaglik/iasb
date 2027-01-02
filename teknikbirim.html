@@ -16,14 +16,7 @@
 <link rel="stylesheet" href="ortaklar/ortak.css?v=2">
 <link rel="stylesheet" href="ortaklar/birim-sayfasi.css?v=2">
 <style>
-  /* Araç takip penceresi (açık kalır, diğer işlemler devam eder) */
-  .takip-pnl{position:fixed;left:4vw;top:4vh;width:min(1180px,92vw);height:min(780px,88vh);min-width:460px;min-height:320px;background:#f4f6fa;display:flex;flex-direction:column;z-index:35;overflow:hidden;border-top:5px solid #1e2f4f;border-radius:14px;box-shadow:0 18px 50px rgba(11,20,40,.28);resize:both}
-  .takip-pnl.max{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0;resize:none}
-  .takip-pnl.mini{width:min(420px,92vw);height:auto;min-height:0;resize:none;background:#fff}
-  .takip-pnl.mini > :not(.tp-h){display:none}
-  .takip-pnl.mini .tp-h{cursor:pointer;padding:12px 14px}
-  .takip-pnl .tp-h{background:#fff;border-bottom:1px solid #e2e8f0;cursor:move;user-select:none}
-  .takip-pnl .tp-h button{cursor:pointer}
+  /* Araç takip (sekme içeriği) */
   .tp-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
   .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
   .tp-tur{font-size:12px;background:#eef2f8;color:#1e2f4f;border-radius:999px;padding:3px 10px}
@@ -66,46 +59,21 @@
   .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
   .tp-tur{font-size:14px;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:4px 12px;font-weight:600}
   .tp-tur b{font-weight:900}
-  .takip-pnl{background:#eef2f7}
   @media (max-width:1100px){.tp-cols{grid-template-columns:1fr 1fr}}
   @media (max-width:760px){.tp-cols{grid-template-columns:1fr}}
-  .takip-pnl[hidden]{display:none}
-  .tp-h{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
-  .tp-h b{font-size:16px;color:#1e2f4f}
-  .tp-sp{flex:1}
-  .tp-x{width:36px;height:36px;border-radius:50%;border:1px solid #dde2e8;background:#fff;cursor:pointer;font-size:16px;color:#5b6678}
   .tp-sum{display:flex;gap:8px;padding:0 14px 8px;flex-wrap:wrap}
   .tp-chip{font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px}
   .tp-ar{background:#fdecec;color:#b42318}
   .tp-fa{background:#e6f4ea;color:#1d5e2a}
-  .tp-tabs{display:flex;gap:8px;padding:0 14px 8px}
-  .tpt{flex:1;border:1.5px solid #c5d1e6;background:#fff;color:#12233f;border-radius:10px;padding:9px;font-weight:700;cursor:pointer;font-size:14px}
-  .tpt.on{background:#1e2f4f;border-color:#1e2f4f;color:#fff}
-  .tp-tools{padding:0 14px 8px}
-  .tp-tools input{width:100%;padding:9px 12px;border:1px solid #c5d1e6;border-radius:10px;font-size:14px}
-  #tpList{overflow:auto;padding:0 14px 14px;flex:1;min-height:0}
-  .takip-pnl .tp-sum,.takip-pnl .tp-tabs,.takip-pnl .tp-tools{background:#fff}
-  .takip-pnl .tp-sum{padding-top:10px}
-  .takip-pnl .tp-t{background:#fff;border-radius:12px;overflow:hidden}
-  .takip-pnl .tp-t td,.takip-pnl .tp-t th{padding:9px 8px}
-  .takip-pnl .tp-t th{background:#eef2f8}
-  .takip-pnl .tp-t tr:nth-child(even) td{background:#fafbfd}
   .tp-t{width:100%;border-collapse:collapse;font-size:13px}
   .tp-t th,.tp-t td{border-bottom:1px solid #eef1f5;padding:7px 5px;text-align:left;vertical-align:top}
   .tp-t th{color:#5b6678;font-size:12px;position:sticky;top:0;background:#fff}
-  @media (max-width:560px){.takip-pnl{left:8px;right:8px;bottom:8px;width:auto}}
+  .tp-sum{display:flex;gap:8px;padding:0 0 10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div id="app" class="hide">
 <div id="ortak-ust" data-sayfa="teknikbirim"></div>
-<div class="takip-pnl" id="takipPanel" hidden role="region" aria-label="Araç takip ekranı">
-  <div class="tp-h"><b>📡 Araç Takip</b><span class="note" id="tpZaman"></span><span class="tp-sp"></span><button type="button" class="tp-x" id="tpMax" aria-label="Tam ekran" title="Tam ekran">⤢</button><button type="button" class="tp-x" id="tpKucult" aria-label="Küçült" title="Küçült">—</button><button type="button" class="tp-x" id="tpKapat" aria-label="Kapat" title="Kapat">✕</button></div>
-  <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
-  <div class="tp-tools"><input id="tpQ" type="search" placeholder="Ara: plaka, konum, arıza…" autocomplete="off" aria-label="Takip listesinde ara"></div>
-  <div id="tpList"></div>
-</div>
-
 <script src="ortaklar/veritabani.js?v=1"></script>
 <script src="ortaklar/yetki.js?v=3"></script>
 <script src="ortaklar/ortak.js?v=5"></script>
@@ -113,12 +81,16 @@
 <script src="ortaklar/cevrimdisi.js?v=1"></script>
 <main>
   <div class="main-tabs" id="tekTabs">
-    <button type="button" class="mtab" id="btnTakip" aria-expanded="false" aria-controls="takipPanel" title="Araç takip penceresini aç/kapat">📡 Takip</button>
+    <button type="button" class="mtab active" data-t="takip">📡 Takip</button>
   </div>
-  <section class="panel-box">
-    <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">🔧 Teknik Birim</h3></div>
-    <div class="note" style="padding:18px 4px">📡 <b>Takip</b> menüsü araç takip penceresini açar. Pencere açık kalır, diğer işlemler devam eder; küçültülebilir, sürüklenebilir ve tam ekran yapılabilir.</div>
-  </section>
+  <div id="w_takip">
+    <section class="panel-box">
+      <div class="d-head"><h3 class="sec" style="font-size:15px;margin:0">📡 Araç Takip</h3><span class="note" id="tpZaman"></span></div>
+      <div class="tp-sum"><span class="tp-chip tp-ar" id="tpAr">Arızalı: –</span><span class="tp-chip tp-fa" id="tpFa">Faal: –</span></div>
+      <div class="bar"><input id="tpQ" type="search" placeholder="Ara: plaka, konum, arıza…" autocomplete="off" aria-label="Takip listesinde ara"></div>
+      <div id="tpList"></div>
+    </section>
+  </div>
 </main>
 <footer class="ort-alt" data-ort-alt></footer>
 </div>
@@ -127,14 +99,13 @@
 <script src="ortaklar/birim-sayfasi.js?v=1"></script>
 <script>
 "use strict";
-/* Teknik Birim · Araç Takip
+/* Teknik Birim · Araç Takip (sekme)
    Veri Ambulans sayfasıyla aynı tablolardan okunur (gb_araclar, amb_ariza); "ekibe verilebilir" işaretleri
-   aynı tarayıcı anahtarında (amb_verilebilir_v1) saklandığı için iki sayfada da aynı görünür. */
+   aynı tarayıcı anahtarında (amb_verilebilir_v1) saklanır. */
 const kucukHarf = s=>String(s??"").toLocaleLowerCase("tr-TR");
 const fmt = Yardimci.tarihTR;
-let TP_ACIK=false, TP_TIMER=null;
 const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let D=[], AR=[], arHazir=false;
+let D=[], AR=[], arHazir=false, TP_SEKME="takip", TP_TIMER=null;
 const arGun=r=>Math.max(0,Math.round((Date.parse(r.ariza_bitis_tarihi||bugun())-Date.parse(r.ariza_baslama_tarihi))/864e5));
 const aracKonum=a=>{
   if(!a)return"";
@@ -157,8 +128,6 @@ async function arYukle(){
   AR=all;arHazir=true;takipCiz();
 }
 
-/* ---- Araç takip penceresi ---- */
-
 /* Ekibe verilebilir işaretleri: yalnızca bu tarayıcıda saklanır (sunucuya yazılmaz) */
 const VERILEBILIR_KEY="amb_verilebilir_v1";
 let TP_VER=new Set();
@@ -166,7 +135,6 @@ try{ TP_VER=new Set(JSON.parse(localStorage.getItem(VERILEBILIR_KEY)||"[]").map(
 function verKaydet(){ try{ localStorage.setItem(VERILEBILIR_KEY, JSON.stringify([...TP_VER])); }catch(e){} }
 
 function takipCiz(){
-  if(!TP_ACIK) return;
   const gAR = arHazir ? AR.filter(r=>!r.ariza_bitis_tarihi) : [];
   const gfSet = new Set(gAR.map(r=>r.arac_id));
   const q = kucukHarf($("#tpQ").value.trim());
@@ -236,50 +204,27 @@ $("#tpList").addEventListener("change", e=>{
   verKaydet();
   takipCiz();
 });
-function takipAc(acik){
-  TP_ACIK = acik;
-  $("#takipPanel").hidden = !acik;
-  const b = $("#btnTakip");
-  b.setAttribute("aria-expanded", String(acik));
-  b.classList.toggle("active", acik);
-  clearInterval(TP_TIMER);
-  if(acik){
-    TP_TIMER = setInterval(()=>{ if(!document.hidden){ yukle(); arYukle(); } }, 60000);
-    takipCiz();
-    if(!arHazir || !D.length){ yukle(); arYukle(); }
-  }
-}
-$("#btnTakip").addEventListener("click", ()=>takipAc(!TP_ACIK));
-$("#tpKapat").addEventListener("click", ()=>takipAc(false));
-function takipKucult(k){
-  const el=$("#takipPanel");
-  el.classList.toggle("mini", k);
-  $("#tpKucult").textContent = k ? "▢" : "—";
-  $("#tpKucult").setAttribute("aria-label", k ? "Tam ekran yap" : "Küçült");
-  $("#tpKucult").title = k ? "Tam ekran" : "Küçült";
-}
-$("#tpKucult").addEventListener("click", e=>{ e.stopPropagation(); takipKucult(!$("#takipPanel").classList.contains("mini")); });
-$("#takipPanel .tp-h").addEventListener("click", ()=>{ if($("#takipPanel").classList.contains("mini")) takipKucult(false); });
-$("#tpMax").addEventListener("click", e=>{ e.stopPropagation(); $("#takipPanel").classList.toggle("max"); });
-(function(){
-  const el=$("#takipPanel"), h=el.querySelector(".tp-h");
-  let dx=0, dy=0, surukle=false;
-  h.addEventListener("pointerdown", e=>{
-    if(e.target.closest("button")) return;
-    if(el.classList.contains("max")) return;
-    surukle=true;
-    const r=el.getBoundingClientRect(); dx=e.clientX-r.left; dy=e.clientY-r.top;
-    el.style.left=r.left+"px"; el.style.top=r.top+"px";
-    h.setPointerCapture(e.pointerId);
-  });
-  h.addEventListener("pointermove", e=>{
-    if(!surukle) return;
-    el.style.left=(e.clientX-dx)+"px";              // ekranın dışına da taşınabilir (ikinci monitör)
-    el.style.top=Math.max(0, e.clientY-dy)+"px";
-  });
-  h.addEventListener("pointerup", ()=>{ surukle=false; });
-})();
 $("#tpQ").addEventListener("input", takipCiz);
+
+/* Sekmeler: diğer birim sayfalarıyla aynı mantık (seçilen sekmenin içeriği görünür) */
+$("#tekTabs").addEventListener("click", ev=>{
+  const b=ev.target.closest(".mtab"); if(!b) return;
+  TP_SEKME=b.dataset.t;
+  document.querySelectorAll("#tekTabs .mtab").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll("main > div[id^=w_]").forEach(x=>x.classList.toggle("hide",x.id!=="w_"+b.dataset.t));
+});
+
+/* Giriş denetimi birim-sayfasi.js'te yapılır; sayfa görünür olunca veri yüklenir ve dakikada bir yenilenir */
+(function(){
+  const app=document.getElementById("app");
+  const basla=()=>{
+    takipCiz(); yukle(); arYukle();
+    TP_TIMER=setInterval(()=>{ if(!document.hidden && TP_SEKME==="takip"){ yukle(); arYukle(); } },60000);
+  };
+  if(!app.classList.contains("hide")){ basla(); return; }
+  const mo=new MutationObserver(()=>{ if(!app.classList.contains("hide")){ mo.disconnect(); basla(); } });
+  mo.observe(app,{attributes:true,attributeFilter:["class"]});
+})();
 </script>
 </body>
 </html>
