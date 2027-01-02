@@ -1377,7 +1377,8 @@ function takipCiz(){
   const ara = (...v) => !q || kucukHarf(v.join(" ")).includes(q);
   const arac = id => D.find(x=>x.id===id) || {};
   // Yedek = faal ve Merkez 10 Nolu İstasyon'daki Teknik Birim ekibinde olan araçlar
-  const teknikMi = a => /teknik\s*birim/i.test(aracKonum(a)) || /teknik\s*birim/i.test(String(a.konum_ekip??""));
+  // Türkçe büyük harf sorunu: "İ" harfi /i ile eşleşmez, bu yüzden önce tr-TR küçük harfe çevrilir
+  const teknikMi = a => kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")).includes("teknik birim");
   const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
 
   const arizali = gAR.slice().sort((a,b)=>a.ariza_baslama_tarihi<b.ariza_baslama_tarihi?-1:1).map(r=>{
