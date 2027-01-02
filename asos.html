@@ -1987,68 +1987,72 @@ function denizYas(r) {
   const sayi = v => { const t = String(v ?? "").trim().replace(",", "."); return t === "" || isNaN(+t) ? null : Math.floor(+t); };
   return (birim.includes("YIL") ? sayi(birim.replace(/YIL.*/, "")) : null) ?? sayi(r[X.AD]);
 }
-/* Form: her hücre {r, c, v, tip, g(genişlik)}; ekran ve Excel aynı modelden çizilir */
+/* Form: her hücre {r, c, v, tip, g(genişlik)}; ekran, Excel ve PDF aynı modelden çizilir.
+   Yerleşim, "2026 Kasım Deniz Ambulansı Vaka İstatistik" formundaki düzenlenmiş haline göredir:
+   A:B tanı, D:E yaş, G:H ulaşım süreleri ve cinsiyet; C ve F dar boşluk sütunlarıdır. */
+const DZ_GEN = [20.8, 21.8, 3.2, 22.8, 13, 3.9, 17.8, 13];
 function denizIstatistik(list) {
   const h = [], ekle = (r, c, v, tip, g) => h.push({ r, c, v, tip, g: g || 1 });
   const don = veriDonemi(), say = f => list.filter(f).length, topla = a => a.reduce((x, y) => x + y, 0);
-  ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANSI İSTATİSTİK FORMU"].forEach((t, i) => ekle(i, 0, t, "ust", 8));
-  ekle(3, 0, "YIL: " + don.yil, "ust", 4); ekle(3, 4, "AY: " + don.ay, "ust", 4);
+  ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANSI İSTATİSTİK FORMU (" + don.yil + "/" + don.ay + ")"].forEach((t, i) => ekle(i, 0, t, "ust", 8));
 
-  ekle(5, 0, "DENİZ ARAÇLARI VAKA SAYILARI (Sonuçlarına Göre)", "bolum", 7);
-  ekle(6, 0, "SONUÇ", "bas", 3);
-  ["SAĞLIK11", "SAHİL GÜVENLİK", "KIYI EMNİYETİ", "TOPLAM"].forEach((t, i) => ekle(6, 3 + i, t, "bas"));
+  ekle(4, 0, "DENİZ ARAÇLARI VAKA SAYILARI (Sonuçlarına Göre)", "bas", 8);
+  ekle(5, 0, "SONUÇ", "top", 3); ekle(5, 3, "SAĞLIK11", "top"); ekle(5, 4, "SAHİL GÜVENLİK", "top"); ekle(5, 5, "KIYI EMNİYETİ", "top", 2); ekle(5, 7, "TOPLAM", "top");
   const arac = ["D-DENİZ17", "D-SAHİL", "D-KIYIEMNİYET"].map(veriBuyuk);
   const sonuc = r => String(r[X.AT] ?? "").toLocaleUpperCase("tr-TR").trim();
   const satirlar = [
     ["Nakil (Deniz Ambulansla Nakil)", s => s.startsWith("NAKİL") && !s.includes("RED")], ["Görev İptali", s => s === "GÖREV İPTALİ"],
     ["Nakil Red", s => s.startsWith("NAKİL") && s.includes("RED")], ["Asılsız İhbar", s => s === "ASILSIZ İHBAR"], ["Olay Yeri Bekleme", s => s === "OLAY YERİNDE BEKLEME"]];
   const m = satirlar.map(s => arac.map(a => say(r => veriBuyuk(r[X.E]) === a && s[1](sonuc(r)))));
-  satirlar.forEach((s, i) => { ekle(7 + i, 0, s[0], "etiket", 3); m[i].concat(topla(m[i])).forEach((v, j) => ekle(7 + i, 3 + j, v, "veri")); });
+  const yaz3 = (R, v, tip) => { ekle(R, 3, v[0], tip); ekle(R, 4, v[1], tip); ekle(R, 5, v[2], tip, 2); ekle(R, 7, v[3], tip); };
+  satirlar.forEach((s, i) => { ekle(6 + i, 0, s[0], "etiket", 3); yaz3(6 + i, m[i].concat(topla(m[i])), "veri"); });
   const sut = arac.map((_, j) => topla(m.map(x => x[j])));
-  ekle(12, 0, "TOPLAM", "top", 3); sut.concat(topla(sut)).forEach((v, j) => ekle(12, 3 + j, v, "top"));
+  ekle(11, 0, "TOPLAM", "top", 3); yaz3(11, sut.concat(topla(sut)), "top");
 
-  ekle(14, 0, "VAKAYA ULAŞIM SÜRELERİ", "bolum", 7);
-  const sure = list.map(r => denizVarisDk(r)).filter(v => v !== "" && v > 0);   // 0 dk (süre hesaplanamayan) kayıtlar dahil edilmez
-  const dilim = [["0-5 DAKİKA ARASI", -1, 5], ["6-10 DAKİKA ARASI", 5, 10], ["11-15 DAKİKA ARASI", 10, 15], ["16-20 DAKİKA ARASI", 15, 20], ["21-30 DAKİKA ARASI", 20, 30], ["31 DAKİKA VE ÜZERİ", 30, Infinity]];
-  dilim.forEach((d, i) => { ekle(15, i, d[0], "bas"); ekle(16, i, sure.filter(v => v > d[1] && v <= d[2]).length, "veri"); });
-  ekle(15, 6, "TOPLAM", "bas"); ekle(16, 6, sure.length, "top");
-
-  ekle(18, 0, "TANILARA GÖRE DAĞILIM", "bolum", 3); ekle(18, 4, "YAŞA GÖRE DAĞILIM", "bolum", 4);
+  ekle(13, 0, "TANILARA GÖRE DAĞILIM", "bas", 2); ekle(13, 3, "YAŞA GÖRE DAĞILIM", "bas", 2); ekle(13, 6, "VAKAYA ULAŞIM SÜRELERİ", "bas", 2);
   const tanilar = list.map(denizTani);
-  DZ_TANI.forEach((t, i) => { ekle(19 + i, 0, t, "etiket", 2); ekle(19 + i, 2, tanilar.filter(x => x === t).length, "veri"); });
-  ekle(33, 0, "TOPLAM", "top", 2); ekle(33, 2, tanilar.filter(Boolean).length, "top");
+  DZ_TANI.forEach((t, i) => { ekle(14 + i, 0, t, "etiket"); ekle(14 + i, 1, tanilar.filter(x => x === t).length, "veri"); });
+  ekle(28, 0, "TOPLAM", "top"); ekle(28, 1, tanilar.filter(Boolean).length, "top");
+
   const yaslar = list.map(denizYas).filter(v => v !== null);
   for (let i = 0; i < 18; i++) {
-    const alt = i * 5, son = i === 17, r = 19 + (i % 9), c = i < 9 ? 4 : 6;
-    ekle(r, c, son ? "85 VE ÜZERİ" : alt + "-" + (alt + 4) + " YAŞ", "etiket");
-    ekle(r, c + 1, yaslar.filter(y => y >= alt && (son || y < alt + 5)).length, "veri");
+    const alt = i * 5, son = i === 17;
+    ekle(14 + i, 3, son ? "85 VE ÜZERİ" : alt + "-" + (alt + 4) + " YAŞ", "etiket");
+    ekle(14 + i, 4, yaslar.filter(y => y >= alt && (son || y < alt + 5)).length, "veri");
   }
-  ekle(28, 4, "TOPLAM", "top", 2); ekle(28, 6, yaslar.length, "top", 2);
+  ekle(32, 3, "TOPLAM", "top"); ekle(32, 4, yaslar.length, "top");
+
+  const sure = list.map(r => denizVarisDk(r)).filter(v => v !== "" && v > 0);   // 0 dk (süre hesaplanamayan) kayıtlar dahil edilmez
+  const dilim = [["0-5 DAKİKA ARASI", -1, 5], ["6-10 DAKİKA ARASI", 5, 10], ["11-15 DAKİKA ARASI", 10, 15], ["16-20 DAKİKA ARASI", 15, 20], ["21-30 DAKİKA ARASI", 20, 30], ["31 DAKİKA VE ÜZERİ", 30, Infinity]];
+  dilim.forEach((d, i) => { ekle(14 + i, 6, d[0], "etiket"); ekle(14 + i, 7, sure.filter(v => v > d[1] && v <= d[2]).length, "veri"); });
+  ekle(20, 6, "TOPLAM", "top"); ekle(20, 7, sure.length, "top");
+
   const cins = harf => say(r => String(r[X.Y] ?? "").trim().toLocaleUpperCase("tr-TR").startsWith(harf));
   const k = cins("K"), e = cins("E");
-  ekle(30, 4, "CİNSİYETE GÖRE DAĞILIM", "bolum", 4);
-  ekle(31, 4, "KADIN", "etiket", 2); ekle(31, 6, k, "veri", 2);
-  ekle(32, 4, "ERKEK", "etiket", 2); ekle(32, 6, e, "veri", 2);
-  ekle(33, 4, "TOPLAM", "top", 2); ekle(33, 6, k + e, "top", 2);
+  ekle(22, 6, "CİNSİYETE GÖRE DAĞILIM", "bas", 2);
+  ekle(23, 6, "KADIN", "etiket"); ekle(23, 7, k, "veri");
+  ekle(24, 6, "ERKEK", "etiket"); ekle(24, 7, e, "veri");
+  ekle(25, 6, "TOPLAM", "top"); ekle(25, 7, k + e, "top");
   return { hucreler: h, disarida: list.length - topla(sut) };
 }
 const DZ_STIL = {
   ust: { zemin: "FFFFFF", yazi: "000000", kalin: true, punto: 13, hiza: "center" },
-  bolum: { zemin: "DCE6F1", yazi: "12233F", kalin: true, punto: 11, hiza: "center" },
   bas: { zemin: "1E2F4F", yazi: "FFFFFF", kalin: true, punto: 10, hiza: "center" },
   etiket: { zemin: "FFFFFF", yazi: "1C2430", kalin: true, punto: 10, hiza: "left" },
   veri: { zemin: "FFFFFF", yazi: "1C2430", kalin: false, punto: 10, hiza: "center" },
   top: { zemin: "DDE8FA", yazi: "12233F", kalin: true, punto: 10, hiza: "center" }
 };
 function denizIstatHtml(ist) {
-  let html = '<div class="tw" style="max-height:none"><table style="border-collapse:collapse;table-layout:fixed;width:100%;min-width:760px"><colgroup>' + '<col style="width:12.5%">'.repeat(8) + "</colgroup><tbody>";
-  for (let R = 0; R <= 33; R++) {
+  const top = DZ_GEN.reduce((x, y) => x + y, 0);
+  let html = '<div class="tw" style="max-height:none"><table style="border-collapse:collapse;table-layout:fixed;width:100%;min-width:900px;max-width:1100px"><colgroup>' +
+    DZ_GEN.map(g => '<col style="width:' + (g / top * 100).toFixed(2) + '%">').join("") + "</colgroup><tbody>";
+  for (let R = 0; R <= 32; R++) {
     const satir = ist.hucreler.filter(x => x.r === R).sort((a, b) => a.c - b.c);
     let c = 0, tr = "";
     satir.forEach(x => {
       if (x.c > c) tr += '<td colspan="' + (x.c - c) + '" style="border:0;background:#fff"></td>';
       const s = DZ_STIL[x.tip];
-      tr += '<td colspan="' + x.g + '" style="border:1px solid #cbd5e1;padding:3px 6px;white-space:normal;text-align:' + s.hiza + ";background:#" + s.zemin + ";color:#" + s.yazi + ";font-weight:" + (s.kalin ? 700 : 400) + '">' + esc(x.v) + "</td>";
+      tr += '<td colspan="' + x.g + '" style="border:1px solid #cbd5e1;padding:3px 6px;white-space:nowrap;text-align:' + s.hiza + ";background:#" + s.zemin + ";color:#" + s.yazi + ";font-weight:" + (s.kalin ? 700 : 400) + '">' + esc(x.v) + "</td>";
       c = x.c + x.g;
     });
     html += "<tr>" + (tr || '<td colspan="8" style="border:0;height:10px;background:#fff"></td>') + "</tr>";
@@ -2064,13 +2068,13 @@ function denizIstatSayfa(ist) {
       s: { font: { name: "Calibri", sz: s.punto, bold: s.kalin, color: { rgb: s.yazi } }, fill: { fgColor: { rgb: s.zemin } }, alignment: { vertical: "center", horizontal: s.hiza, wrapText: true }, border } };
     if (x.g > 1) merges.push({ s: { r: x.r, c: x.c }, e: { r: x.r, c: x.c + x.g - 1 } });
   });
-  ws["!ref"] = "A1:H34";
+  ws["!ref"] = "A1:H33";
   ws["!merges"] = merges;
-  ws["!cols"] = Array.from({ length: 8 }, () => ({ wch: 17 }));
-  ws["!rows"] = Array.from({ length: 34 }, (_, R) => ({ hpt: R === 15 ? 30 : 18 }));
+  ws["!cols"] = DZ_GEN.map(wch => ({ wch }));
+  ws["!rows"] = Array.from({ length: 33 }, (_, R) => ({ hpt: R === 3 || R === 12 ? 10 : 18 }));
+  ws["!ustSatir"] = 3;   // PDF'te yalnızca form başlığı (ilk 3 satır) başlık sayılır
   return ws;
 }
-
 /* Yenidoğan ve Deniz Ambulans Excel/PDF: sütun başlıklarının üstüne form başlığı (beyaz zemin, kenarlıksız, siyah kalın) */
 const AYLIK_UST = {
   deniz: d => ["T.C. SAĞLIK BAKANLIĞI", "ÇANAKKALE İL SAĞLIK MÜDÜRLÜĞÜ", "DENİZ AMBULANSI İSTATİSTİK FORMU (" + d.yil + "/" + d.ay + ")"],
