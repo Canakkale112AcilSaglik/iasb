@@ -1382,7 +1382,8 @@ function takipCiz(){
   // Türkçe büyük harf: "İ" harfi için tr-TR küçük harf kullanılır
   // Merkez 10 Nolu ASHİ (teknik birim dahil) içindeki tüm araçlar: motosiklet, obez, panelvan vb.
   const teknikMi = a => { const n = kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")); return n.includes("merkez 10") || n.includes("teknik birim"); };
-  const panelvanMi = a => kucukHarf(a.tur).includes("panelvan");
+  // Yalnızca türü tam olarak "panelvan" olanlar yedek; "obez panelvan" vb. özel araç sayılır
+  const panelvanMi = a => kucukHarf(a.tur).trim()==="panelvan";
   const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
   const model = a => [a.marka,a.model].filter(Boolean).join(" ")||"—";
 
