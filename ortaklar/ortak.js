@@ -17,6 +17,7 @@
     egitim:['egitim.html','🎓 Eğitim','Eğitim'],
     kalite:['kalite.html','✅ Kalite','Kalite'],
     personel:['personel.html','👥 Personel','Personel'],
+    teknikbirim:['teknikbirim.html','🔧 Teknik Birim','Teknik Birim'],
     tibbi_cihaz:['tibbi-cihaz.html','🩺 Tıbbi Cihaz','Tıbbi Cihaz'],
     arsiv:['arsiv.html','🗄️ Arşiv','Arşiv'],
     skkm:['skkm.html','🚑 SKKM','SKKM'],

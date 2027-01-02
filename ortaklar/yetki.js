@@ -26,8 +26,10 @@
     skkm:p=>p.rol==='skkm'||p.rol==='admin',
     // SKKM Birimi sayfası (skkmbirim.html): SKKM Birimi üyeleri ve yönetici
     skkmbirim:p=>p.rol==='admin'||birimde(p,'SKKM BİRİMİ'),
-    sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ')
+    sakom:p=>p.rol==='admin'||birimde(p,'SAKOM BİRİMİ'),
+    // Teknik Birim sayfası (teknikbirim.html; araç takip menüsü burada): Teknik Birim üyeleri ve yönetici
+    teknikbirim:p=>p.rol==='admin'||birimde(p,'TEKNİK BİRİM')
   };
-  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','ekip','kalite','personel','tibbi_cihaz','arsiv','skkm','skkmbirim','sakom'];
+  const BIRIM_KEYS=['ambulans','ayniyat','bilgi_sistemleri','depo','disiplin','egitim','ekip','kalite','personel','teknikbirim','tibbi_cihaz','arsiv','skkm','skkmbirim','sakom'];
   window.Yetki={BK:BK,birimde:birimde,YETKI:YETKI,BIRIM_KEYS:BIRIM_KEYS};
 })();
