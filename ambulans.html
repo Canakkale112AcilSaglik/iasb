@@ -1380,7 +1380,8 @@ function takipCiz(){
   const ara = (...v) => !q || kucukHarf(v.join(" ")).includes(q);
   const arac = id => D.find(x=>x.id===id) || {};
   // Türkçe büyük harf: "İ" harfi için tr-TR küçük harf kullanılır
-  const teknikMi = a => kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")).includes("teknik birim");
+  // Merkez 10 Nolu ASHİ (teknik birim dahil) içindeki tüm araçlar: motosiklet, obez, panelvan vb.
+  const teknikMi = a => { const n = kucukHarf(aracKonum(a)+" "+(a.konum_ekip??"")); return n.includes("merkez 10") || n.includes("teknik birim"); };
   const panelvanMi = a => kucukHarf(a.tur).includes("panelvan");
   const plakaSirali = (a,b)=>String(a.plaka).localeCompare(String(b.plaka),"tr");
   const model = a => [a.marka,a.model].filter(Boolean).join(" ")||"—";
@@ -1417,7 +1418,7 @@ function takipCiz(){
       <section class="tp-col"><h4>🛠️ Arızalı araçlar <span>${arizali.length}</span></h4>
         ${tablo(["Plaka","Arıza başlama","Gün"], arizaSatir, "Arızalı araç yok.")}</section>
       <section class="tp-col"><h4>🚐 Yedek panelvanlar <span>${yedek.length}</span></h4>
-        <div class="note" style="margin:-4px 0 8px">Merkez 10 · Teknik Birim · faal</div>
+        <div class="note" style="margin:-4px 0 8px">Merkez 10 Nolu ASHİ · faal · panelvan</div>
         ${tablo(["Plaka","Model","Konum"], yedekSatir, "Teknik birimde yedek panelvan yok.")}</section>
       <section class="tp-col"><h4>🚧 Özel araçlar <span>${ozel.length}</span></h4>
         <div class="tp-chips">${chips || '<span class="note">Özel araç yok</span>'}</div>
