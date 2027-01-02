@@ -842,7 +842,8 @@ const INFO = {
     adimlar: () => [
       "Yalnızca " + liste(cfg.hdHaricIst) + " istasyonlarının girdiği hava/deniz nakil kayıtları kontrol edilir.",
       "Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş bırakılmış. Eksik hastane alanlarını geçerli hastane listesinden seçerek doldurun.",
-      "Nakledilen Hastane doluysa diğer alanların boş olması hata sayılmaz."
+      "Nakledilen Hastane doluysa diğer alanların boş olması hata sayılmaz.",
+      "Bu istasyonların vaka sonucu “Nakil - Diğer” veya “Görev İptali” dışında seçilmişse kayıt ayrıca listelenir; sonucu kontrol edip gerekirse düzeltin."
     ]
   },
   "TUTAR 0": {
@@ -923,11 +924,12 @@ function buildChecks() {
       test: r => !["Helikopter Ambulansla Nakil","Askeri Helikopterle Nakil","Deniz Ambulansla Nakil","Uçak Ambulansla Nakil","Başka Ekibe Devir","-","Diğer Ulaşılanlar",""].some(x => x === "" ? r[X.AU] === "" : eq(r[X.AU], x)) },
     { sheet: "H ve D", group: "havadeniz", sendDefault: false, title: "Hava/Deniz Kayıtları",
       todo: INFO["H ve D"].todo, info: INFO["H ve D"],
-      desc: "Yalnızca Merkez 6 ve Gökçeada 2 Nolu istasyonlarının girdiği hava/deniz nakil kayıtlarından, Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş olanlar. Nakledilen hastane doluysa diğerleri boş olabilir, listelenmez.",
-      cols: ["E","P","J","AU","AW","AX","AZ"],
-      head: ["EKİP","PROTOKOL","TARİH","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
-      test: r => inList(cfg.hdDetay, r[X.AU]) && !inList(cfg.hdHaricEkip, r[X.E]) && containsAny(cfg.hdHaricIst, r[X.D]) &&
-                 !notBlankZero(r[X.AW]) && (!notBlankZero(r[X.AX]) || !notBlankZero(r[X.AZ])) },
+      desc: "Yalnızca Merkez 6 ve Gökçeada 2 Nolu istasyonlarının girdiği kayıtlardan: (1) hava/deniz nakil kaydında Nakledilen Hastane boşken Sevk Eden veya Sevk Edilen Hastane (biri ya da ikisi) boş olanlar; (2) vaka sonucu “Nakil - Diğer” ve “Görev İptali” dışında seçilmiş olanlar. Nakledilen hastane doluysa diğerleri boş olabilir, (1) için listelenmez.",
+      cols: ["E","P","J","AT","AU","AW","AX","AZ"],
+      head: ["EKİP","PROTOKOL","TARİH","SONUÇ","SONUÇ DETAY","NAKLEDİLEN HASTANE","SEVK EDEN HASTANE","SEVK EDİLEN HASTANE"], sort: 0,
+      test: r => !inList(cfg.hdHaricEkip, r[X.E]) && containsAny(cfg.hdHaricIst, r[X.D]) && (
+                 (inList(cfg.hdDetay, r[X.AU]) && !notBlankZero(r[X.AW]) && (!notBlankZero(r[X.AX]) || !notBlankZero(r[X.AZ]))) ||
+                 (String(r[X.AT] ?? "").trim() !== "" && !eq(r[X.AT], "Nakil - Diğer") && !eq(r[X.AT], "Görev İptali"))) },
     { sheet: "H ve D (hatalı)", group: "havadeniz", sendDefault: true, title: "Hatalı Hava/Deniz Girenler",
       todo: INFO["H ve D (hatalı)"].todo, info: INFO["H ve D (hatalı)"],
       desc: "Sonuç detayı helikopter, askeri helikopter, deniz veya uçak ambulansla nakil olan vakalar (Gökçeada 2 Nolu ve Merkez 6 Nolu ASHİ istasyonları ile hariç tutulan ekipler dışında).",
@@ -2088,7 +2090,7 @@ function aylikSayfa(def, aoa) {
     const h = ws[XLSX.utils.encode_cell({ r: a.r + n, c: a.c })];
     if (h && ws0[k].s) h.s = ws0[k].s;
   });
-  const yazi = { font: { name: "Calibri", sz: 13, bold: true, color: { rgb: "000000" } }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center", horizontal: "left" } };
+  const yazi = { font: { name: "Calibri", sz: 13, bold: true, color: { rgb: "000000" } }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, alignment: { vertical: "center", horizontal: "center" } };
   satirlar.forEach((t, R) => { for (let C = 0; C <= son; C++) ws[XLSX.utils.encode_cell({ r: R, c: C })].s = yazi; });
   ws["!merges"] = satirlar.map((_, R) => ({ s: { r: R, c: 0 }, e: { r: R, c: son } }));
   ws["!rows"] = satirlar.map(() => ({ hpt: 22 })).concat(ws0["!rows"] || []);
@@ -2781,10 +2783,10 @@ function denizVarisDk(r) {
   const t0 = X.BV ? sureSaniye(r[X.BV]) : null, t1 = X.BX ? sureSaniye(r[X.BX]) : null;
   if (t0 !== null && t1 !== null) {
     let d = t1 - t0; if (d < 0) d += 86400;
-    return Math.round((d / 60) * 10) / 10;
+    return Math.ceil(d / 60 - 1e-9);   // küsürat varsa üste yuvarlanır
   }
   const u = X.CL ? sureSayi(r[X.CL]) : null;
-  return u !== null ? Math.round((u / 60) * 10) / 10 : "";
+  return u !== null ? Math.ceil(u / 60 - 1e-9) : "";
 }
 /* Deniz Ambulans listesi: nakledilen hastane doluysa hasta AÇIK DENİZ'den o hastaneye nakledilmiştir; boşsa sevk eden / sevk edilen yazılır */
 const denizNakledilen = r => { const v = String(r[X.AW] ?? "").trim(); return v === "-" || v === "0" ? "" : v; };
